@@ -42,6 +42,9 @@ const LOOKS := {
 	"boots_work": {"slot": "feet", "kind": "workboots", "pal": [[Color("8a5a2a"), Color("8a5a2a")], [Color("4a2e1a"), Color("4a2e1a")], [Color("1c1a18"), Color("1c1a18")]]},
 	"boots_rubber": {"slot": "feet", "kind": "gumboots", "pal": [[Color("141414"), Color("141414")], [Color("2a3a22"), Color("2a3a22")]]},
 	"shoes_runners": {"slot": "feet", "kind": "runners", "pal": [[Color("dcdcd8"), Color("dcdcd8")], [Color("3a3a40"), Color("3a3a40")], [Color("1e2a4a"), Color("1e2a4a")]]},
+	"shirt_polo": {"slot": "top", "kind": "tee", "sleeve": 0.42, "bottom": 0.09, "pal": [
+		[Color("e8e6e0"), Color("e8e6e0")], [Color("1e2a4a"), Color("1e2a4a")], [Color("2f5a33"), Color("2f5a33")], [Color("8e1b1b"), Color("8e1b1b")]]},
+	"shorts_board": {"slot": "bottom", "kind": "shorts", "leg": 0.45, "pal": [[Color("2a4a8a"), Color("2a4a8a")], [Color("1a1a1c"), Color("1a1a1c")]]},
 	"thongs": {"slot": "feet", "kind": "thongs", "pal": [[Color("1a1a1c"), Color("1a1a1c")], [Color("2a4a8a"), Color("2a4a8a")], [Color("c03030"), Color("c03030")]]},
 }
 const FEMALE := ["survivor_female", "zombie_female"]
@@ -74,12 +77,13 @@ static func look_from_equip(equip: Dictionary, base: Dictionary) -> Dictionary:
 		lk[sl + "_v"] = int(s.data.get("v", 0)) if s else 0
 	var hs = equip.get("head")
 	lk["head"] = str(hs.id) if hs and MH_ITEMS.has(str(hs.id)) else ""
+	lk["head_v"] = int(hs.data.get("v", 0)) if hs else 0
 	return lk
 
 ## Somebody off the street: everyday clothes, the way people round here dress. A zombie's are filthy and bloody.
 static func random_look(rng: RandomNumberGenerator, female: bool, zombie: bool) -> Dictionary:
-	var tops := [["shirt_tee", 5.0], ["shirt_flanno", 3.0], ["shirt_singlet", 1.5 if not female else 0.8], ["shirt_work", 2.0], ["shirt_drill", 1.5], ["hoodie", 1.5], ["jacket_army", 0.4]]
-	var bots := [["pants_jeans", 4.0], ["shorts_stubbies", 3.0], ["pants_cargo", 1.5], ["pants_trackies", 1.5]]
+	var tops := [["shirt_tee", 5.0], ["shirt_flanno", 3.0], ["shirt_singlet", 1.8 if not female else 1.0], ["shirt_work", 2.0], ["shirt_drill", 1.0], ["hoodie", 1.5], ["shirt_polo", 1.2], ["jacket_army", 0.4]]
+	var bots := [["pants_jeans", 4.0], ["shorts_stubbies", 3.0], ["shorts_board", 1.5], ["pants_cargo", 1.5], ["pants_trackies", 1.2]]
 	var feet := [["boots_work", 3.0], ["shoes_runners", 3.0], ["thongs", 2.0], ["boots_rubber", 1.0], ["shoes_leather", 1.0], ["", 0.4]]
 	if rng.randf() < 0.05: bots = [["overalls", 1.0]]
 	var lk := {}
@@ -89,8 +93,12 @@ static func random_look(rng: RandomNumberGenerator, female: bool, zombie: bool) 
 		var v := rng.randi() % 7
 		lk[pr[0] + "_v"] = v
 		lk[pr[0] + "_c"] = (LOOKS[id].pal as Array)[v % (LOOKS[id].pal as Array).size()] if LOOKS.has(id) else [Color.GRAY, Color.GRAY]
-	if rng.randf() < 0.08 and not female:
-		lk["head"] = "hat_fedora"
+	var hr := rng.randf()
+	if hr < 0.16: lk["head"] = "hat_cap"
+	elif hr < 0.22: lk["head"] = "hat_bucket"
+	elif hr < 0.27: lk["head"] = "hat_beanie"
+	elif hr < 0.3 and not female: lk["head"] = "hat_fedora"
+	lk["head_v"] = rng.randi() % 7
 	lk["wear"] = rng.randf_range(0.55, 0.95) if zombie else rng.randf_range(0.1, 0.45)
 	lk["blood"] = rng.randf_range(0.35, 0.9) if zombie else 0.0
 	lk["zombie"] = zombie
@@ -139,25 +147,33 @@ const MH_PEOPLE := {"mh_m_young": "Young bloke", "mh_m_mid": "Middle-aged bloke"
 	"mh_m_african": "Bloke (African)", "mh_m_asian": "Bloke (Asian)", "mh_f_young": "Young woman", "mh_f_mid": "Middle-aged woman",
 	"mh_f_african": "Woman (African)", "mh_f_asian": "Woman (Asian)", "mh_f_old": "Old woman"}
 const MH_ITEMS := {
+	# 0.2.81: the community-pack garments (tools/mh/gen_people.py EXTRA) where they're the real thing: a button-up work
+	# shirt, a hoodie, a Bonds-style singlet, a polo, a camo tee, work shorts, boardies, cargo pants, coveralls, ankle
+	# boots, caps, a beanie, a bucket hat
 	"shirt_flanno": {"m": ["mh_checkshirt"], "f": ["mh_checkshirt"]},
-	"shirt_tee": {"m": ["mh_tee_white", "mh_tee_white", "mh_tee_blue", "mh_tee_white", "mh_tee_white", "mh_tee_white", "mh_tee_white"],
+	"shirt_tee": {"m": ["mh_tee_white", "mh_tee_white", "mh_tee_blue", "mh_tee_white", "mh_camotee", "mh_tee_white", "mh_tee_white"],
 		"f": ["mh_tee_fitted", "mh_tee_loose"], "dye": true},
-	"shirt_singlet": {"m": ["mh_tee_white"], "f": ["mh_croptop"], "dye": true},
+	"shirt_polo": {"m": ["mh_polo"], "f": ["mh_tee_fitted"], "dye": true},
+	"shirt_singlet": {"m": ["mh_singlet"], "f": ["mh_tank_f"], "dye": true},
 	"shirt_drill": {"m": ["mh_denimshirt"], "f": ["mh_denimshirt"]},
-	"shirt_work": {"m": ["mh_tee_white"], "f": ["mh_tee_fitted"], "dye": true},
-	"hoodie": {"m": ["mh_longtee"], "f": ["mh_longtee"]},
+	"shirt_work": {"m": ["mh_workshirt"], "f": ["mh_tee_fitted"], "dye": true},
+	"hoodie": {"m": ["mh_hoodie"], "f": ["mh_hoodie"]},
 	"jacket_army": {"m": ["mh_jacket"], "f": ["mh_jacket"]},
 	"pants_jeans": {"m": ["mh_jeans_a", "mh_jeans_b", "mh_jeans_c", "mh_jeans_b"], "f": ["mh_jeans_slim", "mh_jeans_b"]},
-	"pants_cargo": {"m": ["mh_jeans_c"], "f": ["mh_jeans_c"], "dye": true},
-	"shorts_stubbies": {"m": ["mh_denimshorts"], "f": ["mh_denimshorts"]},
+	"pants_cargo": {"m": ["mh_cargo"], "f": ["mh_jeans_c"], "dye": true},
+	"shorts_stubbies": {"m": ["mh_workshorts"], "f": ["mh_shorts_f"], "dye": true},
+	"shorts_board": {"m": ["mh_boardies"], "f": ["mh_denimshorts"]},
 	"pants_trackies": {"m": ["mh_leggings"], "f": ["mh_leggings"]},
-	"overalls": {"m": ["mh_overalls"], "f": ["mh_overalls"], "covers_top": true},
-	"boots_work": {"m": ["mh_boots"], "f": ["mh_boots"]},
+	"overalls": {"m": ["mh_overalls", "mh_coveralls"], "f": ["mh_overalls"], "covers_top": true},
+	"boots_work": {"m": ["mh_boots", "mh_boots_ankle"], "f": ["mh_boots"]},
 	"boots_rubber": {"m": ["mh_boots"], "f": ["mh_boots"]},
 	"shoes_runners": {"m": ["mh_runners_white", "mh_runners_blue", "mh_runners_camo"], "f": ["mh_runners_white", "mh_runners_blue", "mh_runners_camo"]},
 	"shoes_leather": {"m": ["mh_shoes_brown", "mh_shoes_black"], "f": ["mh_shoes_brown", "mh_shoes_black"]},
 	"thongs": {"m": [], "f": []},
 	"hat_fedora": {"m": ["mh_hat"], "f": ["mh_hat"]},
+	"hat_cap": {"m": ["mh_cap", "mh_flatcap"], "f": ["mh_cap"]},
+	"hat_beanie": {"m": ["mh_beanie"], "f": ["mh_beanie"]},
+	"hat_bucket": {"m": ["mh_buckethat"], "f": ["mh_buckethat"]},
 }
 static var _mh_bits := {}
 static var _mh_mat_cache := {}
@@ -171,7 +187,7 @@ static func _bits() -> Dictionary:
 		var f := FileAccess.open("res://assets/characters/mh/people/people_index.json", FileAccess.READ)
 		if f:
 			var j = JSON.parse_string(f.get_as_text())
-			for k in j: _mh_bits = j[k].garments; break
+			for k in j: _mh_bits.merge(j[k].garments)       # (0.2.81: not everyone has every garment)
 	return _mh_bits
 
 ## Which garment meshes a look puts on this person, with their dye (Color.WHITE = none)
@@ -199,8 +215,12 @@ static func dress_mh(model: Node3D, key: String, lk: Dictionary) -> void:
 	var wear := _mh_garments_cached(lk, is_female(key))
 	var bits := _bits()
 	var mask := 0
+	var mask2 := 0                  # bits 24 on (0.2.81)
 	for g in wear:
-		if bits.has(g): mask |= 1 << int(bits[g])
+		if not bits.has(g): continue
+		var b := int(bits[g])
+		if b < 24: mask |= 1 << b
+		else: mask2 |= 1 << (b - 24)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		var nm := str(m.name)
@@ -220,6 +240,7 @@ static func dress_mh(model: Node3D, key: String, lk: Dictionary) -> void:
 			if not m.visible: continue
 		_mh_materials(m, body)
 		m.set_instance_shader_parameter("worn", mask if body else 0)
+		m.set_instance_shader_parameter("worn2", mask2 if body else 0)
 		m.set_instance_shader_parameter("mul", wear.get(nm, Color.WHITE) if garment else Color.WHITE)
 		m.set_instance_shader_parameter("tint", (lk.get("tint", Color.WHITE) as Color))
 		m.set_instance_shader_parameter("wear", float(lk.get("wear", 0.15)))

@@ -340,5 +340,11 @@
   "author": "The MakeHuman Community",
   "license": "CC0 1.0",
   "url": "http://www.makehumancommunity.org/"
+ },
+ "mh_community_clothes": {
+  "title": "MakeHuman community clothes: work shirt, hoodie, singlet, work shorts, swim shorts, ladies tank, coveralls, flat cap, slouchy beanie (Elvaerwyn); short-tail camo tee (DredNicolson); short jeans (punkduck); patrol cap, fishing hat (Mindfront); polo (Namuhekam, CC0); ankle boots (MRT, CC0); cargo pants (cortu, CC0 pack)",
+  "author": "Elvaerwyn, DredNicolson, punkduck, Mindfront, Namuhekam, MRT, cortu",
+  "license": "CC Attribution 4.0 (CC0 where noted)",
+  "url": "http://www.makehumancommunity.org/"
  }
 }

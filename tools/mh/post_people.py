@@ -22,6 +22,8 @@ for g in glob.glob(os.path.join(src, "people", "*.gltf")):
     j = json.load(open(g))
     for im in j.get("images", []):
         b = os.path.basename(im["uri"])
+        if b not in ren and b.endswith(".png") and not os.path.exists(os.path.join(src, "mh_tex", b)) and os.path.exists(os.path.join(src, "mh_tex", b[:-4] + ".jpg")):
+            ren[b] = b[:-4] + ".jpg"          # (shrunk on an earlier run)
         if b in ren: im["uri"] = im["uri"].replace(b, ren[b]); im["mimeType"] = "image/jpeg"
     json.dump(j, open(g, "w"))
 dst = os.path.join(game, "assets", "characters", "mh")

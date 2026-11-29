@@ -31,6 +31,25 @@ SUITS = {
 }
 WHOLE = {"male_worksuit01": "mh_overalls", "shoes01": "mh_shoes_brown", "shoes02": "mh_runners_camo", "shoes03": "mh_boots",
          "shoes04": "mh_shoes_black", "shoes05": "mh_runners_white", "shoes06": "mh_runners_blue", "fedora01": "mh_hat"}
+# 0.2.81: from MakeHuman's community packs (shirts01-03, pants01/03, shoes01, hats01/03, suits03; CC0 and CC-BY, copied
+# into MPFB's data/clothes): mhclo -> (game id, who wears it: m / f / u). Only fitted to the bodies that can wear them
+EXTRA = {
+    "elvs_male_shirt_untucked_bd1": ("mh_workshirt", "m"), "elvs_hooded_sweat_jacket1": ("mh_hoodie", "u"),
+    "elvs_male_athletic_tank1": ("mh_singlet", "m"), "namuhekam_male_polo_shirt": ("mh_polo", "m"),
+    "drednicolson_short-tail_camo_tee": ("mh_camotee", "m"), "elvs_male_trouser_short_1": ("mh_workshorts", "m"),
+    "elvs_male_swim_shorts1": ("mh_boardies", "m"), "cortu_cargo_pants": ("mh_cargo", "m"),
+    "punkduck_female_short_jeans": ("mh_shorts_f", "f"), "elvs_ladies_tank1": ("mh_tank_f", "f"),
+    "elvs_male_coveralls_1": ("mh_coveralls", "m"), "toigo_ankle_boots_male": ("mh_boots_ankle", "m"),
+    "elvs_male_flat_cap1": ("mh_flatcap", "m"), "mindfront_patrol_cap": ("mh_cap", "u"),
+    "elvs_slouchy_beanie1": ("mh_beanie", "u"), "mindfront_fishing_hat_01": ("mh_buckethat", "u"),
+}
+# 0.2.81: the 0.2.75 garments nobody of that sex wears in the game (scripts/actors/outfit.gd MH_ITEMS), not fitted to them
+DROP_M = {"mh_tee_fitted", "mh_tee_loose", "mh_croptop", "mh_jeans_slim", "mh_longtee"}
+DROP_F = {"mh_tee_blue", "mh_tee_white", "mh_jeans_a", "mh_longtee", "mh_croptop"}
+# every garment's bit, the same for everyone: the first 23 in the colour (bit 23 there is the underwear), the rest from
+# bit 24 on in the second UV map (11 bits each in u and v, as k / 2048)
+ALL_GARMENTS = sorted([g for t, b in SUITS.values() for g in (t, b) if g] + list(WHOLE.values())) + [v[0] for v in EXTRA.values()]
+GBIT = {g: (i if i < 23 else i + 1) for i, g in enumerate(ALL_GARMENTS)}
 
 PEOPLE = {
     # name: macro (gender 1 = male, age 0.5 = 25 yrs, 1 = 90), skin, hair, brows
@@ -129,12 +148,15 @@ def make(name, spec):
     hips = rig.data.bones.get("mixamorig:Hips")
     waist_z = (rig.matrix_world @ hips.head_local).z + 0.08 if hips else 1.0
     garments = {}
+    male = spec[0]["gender"] >= 0.5
+    drop = DROP_M if male else DROP_F
     for suit, (top_id, bot_id) in SUITS.items():
+        if top_id in drop and (bot_id is None or bot_id in drop): continue
         o = HumanService.add_mhclo_asset(mhclo("clothes", suit), base, asset_type="Clothes", subdiv_levels=0, material_type="GAMEENGINE")
         t, b = split_suit(o, waist_z)
         for gid, part in ((top_id, t), (bot_id, b)):
             if part is None: continue
-            if gid is None:
+            if gid is None or gid in drop:
                 bpy.data.objects.remove(part, do_unlink=True)
                 continue
             part.name = gid
@@ -143,13 +165,29 @@ def make(name, spec):
         o = HumanService.add_mhclo_asset(mhclo("clothes", item), base, asset_type="Clothes", subdiv_levels=0, material_type="GAMEENGINE")
         o.name = gid
         garments[gid] = (o, item)
+    for item, (gid, who) in EXTRA.items():
+        if (who == "m" and not male) or (who == "f" and male): continue
+        o = HumanService.add_mhclo_asset(mhclo("clothes", item), base, asset_type="Clothes", subdiv_levels=0, material_type="GAMEENGINE")
+        o.name = gid
+        garments[gid] = (o, item)
+        # some community garments are very dense (the singlet 58k vertices, the coveralls 19k): cut them down to a game's
+        # budget (every person carries every garment they can wear)
+        nv = len(o.data.vertices)
+        if nv > 5000:
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True); bpy.context.view_layer.objects.active = o
+            dm = o.modifiers.new("cut", "DECIMATE")
+            dm.ratio = 3500.0 / nv
+            dm.use_collapse_triangulate = False
+            bpy.ops.object.modifier_move_to_index(modifier="cut", index=0)
+            bpy.ops.object.modifier_apply(modifier="cut")
+            print("DECIMATED", gid, nv, "->", len(o.data.vertices))
     return base, rig, garments
 
 def bake_hide_masks(base, garments):
     """each garment gets a bit; a body vertex's colour holds the bits of every garment that hides it"""
-    order = sorted(garments.keys())
-    assert len(order) <= 23, "23 garment bits (bit 23 is the underwear)"
-    bits = {g: i for i, g in enumerate(order)}
+    bits = {g: GBIT[g] for g in garments}
+    assert max(GBIT.values()) < 24 + 22, "22 more bits in the second UV map"
     me = base.data
     vg = {g.name: g.index for g in base.vertex_groups}
     mask = [0] * len(me.vertices)
@@ -195,6 +233,15 @@ def bake_hide_masks(base, garments):
         if region[i]: mk |= 1 << 23
         ca.data[i].color = ((mk & 0xFF) / 255.0, ((mk >> 8) & 0xFF) / 255.0, ((mk >> 16) & 0xFF) / 255.0, 1.0)
     me.color_attributes.active_color = ca
+    # bits 24 on: a second UV map, per corner (every corner of a vertex the same)
+    if "hide2" in me.uv_layers: me.uv_layers.remove(me.uv_layers["hide2"])
+    first = me.uv_layers[0].name
+    uv2 = me.uv_layers.new(name="hide2")
+    for lp in me.loops:
+        hi = mask[lp.vertex_index] >> 24
+        uv2.data[lp.index].uv = ((hi & 0x7FF) / 2048.0, ((hi >> 11) & 0x7FF) / 2048.0)
+    me.uv_layers.active = me.uv_layers[first]
+    me.uv_layers[first].active_render = True
     return bits
 
 def prep_export(base):

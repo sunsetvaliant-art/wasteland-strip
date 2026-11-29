@@ -407,3 +407,8 @@ From the user's lists and the docs:
   shader uniform veg_wind, added at run time by Main.ensure_globals() (NOT project.godot: project settings come from
   the base build only, a patch can't change them), set by sky_cycle.gd from cloud and rain. Anything that renders a
   plant outside main.gd must call Main.ensure_globals() first (tools/_lookdev.gd does).
+- 0081: gen_people.py EXTRA (community-pack garments, copied into MPFB data/clothes from the zips on
+  files2.makehumancommunity.org; files.* gives 403), gender-filtered (EXTRA m/f/u, DROP_M/DROP_F), dense ones decimated
+  to ~3.5k vertices. Garment bits are global (GBIT): 0-22 in the vertex colour, 23 underwear, 24+ in a second UV map
+  "hide2" (u, v = 11 bits each as k/2048) -> mh_cloth.gdshader worn2. outfit._bits() merges every person's list.
+  post_people.py chokes on some PNGs (PIL can't read them): re-encode with ffmpeg first.

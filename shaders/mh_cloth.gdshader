@@ -12,6 +12,7 @@ uniform float rough = 0.8;
 uniform bool is_body = false;
 
 instance uniform int worn = 0;
+instance uniform int worn2 = 0;             // 0.2.81: garment bits 24 on (the body's second UV map, 11 bits in u and v)
 instance uniform vec4 mul = vec4(1.0, 1.0, 1.0, 1.0);
 instance uniform vec4 tint = vec4(1.0, 1.0, 1.0, 1.0);
 instance uniform float wear = 0.15;
@@ -27,6 +28,8 @@ void vertex() {
 	if (is_body) {
 		int bits = int(round(COLOR.r * 255.0)) | (int(round(COLOR.g * 255.0)) << 8) | (int(round(COLOR.b * 255.0)) << 16);
 		if ((bits & worn) != 0) hidden = 1.0;
+		int bits2 = int(round(UV2.x * 2048.0)) | (int(round(UV2.y * 2048.0)) << 11);
+		if ((bits2 & worn2) != 0) hidden = 1.0;
 		under = float((bits >> 23) & 1);
 	}
 }
