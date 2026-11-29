@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0079, 2026-11-30.
+Newest requests at the top of each section. Last updated: patch 0080, 2026-11-30.
 
 ## Graphics overhaul: Australian flora, ground textures 2026-11-29 (0078)
 User: "Whats up with the square edges of the water on the beach?" / "make the game have AAA graphics. Australian/tropical
@@ -20,9 +20,13 @@ game lead artist, and make changes till its right."
 - [ ] More of the coast and gardens: pandanus, coastal she-oak (casuarina), banksia, spinifex on the dunes, Bangalow
       palms, poincianas, frangipani, hibiscus, bottlebrush (Sketchfab candidates found: PlantCatalog's Alexander palm,
       royal poinciana, frangipani, bottlebrush, hibiscus; all CC-BY, need cutting down to game budget)
-- [ ] Sugar cane: plastic-looking flat blades and hard aliased edges; needs a proper blade texture and the foliage shader
+- [x] 0080 Sugar cane: drawn properly (jointed stalks, narrow arching blades with a midrib, dead trash lower down),
+      three crossed planes instead of two, swaying in the wind, soft edges
 - [ ] Buildings: the industrial sheds and many houses are flat untextured boxes (the weakest thing in the photos now)
-- [ ] Far trees: impostor cards past ~300 m (draw calls), and the weather driving the wind strength
+- [x] 0080 The weather drives the wind: trees and cane barely move on a still clear day, sway in the rain, thrash in a
+      storm
+- [x] 0080 The new trees' textures had no mipmaps (0078): they shimmered in the distance. Fixed (and compressed)
+- [ ] Far trees: impostor cards past ~300 m (draw calls)
 
 ## Beach shape and waves 2026-11-24 (0077)
 User (bug report at Kings Reef): "Whats wrong with the coastline? its not a smooth beach. Also the waves are so uniform
@@ -35,7 +39,9 @@ that they look like wrinkles."
       and broken lengths, breaking white in the last ~45 m; a cross swell from the east-south-east out deep; a short
       wind chop; darker and lighter wind patches. The distance-from-land map behind it is 16-bit now (it stepped
       before, which made the swell lines jump into evenly spaced wrinkles)
-- [ ] Behind the beach south of Cabarita the survey has big triangles of ground at sea level joined to Cudgera Creek;
+- [ ] Behind the beach south of Cabarita the survey has big triangles of ground at sea level joined to Cudgera Creek
+      (0080: looked at; they sit outside the coast fix's zone and join the creek, and the photo can't tell bush from
+      creek water there by colour or texture: needs hand-drawn outlines or a better land/water source);
       they still show as still water (the photos show bush there)
 
 ## Game froze after Play 2026-11-24 (0076)

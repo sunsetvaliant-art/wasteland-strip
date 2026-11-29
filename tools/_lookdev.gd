@@ -10,6 +10,7 @@ extends Node3D
 const M := preload("res://scripts/main.gd")
 
 func _ready() -> void:
+	M.ensure_globals()
 	var m: Node3D = M.new()
 	if OS.get_environment("LD_NOENV") == "": m._build_environment()
 	for c in m.get_children():

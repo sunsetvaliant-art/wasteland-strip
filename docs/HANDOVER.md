@@ -402,3 +402,8 @@ From the user's lists and the docs:
   leaves brightened. Look-dev: tools/_lookdev.tscn (main's environment + a Terrain3D strip of every texture + plants;
   LD_CAMS / LD_PLANTS / LD_GLB path@height / LD_TEX), run with the compat renderer: Terrain3D's shader crashes
   llvmpipe under Vulkan. Whole-world shots: one location per process (/tmp/shots_each.sh) or the sandbox OOMs.
+- 0080: cane card from tools/trees/make_cane_tex.py (assets/veg/cane_alb/nrm.png, import set to VRAM + mipmaps; the
+  gen tree textures' .import files too: Godot's default for a plain png is lossless without mipmaps). Wind: global
+  shader uniform veg_wind, added at run time by Main.ensure_globals() (NOT project.godot: project settings come from
+  the base build only, a patch can't change them), set by sky_cycle.gd from cloud and rain. Anything that renders a
+  plant outside main.gd must call Main.ensure_globals() first (tools/_lookdev.gd does).

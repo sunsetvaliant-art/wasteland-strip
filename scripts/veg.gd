@@ -505,71 +505,33 @@ func _apply_hand_over() -> void:
 ## Sugar cane: a painted stool of it (jointed stalks, long arching leaves) on two crossed cards three metres tall
 var cane_mesh: ArrayMesh
 func _make_cane() -> void:
-	var S := 512
-	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.3, 0.45, 0.15, 0.0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4711
-	var line := func(a: Vector2, b: Vector2, wd: float, col: Color) -> void:
-		var n := int(a.distance_to(b)) + 1
-		for k in n + 1:
-			var p := a.lerp(b, float(k) / n)
-			var hw := int(ceil(wd * S / 256.0 / 2.0))
-			for dx in range(-hw, hw + 1):
-				var px := int(p.x) + dx
-				var py := int(p.y)
-				if px >= 0 and px < S and py >= 0 and py < S:
-					img.set_pixel(px, py, col.darkened(absf(dx) / maxf(hw, 1.0) * 0.25))
-	# leaves first (behind), then the stalks
-	var stalks := []
-	for k in 11:
-		stalks.append([rng.randf_range(0.14, 0.86) * S, rng.randf_range(0.5, 0.72), rng.randf_range(-0.07, 0.07)])
-	for st in stalks:
-		var top := Vector2(st[0] + st[2] * S, S * (1.0 - st[1]))
-		for l in rng.randi_range(7, 10):
-			var side := -1.0 if rng.randf() < 0.5 else 1.0
-			var from := Vector2(lerpf(st[0], top.x, rng.randf_range(0.6, 1.0)), lerpf(S * 0.98, top.y, rng.randf_range(0.6, 1.0)))
-			var reach := rng.randf_range(0.14, 0.36) * S
-			var rise := rng.randf_range(0.1, 0.34) * S
-			var col := Color(0.2, 0.42, 0.1).lerp(Color(0.48, 0.62, 0.2), rng.randf())
-			if rng.randf() < 0.18: col = Color(0.62, 0.55, 0.28)          # a dead one
-			var prev := from
-			for sgm in 9:
-				var t := (sgm + 1) / 9.0
-				# up and out, then drooping over
-				var p := from + Vector2(side * reach * t, -rise * sin(t * PI * 0.72) / sin(PI * 0.72) * (1.0 - 0.5 * t * t))
-				line.call(prev, p, lerpf(5.0, 1.0, t), col)
-				prev = p
-	for st in stalks:
-		var base := Vector2(st[0], S - 1)
-		var top := Vector2(st[0] + st[2] * S, S * (1.0 - st[1]))
-		var col := Color(0.62, 0.68, 0.3).lerp(Color(0.5, 0.4, 0.5), rng.randf() * 0.4)
-		line.call(base, top, 5.0, col)
-		var nodes := 9
-		for j in nodes:
-			var p := base.lerp(top, (j + 0.5) / nodes)
-			line.call(p + Vector2(-6, 0), p + Vector2(6, 0), 1.0, col.darkened(0.35))
-	img.fix_alpha_edges()
-	img.generate_mipmaps()
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	m.alpha_scissor_threshold = 0.4
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 1.0
-	m.metallic_specular = 0.0          # 0.2.61: the cards' normals all point up, so the sun glinted off whole paddocks
-	m.backlight_enabled = true
-	m.backlight = Color(0.25, 0.35, 0.1)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# 0.2.80: the card drawn offline (tools/trees/make_cane_tex.py: jointed stalks, arching blades with a midrib,
+	# trash hanging lower down), three crossed planes, on the foliage shader (sways, lit through, soft edges). Before,
+	# it was drawn here a pixel line at a time: up close the blades were blocky and the edges hard
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/foliage.gdshader")
+	m.set_shader_parameter("albedo_tex", load("res://assets/veg/cane_alb.png"))
+	m.set_shader_parameter("normal_tex", load("res://assets/veg/cane_nrm.png"))
+	m.set_shader_parameter("has_normal", false)
+	m.set_shader_parameter("leaf", true)
+	m.set_shader_parameter("alpha_cut", 0.4)
+	m.set_shader_parameter("rough", 0.8)
+	m.set_shader_parameter("translucency", 0.4)
+	m.set_shader_parameter("flex_from_height", true)
+	m.set_shader_parameter("height", 3.1)
+	m.set_shader_parameter("sway", 0.35)
+	m.set_shader_parameter("flutter", 0.05)
 	var st2 := SurfaceTool.new()
 	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for a in [0.3, 0.3 + PI * 0.5]:
+	for a in [0.3, 0.3 + PI / 3.0, 0.3 + PI * 2.0 / 3.0]:
 		var d := Vector3(cos(a), 0, sin(a)) * 1.25
 		var q := [[-d, Vector2(0, 1)], [d, Vector2(1, 1)], [d + Vector3(0, 3.1, 0), Vector2(1, 0)], [-d + Vector3(0, 3.1, 0), Vector2(0, 0)]]
 		for idx in [0, 1, 2, 0, 2, 3]:
-			st2.set_normal(Vector3(0, 1, 0))
+			# normals out of the stool's middle and up (one soft clump, no sun glinting off whole paddocks)
+			var p: Vector3 = q[idx][0]
+			st2.set_normal((Vector3(p.x, 0, p.z) * 0.6 + Vector3(0, 1.0, 0)).normalized())
 			st2.set_uv(q[idx][1])
-			st2.add_vertex(q[idx][0])
+			st2.add_vertex(p)
 	st2.set_material(m)
 	cane_mesh = st2.commit()
 

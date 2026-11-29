@@ -54,7 +54,14 @@ var engine_view: EngineView
 var base: BaseBuild
 var road_pilot: Node3D        # RoadPilot, loaded by path so a broken road addon can't stop the game starting
 
+## 0.2.80: the weather's wind for every plant (foliage.gdshader's global veg_wind; sky_cycle sets it). Added here at
+## run time, not in project.godot: project settings only come from the base build, never from a patch
+static func ensure_globals() -> void:
+	if not "veg_wind" in RenderingServer.global_shader_parameter_get_list():
+		RenderingServer.global_shader_parameter_add("veg_wind", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0)
+
 func _ready() -> void:
+	ensure_globals()
 	# 0.2.61: at a low frame rate don't run up to 8 physics steps a frame (each one more car physics: a spiral down to
 	# 4 fps); under 20 fps the game slows a little instead
 	Engine.max_physics_steps_per_frame = 6

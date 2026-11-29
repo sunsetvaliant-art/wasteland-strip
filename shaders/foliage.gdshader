@@ -18,7 +18,8 @@ uniform bool flex_from_height = false;   // models without the vertex colours
 uniform float height = 10.0;
 uniform float sway = 0.18;               // metres the crown moves at full bend in a gust
 uniform float flutter = 0.06;
-uniform float wind = 1.0;                // weather sets this (0 still .. 2 storm)
+uniform float wind = 1.0;                // this plant's own share
+global uniform float veg_wind;           // the weather's (sky_cycle.gd: ~0.6 still .. 2.4 storm)
 
 varying float v_flex;
 
@@ -35,7 +36,7 @@ void vertex() {
 	if (leaf) {
 		off += vec3(sin(t * 7.3 + ph * 3.0 + VERTEX.x), sin(t * 6.1 + ph * 2.0 + VERTEX.z) * 0.6, cos(t * 6.7 + ph + VERTEX.y)) * flutter * flex * gust;
 	}
-	VERTEX += (inverse(mat3(MODEL_MATRIX)) * off) * wind;
+	VERTEX += (inverse(mat3(MODEL_MATRIX)) * off) * wind * veg_wind;
 	v_flex = flex;
 }
 

@@ -19,6 +19,7 @@ var wet := 0.0                        # how wet the ground is (rain soaks in, dr
 # smoothed weather amounts
 var cloud := 0.0
 var rain := 0.0
+var _wind := 0.8
 var fogd := 0.0
 # Forge World tab: weather set by hand (a slider from clear to storm, and fog), and the clock stopped
 var manual := false
@@ -186,6 +187,9 @@ func _process_inner(dt: float) -> void:
 	rain = lerpf(rain, _target_rain(), clampf(dt / 25.0, 0.0, 1.0))
 	fogd = lerpf(fogd, _target_fog(), k)
 	wet = clampf(wet + (rain * dt / 60.0 if rain > 0.1 else -dt / 400.0), 0.0, 1.0)
+	# 0.2.80: the trees, cane and big plants sway with the weather (foliage.gdshader's global veg_wind)
+	_wind = lerpf(_wind, 0.6 + cloud * 0.4 + rain * 1.4, clampf(dt / 20.0, 0.0, 1.0))
+	RenderingServer.global_shader_parameter_set("veg_wind", _wind)
 	_apply_light(dt)
 	_apply_rain(dt)
 	_storm(dt)
