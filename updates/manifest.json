@@ -573,6 +573,13 @@
    "date": "2026-11-30",
    "size": 29067444,
    "notes": "Australian trees and smooth water edges. New gum trees made for the game: spotted gums, ghost gums, forest red gums and paperbarks, with pale trunks and open drooping crowns, through the forest, out in the paddocks and on wet ground. Every tree and big plant now sways in the wind with fluttering leaves, and crowns are lit softly (no more near-black trees). Fewer coconut palms on the beach. The square edges of the water along the beach are gone. New ground textures follow in the next patch."
+  },
+  {
+   "file": "patch_0.2.0_0079.pck",
+   "version": "0.2.79",
+   "date": "2026-11-30",
+   "size": 76977296,
+   "notes": "New ground textures from 2K photo scans: a real kikuyu lawn, rough paddock with bare patches, rainforest leaf litter under the trees, pale beach sand and damp sand at the water, the red volcanic soil of the Cudgen plateau, river mud, wet mud and seaside rock. Sharper and more natural up close."
   }
  ],
  "full": {
