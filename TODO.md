@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0078, 2026-11-30.
+Newest requests at the top of each section. Last updated: patch 0079, 2026-11-30.
 
 ## Graphics overhaul: Australian flora, ground textures 2026-11-29 (0078)
 User: "Whats up with the square edges of the water on the beach?" / "make the game have AAA graphics. Australian/tropical
@@ -15,7 +15,7 @@ game lead artist, and make changes till its right."
       and behind the beach; fewer coconut palms on the beach, fewer jacarandas
 - [x] 0078 Every tree and big plant sways in the wind (gusts, fluttering leaves), leaves lit through from behind and lit
       as one soft crown (the rubber fig and a palm were near black), soft leaf edges
-- [ ] (next patch: too big to go with this one) Ground textures from 2K photo scans: kikuyu lawn, rough paddock, rainforest leaf litter, pale beach sand, damp
+- [x] 0079 Ground textures from 2K photo scans: kikuyu lawn, rough paddock, rainforest leaf litter, pale beach sand, damp
       sand, the red volcanic soil of the Cudgen plateau, river and wet mud, seaside rock
 - [ ] More of the coast and gardens: pandanus, coastal she-oak (casuarina), banksia, spinifex on the dunes, Bangalow
       palms, poincianas, frangipani, hibiscus, bottlebrush (Sketchfab candidates found: PlantCatalog's Alexander palm,

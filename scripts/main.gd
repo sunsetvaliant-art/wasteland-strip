@@ -7,12 +7,13 @@ const PUB := Vector3(4.4, 0, 3.3)
 ## wet sand the swash reaches, 10 wet mud (river beds and wallows). Car reads 2, 7 and 10 as mud, 4 as soft sand and
 ## 9 as firm wet sand (SoftGround's kinds, without the ruts).
 const GROUND := ["pasture", "forest_floor", "cane_mud", "farm_soil", "sand", "mossy_rock", "concrete", "river_mud", "rough_grass", "wet_sand", "wet_mud"]
-# Poly Haven PBR scans (CC0) and the BlendKit "Grass 01" lawn (slot 0), tinted only a touch towards the Tweed's colours
-# (2026-11-13: the open country read as dry gold; this is the wet subtropics, so the rough grass and the litter under
-# the trees are pulled green and the lawn lifted)
-const TINT := [Color(0.95, 1.0, 0.9), Color(0.5, 0.6, 0.42), Color(1.1, 1.05, 1.0), Color(1, 1, 1), Color(1.05, 1.02, 0.95), Color(0.9, 1.0, 0.9), Color(1, 1, 1), Color(0.95, 0.95, 0.9), Color(0.66, 0.84, 0.5), Color(1, 1, 1), Color(1.15, 1.1, 1.05)]
-# texture repeats per metre = 1 / the scan's real size (sizes: lawn 1 m, 2 m, 2 m, 3 m, 1.5 m, 3 m, 3 m, 1.3 m, 2.5 m)
-const UV_SCALE := [0.55, 0.5, 0.5, 0.333, 0.667, 0.333, 0.333, 0.77, 0.4, 0.667, 0.333]
+# 0.2.78: 2K photo scans (tools/fetch_ground.py): ambientCG Grass004 lawn, Ground037 rough paddock, Poly Haven leaf
+# litter, coast sand, damp sand, red volcanic soil, river and wet mud, seaside rock; cane_mud and concrete kept. The tints
+# only nudge them into one family under the game's light
+const TINT := [Color(0.97, 1.0, 0.95), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1, 1, 1), Color(1.0, 1.0, 1.0), Color(0.92, 1.0, 0.86), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0)]
+# texture repeats per metre = 1 / the scan's real size (lawn 2.5 m, litter 2 m, cane 2 m, soil 2.5 m, sand 2 m, rock 3 m,
+# concrete 3 m, river mud 2 m, paddock 2.5 m, damp sand 2 m, wet mud 2 m)
+const UV_SCALE := [0.4, 0.5, 0.5, 0.4, 0.5, 0.333, 0.333, 0.5, 0.4, 0.5, 0.5]
 
 var terrain: Terrain3D
 var player: Player
