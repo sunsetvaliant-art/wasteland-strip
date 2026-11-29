@@ -12,15 +12,75 @@ const PH := {"pachira": ["pachira_aquatica_01", 3.2], "calathea": ["calathea_orb
 	"anthurium": ["anthurium_botany_01", 0.8], "fern3": ["fern_02", 1.0], "periwinkle": ["periwinkle_plant", 0.45],
 	"shrub2": ["shrub_02", 1.6], "shrub3": ["shrub_03", 1.2], "nettle": ["nettle_plant", 0.7], "stump": ["tree_stump_01", 0.7], "mossrock": ["rock_moss_set_01", 0.8]}
 
+# 0.2.78: Australian trees generated in Blender (tools/trees/gen_trees.py): key -> [glb under assets/veg/gen, height]
+const GEN := {"spottedgum0": ["spottedgum_0", 26.0], "spottedgum1": ["spottedgum_1", 23.0],
+	"ghostgum0": ["ghostgum_0", 16.0], "ghostgum1": ["ghostgum_1", 14.5],
+	"redgum0": ["redgum_0", 22.0], "redgum1": ["redgum_1", 20.0],
+	"paperbark0": ["paperbark_0", 12.0], "paperbark1": ["paperbark_1", 10.5]}
+
+# the generated trees' textures, shared by all of them (the glbs' own copies are dropped once baked)
+const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": ["bark_ghost", "eucalypt_leaf"],
+	"redgum": ["bark_redgum", "eucalypt_leaf"], "paperbark": ["bark_paper", "paperbark_leaf"]}
+
+## 0.2.78: every plant on the foliage shader (wind, translucent leaves, soft alpha edges)
+func _foliage(m3: BaseMaterial3D, height: float, has_cols: bool) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/foliage.gdshader")
+	if m3.albedo_texture: sm.set_shader_parameter("albedo_tex", m3.albedo_texture)
+	sm.set_shader_parameter("albedo", m3.albedo_color)
+	if m3.normal_enabled and m3.normal_texture:
+		sm.set_shader_parameter("normal_tex", m3.normal_texture)
+		sm.set_shader_parameter("has_normal", true)
+	var lf := m3.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	sm.set_shader_parameter("leaf", lf)
+	if lf and not has_cols and height > 2.5: sm.set_shader_parameter("has_normal", false)     # (crown normals, no tangents)
+	# 0.2.78: leaves that are near black (the rubber fig's, one of the palms') brought up to a sunlit leaf's brightness
+	if lf and not has_cols and m3.albedo_texture:
+		var img := m3.albedo_texture.get_image()
+		if img:
+			if img.is_compressed(): img.decompress()
+			var sum := Vector3.ZERO
+			var n := 0
+			for y in range(0, img.get_height(), 4):
+				for x in range(0, img.get_width(), 4):
+					var c := img.get_pixel(x, y)
+					if c.a > 0.5:
+						sum += Vector3(c.r, c.g, c.b); n += 1
+			if n > 50:
+				var mean := sum / n
+				var lum := mean.dot(Vector3(0.3, 0.59, 0.11))
+				if lum < 0.27:
+					var k: float = clampf(0.3 / maxf(lum, 0.05), 1.0, 2.4)
+					sm.set_shader_parameter("albedo", m3.albedo_color * Color(k, k, k, 1.0))
+					print("  brightened ", m3.resource_path.get_file(), " x", snapped(k, 0.01))
+	sm.set_shader_parameter("alpha_cut", m3.alpha_scissor_threshold if lf else 0.0)
+	sm.set_shader_parameter("rough", m3.roughness)
+	sm.set_shader_parameter("flex_from_height", not has_cols)
+	sm.set_shader_parameter("height", height)
+	sm.set_shader_parameter("sway", 0.18 if height > 5.0 else 0.08)
+	if has_cols:
+		var sp := m3.resource_name.get_slice("_", 0)
+		if GEN_TEX.has(sp):
+			var tn: String = GEN_TEX[sp][1 if lf else 0]
+			sm.set_shader_parameter("albedo_tex", load("res://assets/veg/gen/tex/%s_alb.png" % tn))
+			sm.set_shader_parameter("normal_tex", load("res://assets/veg/gen/tex/%s_nrm.png" % tn))
+			sm.set_shader_parameter("has_normal", true)
+			sm.set_shader_parameter("albedo", Color(1, 1, 1))
+	return sm
+
 func _init() -> void:
 	await process_frame
 	var only := OS.get_environment("VEG_ONLY")
 	var todo := {}
 	for key in HEIGHTS: todo[key] = ["", HEIGHTS[key]]
 	for key in PH: todo[key] = PH[key]
+	for key in GEN: todo[key] = GEN[key]
 	for key in todo:
 		if only == "new" and not PH.has(key): continue
+		if only == "gen" and not GEN.has(key): continue
+		if only != "" and only != "new" and only != "gen" and not key in only.split(","): continue
 		var src: String = "res://assets/veg/%s.glb" % key if str(todo[key][0]) == "" else "res://assets/ph/nature/%s/%s.gltf" % [todo[key][0], todo[key][0]]
+		if GEN.has(key): src = "res://assets/veg/gen/%s.glb" % todo[key][0]
 		var ps: PackedScene = load(src) if ResourceLoader.exists(src) else null
 		if ps == null:
 			print("missing ", key); continue
@@ -59,6 +119,19 @@ func _init() -> void:
 			st2.append_from(m2, 0, fix)
 			st2.index()
 			var a := st2.commit_to_arrays()
+			# 0.2.78: an older tree's leaves lit as one soft crown (normals out from the middle of it), as the generated
+			# ones are: their own normals left crowns like the rubber fig nearly black
+			if not GEN.has(key) and float(todo[key][1]) > 2.5 and mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var nv := PackedVector3Array(); nv.resize(pv.size())
+				var hgt := float(todo[key][1])
+				var cc := Vector3(0, hgt * 0.62, 0)
+				for vi in pv.size():
+					var dn := pv[vi] - cc
+					dn.y *= 0.6
+					nv[vi] = dn.normalized() if dn.length() > 0.01 else Vector3.UP
+				a[Mesh.ARRAY_NORMAL] = nv
+				a[Mesh.ARRAY_TANGENT] = null
 			var m3: Material = mat
 			if m3 is BaseMaterial3D:
 				m3 = m3.duplicate()
@@ -79,6 +152,8 @@ func _init() -> void:
 				m3.roughness = max(m3.roughness, 0.7)
 				m3.metallic = 0.0
 				m3.vertex_color_use_as_albedo = false
+				if GEN.has(key): print("  gen ", key, " mat ", m3.resource_name, " cols ", a[Mesh.ARRAY_COLOR] != null)
+				m3 = _foliage(m3, float(todo[key][1]), GEN.has(key) and a[Mesh.ARRAY_COLOR] != null)
 			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m3)
 		im.generate_lods(25.0, 60.0, [])
 		var mesh := im.get_mesh()

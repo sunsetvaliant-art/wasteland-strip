@@ -17,17 +17,25 @@ const DEF := {
 	# the subtropics: rainforest with palms and figs through it, bananas and bamboo wherever it's wet or someone once
 	# lived, gums and jacarandas in the open, coconuts on the sand
 	"jungle": {"forest": 1.0, "wet": 0.3}, "island1": {"forest": 0.9, "open": 0.35, "wet": 0.2},
-	"rubberfig": {"forest": 0.6, "wet": 0.6, "town": 0.4, "open": 0.2}, "ghostgum": {"forest": 0.5, "open": 1.0, "town": 0.2}, "tree2": {"open": 0.8, "town": 0.5, "forest": 0.4},
-	"coconut": {"beach": 1.0, "town": 0.5, "wet": 0.15}, "palms": {"beach": 0.8, "wet": 0.5, "town": 0.5, "forest": 0.35, "open": 0.12}, "palm4": {"town": 0.7, "beach": 0.4, "wet": 0.4, "forest": 0.3, "open": 0.1},
-	"banana": {"wet": 0.8, "town": 0.6, "forest": 0.2, "open": 0.15}, "bamboo": {"wet": 1.0, "forest": 0.2, "open": 0.08, "town": 0.15}, "jacaranda": {"town": 0.8, "open": 0.45},
+	"rubberfig": {"forest": 0.6, "wet": 0.6, "town": 0.4, "open": 0.2}, "ghostgum": {},"tree2": {"open": 0.25, "town": 0.4, "forest": 0.15},
+	"coconut": {"beach": 0.4, "town": 0.4, "wet": 0.1}, "palms": {"beach": 0.3, "wet": 0.35, "town": 0.4, "forest": 0.25, "open": 0.06}, "palm4": {"town": 0.5, "beach": 0.2, "wet": 0.3, "forest": 0.2, "open": 0.05},
+	"banana": {"wet": 0.8, "town": 0.6, "forest": 0.2, "open": 0.15}, "bamboo": {"wet": 1.0, "forest": 0.2, "open": 0.08, "town": 0.15}, "jacaranda": {"town": 0.35, "open": 0.12},
 	"fern": {"under": 1.0, "edge": 0.15}, "fern2": {"under": 1.0, "edge": 0.35}, "monstera": {"under": 0.7, "edge": 0.1}, "elephant": {"under": 0.7, "wet": 0.2, "edge": 0.2},
 	# Poly Haven plants added 2026-11-13 (tools/bake_veg.gd PH): more kinds under the trees and along the edges
 	"pachira": {"wet": 0.4, "town": 0.4, "forest": 0.12}, "calathea": {"under": 0.7}, "fern3": {"under": 0.9, "edge": 0.3}, "anthurium": {"under": 0.2},
 	"shrub2": {"edge": 0.6, "under": 0.2}, "shrub3": {"edge": 0.7, "under": 0.15}, "nettle": {"edge": 0.35}, "periwinkle": {"edge": 0.25},
 	"stump": {"under": 0.12, "edge": 0.08}, "mossrock": {"under": 0.15},
+	# 0.2.78: the Australian trees (tools/trees/gen_trees.py), three of each: spotted and red gums through the forest
+	# and out in the open, ghost gums standing in the paddocks, paperbarks on the wet ground
+	# (two of each: every kind is a draw call per 256 m cell, so variety is bought carefully)
+	"spottedgum0": {"forest": 0.45, "open": 0.2, "town": 0.05}, "spottedgum1": {"forest": 0.4, "open": 0.2, "town": 0.05},
+	"redgum0": {"forest": 0.35, "open": 0.28}, "redgum1": {"forest": 0.35, "open": 0.28, "town": 0.05},
+	"ghostgum0": {"open": 0.45, "forest": 0.05, "town": 0.12}, "ghostgum1": {"open": 0.4, "forest": 0.05, "town": 0.1},
+	"paperbark0": {"wet": 0.7, "forest": 0.05, "beach": 0.3}, "paperbark1": {"wet": 0.65, "forest": 0.05, "beach": 0.25},
 	"bush1": {"edge": 1.0, "under": 0.5}, "shrub1": {"edge": 0.8, "under": 0.25}, "shrub4": {"edge": 0.8, "under": 0.25}, "weed": {"edge": 0.7},
 }
-const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut", "palms", "palm4", "banana", "bamboo", "jacaranda"]
+const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut", "palms", "palm4", "banana", "bamboo", "jacaranda",
+	"spottedgum0", "spottedgum1", "redgum0", "redgum1", "ghostgum0", "ghostgum1", "paperbark0", "paperbark1"]
 const SMALL := ["fern", "fern2", "monstera", "elephant", "bush1", "shrub1", "shrub4", "weed"]
 
 var terrain: Terrain3D

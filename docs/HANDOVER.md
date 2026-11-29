@@ -394,3 +394,11 @@ From the user's lists and the docs:
 2. Run `tools/smoke.sh`, then `tools/check_export.sh`. Fix anything red before new work.
 3. Pick a big chunk from section 7 (LAN sync + netcode is the most self-testable with `mp_test.sh`).
 4. Release with `tools/release.sh patch 0041 "..."` and keep `docs/` updated as you go so this file stays true.
+- 0078: graphics pass. Ground: tools/fetch_ground.py (Poly Haven + ambientCG CC0, UA header needed or 403), albedo 2K,
+  normals 1K (Terrain3D only needs each kind to match; 2K normals put the patch over GitHub's 100 MB). Trees:
+  tools/trees/build_trees.sh (make_tree_tex.py -> gen_trees.py in Blender/bpy -> bake_veg.gd VEG_ONLY=gen); vertex
+  colour r = bend, g = phase; the glbs are deleted after baking, textures shared in assets/veg/gen/tex. Every veg mesh
+  is on shaders/foliage.gdshader (bake_veg _foliage): wind, translucency, crown normals for old trees' leaves, dark
+  leaves brightened. Look-dev: tools/_lookdev.tscn (main's environment + a Terrain3D strip of every texture + plants;
+  LD_CAMS / LD_PLANTS / LD_GLB path@height / LD_TEX), run with the compat renderer: Terrain3D's shader crashes
+  llvmpipe under Vulkan. Whole-world shots: one location per process (/tmp/shots_each.sh) or the sandbox OOMs.

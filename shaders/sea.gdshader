@@ -34,12 +34,13 @@ vec3 ripple(vec2 q, float t) {
 
 // 0.2.77: sea_dist.png holds sqrt(metres out / 4000) in 16 bits (red high byte, green low), filtered here by hand.
 // (8 bits stepped the distance 7-15 m at a time a few hundred metres out, and the swell lines jumped at every step)
-float _e(ivec2 c, ivec2 sz) {
+// (blue: metres inland, 0.2.78)
+vec2 _e(ivec2 c, ivec2 sz) {
 	vec3 t = texelFetch(dist_tex, clamp(c, ivec2(0), sz - 1), 0).rgb;
-	return (floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5)) / 65535.0;
+	return vec2((floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5)) / 65535.0, t.b * 255.0);
 }
-// metres out from the land (x), and whether all four texels round here are land (y: the sea sheet showing through
-// ground that dips under it, inland: still water there). A long way out when off the map of it.
+// metres out from the land (x), and how much this is inland (y: the sea sheet showing through ground that dips under
+// it well away from the sea: still water there). A long way out when off the map of it.
 vec2 out_dist(vec2 p) {
 	vec2 uv = (p - dist_rect.xy) / dist_rect.zw;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec2(4000.0, 0.0);
@@ -47,9 +48,9 @@ vec2 out_dist(vec2 p) {
 	vec2 f = uv * vec2(sz) - 0.5;
 	ivec2 c = ivec2(floor(f));
 	vec2 w = f - floor(f);
-	float a = _e(c, sz), b = _e(c + ivec2(1, 0), sz), cc = _e(c + ivec2(0, 1), sz), dd = _e(c + ivec2(1, 1), sz);
-	float e = mix(mix(a, b, w.x), mix(cc, dd, w.x), w.y);
-	return vec2(e * e * 4000.0, max(max(a, b), max(cc, dd)) < 0.0005 ? 1.0 : 0.0);
+	vec2 a = _e(c, sz), b = _e(c + ivec2(1, 0), sz), cc = _e(c + ivec2(0, 1), sz), dd = _e(c + ivec2(1, 1), sz);
+	vec2 e = mix(mix(a, b, w.x), mix(cc, dd, w.x), w.y);
+	return vec2(e.x * e.x * 4000.0, smoothstep(8.0, 16.0, e.y));
 }
 
 float hash2(vec2 p) {
@@ -151,10 +152,11 @@ void fragment() {
 	float foam = clamp(edge * (0.55 + 0.6 * fn) + (crest * 0.9 + trail) * lace, 0.0, 1.0);
 	float inl = od.y;
 	foam *= 1.0 - inl;
-	if (inl > 0.5) {
-		// a still, brackish pool: brown-green over the mud
-		col = mix(under * vec3(0.55, 0.55, 0.42), vec3(0.08, 0.1, 0.07), 1.0 - exp(-thick / 0.8));
-		n = normalize(vec3(r.x * 0.3, 1.0, r.y * 0.3));
+	if (inl > 0.001) {
+		// a still, brackish pool: brown-green over the mud (blended in: a hard switch drew its edge in squares)
+		vec3 pool = mix(under * vec3(0.55, 0.55, 0.42), vec3(0.08, 0.1, 0.07), 1.0 - exp(-thick / 0.8));
+		col = mix(col, pool, inl);
+		n = normalize(mix(n, vec3(r.x * 0.3, 1.0, r.y * 0.3), inl));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	}
 	// the sky in it, a Fresnel amount of it: strong only at a low angle, so straight down and out to the middle

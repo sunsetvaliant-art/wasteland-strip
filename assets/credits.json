@@ -150,10 +150,10 @@
   "url": "https://www.blendkit.com/asset-gallery-detail/d9bb4c54-f406-484f-90e1-78179b301687/"
  },
  "ground_scans": {
-  "title": "Ground textures: leafy_grass, forrest_ground_01, dry_decay_leaves, dry_mud_field_001, sand_01, mossy_rock, concrete_floor_worn_001, brown_mud_leaves_01, grass_ground; grass_medium_01 model",
-  "author": "Poly Haven",
+  "title": "Ground textures: Grass004, Ground037 (ambientCG); forest_leaves_03, coast_sand_01, damp_beach_sand_02, red_dirt_mud_01, brown_mud_02, brown_mud_03, seaside_rock (Poly Haven)",
+  "author": "ambientCG / Poly Haven",
   "license": "CC0",
-  "url": "https://polyhaven.com"
+  "url": "https://ambientcg.com/ , https://polyhaven.com/"
  },
  "engine_sim": {
   "title": "Engine sounds recorded from Engine Simulator (Chev 454, BMW M52, 2JZ, Honda B18 models)",

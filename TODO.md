@@ -2,7 +2,27 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0077, 2026-11-24.
+Newest requests at the top of each section. Last updated: patch 0078, 2026-11-30.
+
+## Graphics overhaul: Australian flora, ground textures 2026-11-29 (0078)
+User: "Whats up with the square edges of the water on the beach?" / "make the game have AAA graphics. Australian/tropical
+flora overhaul. Make the textures look like they are AAA. ... Take photos of everything and critique it as if you are a
+game lead artist, and make changes till its right."
+- [x] 0078 Square water edges on the beach: the beach and the shelf met in 5 m steps along the pixels, and the shader
+      called the swash "inland" water in 10 m squares. Both now come off one smooth line (heights and sea_dist.png)
+- [x] 0078 Australian trees, made for the game (tools/trees/): spotted gum, ghost gum, forest red gum and paperbark, two
+      of each; pale smooth trunks, open drooping crowns. Gums through the forest and paddocks, paperbarks on wet ground
+      and behind the beach; fewer coconut palms on the beach, fewer jacarandas
+- [x] 0078 Every tree and big plant sways in the wind (gusts, fluttering leaves), leaves lit through from behind and lit
+      as one soft crown (the rubber fig and a palm were near black), soft leaf edges
+- [ ] (next patch: too big to go with this one) Ground textures from 2K photo scans: kikuyu lawn, rough paddock, rainforest leaf litter, pale beach sand, damp
+      sand, the red volcanic soil of the Cudgen plateau, river and wet mud, seaside rock
+- [ ] More of the coast and gardens: pandanus, coastal she-oak (casuarina), banksia, spinifex on the dunes, Bangalow
+      palms, poincianas, frangipani, hibiscus, bottlebrush (Sketchfab candidates found: PlantCatalog's Alexander palm,
+      royal poinciana, frangipani, bottlebrush, hibiscus; all CC-BY, need cutting down to game budget)
+- [ ] Sugar cane: plastic-looking flat blades and hard aliased edges; needs a proper blade texture and the foliage shader
+- [ ] Buildings: the industrial sheds and many houses are flat untextured boxes (the weakest thing in the photos now)
+- [ ] Far trees: impostor cards past ~300 m (draw calls), and the weather driving the wind strength
 
 ## Beach shape and waves 2026-11-24 (0077)
 User (bug report at Kings Reef): "Whats wrong with the coastline? its not a smooth beach. Also the waves are so uniform

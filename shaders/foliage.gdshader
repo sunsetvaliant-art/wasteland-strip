@@ -1,0 +1,62 @@
+shader_type spatial;
+// 0.2.78: trees and big plants (tools/bake_veg.gd puts it on every one). Wind: the whole tree leans with slow gusts and
+// the leaves flutter, by how far each vertex bends: the generated trees carry that in vertex colour (r = bend, g =
+// phase), the older models take it from their height. Leaves: alpha-tested with soft edges where MSAA allows, lit
+// through from behind (translucency), and kept facing out of the crown (the generated trees' normals) so a crown reads
+// as one soft mass rather than a pile of flat cards.
+render_mode cull_disabled, depth_prepass_alpha;
+
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_normal = false;
+uniform bool leaf = false;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform float alpha_cut = 0.4;
+uniform float rough = 0.75;
+uniform float translucency = 0.45;
+uniform bool flex_from_height = false;   // models without the vertex colours
+uniform float height = 10.0;
+uniform float sway = 0.18;               // metres the crown moves at full bend in a gust
+uniform float flutter = 0.06;
+uniform float wind = 1.0;                // weather sets this (0 still .. 2 storm)
+
+varying float v_flex;
+
+void vertex() {
+	float flex = flex_from_height ? pow(clamp(VERTEX.y / max(height, 0.1), 0.0, 1.0), 1.6) : COLOR.r;
+	float ph = flex_from_height ? 0.0 : COLOR.g * 6.2831;
+	vec3 org = MODEL_MATRIX[3].xyz;
+	float t = TIME;
+	float gust = 0.55 + 0.45 * sin(t * 0.31 + org.x * 0.011 + org.z * 0.009) * sin(t * 0.17 + org.z * 0.007);
+	float lean = sin(t * 0.85 + org.x * 0.045 + org.z * 0.037) * 0.6 + 0.4;          // mostly downwind
+	float shimmy = sin(t * 2.7 + ph + VERTEX.y * 0.6 + org.x * 0.3) * flex;
+	vec3 wdir = normalize(vec3(1.0, 0.0, 0.35));
+	vec3 off = wdir * (lean * flex * flex * sway * height * 0.05 * gust) + wdir.zyx * shimmy * sway * 0.25 * gust;
+	if (leaf) {
+		off += vec3(sin(t * 7.3 + ph * 3.0 + VERTEX.x), sin(t * 6.1 + ph * 2.0 + VERTEX.z) * 0.6, cos(t * 6.7 + ph + VERTEX.y)) * flutter * flex * gust;
+	}
+	VERTEX += (inverse(mat3(MODEL_MATRIX)) * off) * wind;
+	v_flex = flex;
+}
+
+void fragment() {
+	vec4 c = texture(albedo_tex, UV) * albedo;
+	ALBEDO = c.rgb;
+	if (leaf) {
+		ALPHA = c.a;
+		ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+		ALPHA_ANTIALIASING_EDGE = 0.25;
+		ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(albedo_tex, 0));
+		BACKLIGHT = c.rgb * translucency;
+		// a little darker deep in the crown and lower down: cheap self-shadowing
+		ALBEDO *= mix(0.78, 1.05, clamp(v_flex, 0.0, 1.0));
+	} else if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+	if (has_normal) {
+		NORMAL_MAP = texture(normal_tex, UV).rgb;
+		NORMAL_MAP_DEPTH = leaf ? 0.6 : 1.0;
+	}
+	ROUGHNESS = rough;
+	SPECULAR = leaf ? 0.35 : 0.25;
+}

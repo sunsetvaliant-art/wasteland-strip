@@ -83,8 +83,8 @@ H0 = Hn.copy()
 #     the survey's triangles of low ground behind Cabarita and the like (the creeks and lakes run further in)
 # (the photo's line is blurred more: its surf and wet sand leave 20-50 m scallops; it's only wanted where it's out by
 # a long way from the survey's)
-seaf = (ndimage.gaussian_filter(ocean.astype(np.float32), 2.5) > 0.5) | (ndimage.gaussian_filter(psea_g.astype(np.float32), 8.0) > 0.5)
-sea1 = np.where(coast, seaf, ocean); del seaf
+fsea = np.maximum(ndimage.gaussian_filter(ocean.astype(np.float32), 2.5), ndimage.gaussian_filter(psea_g.astype(np.float32), 8.0))
+sea1 = np.where(coast, fsea > 0.5, ocean)
 labs, _ = ndimage.label(sea1)
 es = np.unique(labs[:, -1]); es = es[es > 0]
 sea1 = np.isin(labs, es); del labs
@@ -95,6 +95,19 @@ isl = small[labl] & coast
 sea1 |= isl
 print("islands put under", int(isl.sum()), "px"); del labl, small, isl
 d_off = edt(sea1) * 5.0              # sea: metres out from the land
+# 0.2.78: near the line, distances from the blurred field itself rather than from its pixels: (f - 0.5) / |grad f|.
+# Measured to pixel centres the beach and the shelf met in a 5 m staircase, and the water's edge came out in squares
+gy, gx = np.gradient(fsea)
+gl = np.sqrt(gx * gx + gy * gy)
+sd_lin = (fsea - 0.5) / np.maximum(gl, 1e-4) * 5.0     # + out to sea, - in on the land (metres)
+del gy, gx
+def _near(edt_m, inside):
+    # edt_m: metres to the other side's nearest pixel centre (>= 5 next to the line); blend into the smooth one
+    lin = np.where(inside, np.maximum(sd_lin, 0.0), np.maximum(-sd_lin, 0.0))
+    k = np.clip((edt_m - 10.0) / 10.0, 0.0, 1.0)
+    ok = (gl > 0.004) & coast
+    return np.where(ok, lin * (1.0 - k) + (edt_m - 2.5) * k, edt_m - 2.5).astype(np.float32)
+d_off = np.where(sea1, _near(d_off, True), 0.0).astype(np.float32)
 # the bed: an even shelf for the first 200 m (pits and bars both evened out: they showed through the clear water as
 # dark and pale blotches), then anything left standing above the sea floor put under
 prof = np.maximum(-3.0, 0.02 - 0.03 * d_off)
@@ -104,6 +117,7 @@ newH = np.where(sea1 & coast & (d_off >= 200.0) & (Hn > 0.02), -1.0, newH).astyp
 open2 = d_off > 300.0                 # (measured again now the bars and lumps out there have gone under)
 sea_open = sea1 & (edt(~open2) < 80); del open2
 s = edt(~sea_open) * 5.0             # land: metres in from the open coast's water
+s = np.where(~sea1, _near(s, False), s).astype(np.float32)
 WB, BL = 40.0, 35.0
 land = coast & ~sea1 & valid
 base = (C >> 27) & 0x1F
@@ -111,7 +125,7 @@ rock = (base == 5) | (Hn >= 3.5)
 # a headland: rock or high ground right at the water; its beach band is left alone
 headland = ndimage.binary_dilation(land & rock & (s < 15.0), iterations=4)
 band = land & (s < WB + BL) & ~headland
-tgt = 0.12 + 0.04 * s
+tgt = 0.02 + 0.045 * s        # (meets the shelf at the line: a step there put the waterline on the pixel edges)
 w = np.clip((s - WB) / BL, 0.0, 1.0)
 newH = np.where(band, tgt * (1.0 - w) + Hn * w, newH).astype(np.float32)
 # hollows behind the beach that would show the sea sheet through
@@ -153,7 +167,7 @@ sand = band | bedw
 print("beach band", int(band.sum()), "wet", int(wet_s.sum()), "dry", int(dry_s.sum()), "dune", int(dune.sum()), "headland", int(headland.sum()))
 # 0.2.74: how far out to sea every point is (for the water's colour: see-through turquoise in the shallows going to
 # deep blue, and the swell lines running in to the beach). assets/world/sea_dist.png: 10 m a pixel from world
-# (SEA_X0, grid z0); value = sqrt(metres from land / 4000), 0 on land.
+# (SEA_X0, grid z0); red/green = sqrt(metres from land / 4000) in 16 bits, blue = metres inland (to 255).
 from PIL import Image
 lab3, n3 = ndimage.label(newH < 0.1)
 e3 = np.unique(lab3[:, -1]); e3 = e3[e3 > 0]
@@ -172,15 +186,32 @@ if ni:
     newH = np.where(isl2, np.minimum(newH, -1.0), newH).astype(np.float32)
     sea_w |= isl2
     del labi
-d_sea = edt(sea_w) * 5.0
+# 0.2.78: measured from the water's real edge (where the ground crosses 0.1 m, from the heights' slope) for the first
+# ~15 m, not from pixel centres; and how far inland every dry point is (blue, metres) so the shader only calls the
+# water "inland" (still, no surf) well away from the sea. It went by "all four texels round here are land" before,
+# and the swash over the sand came out in 10 m squares of still water along the beach
+gy_, gx_ = np.gradient(newH)
+gh = np.sqrt(gx_ * gx_ + gy_ * gy_) / 5.0
+sd_h = (0.1 - newH) / np.maximum(gh, 0.005)          # + out to sea, - inland (metres)
+del gy_, gx_, gh
+d_e = edt(sea_w) * 5.0
+k_ = np.clip((d_e - 10.0) / 10.0, 0.0, 1.0)
+d_sea = np.where(sea_w, np.clip(sd_h, 0.0, 15.0) * (1.0 - k_) + (d_e - 2.5) * k_, 0.0).astype(np.float32)
+del d_e
+l_e = edt(~sea_w) * 5.0
+k_ = np.clip((l_e - 10.0) / 10.0, 0.0, 1.0)
+d_lnd = np.where(sea_w, 0.0, np.clip(-sd_h, 0.0, 15.0) * (1.0 - k_) + (l_e - 2.5) * k_).astype(np.float32)
+del l_e, k_, sd_h
 SEA_X0 = 12000.0
 c0 = int((SEA_X0 / 5.0) - (CX0 + xs[0] * R))
 ds = d_sea[::2, c0::2]
+dl = d_lnd[::2, c0::2]; del d_lnd
 # 0.2.77: 16 bits (red = high byte, green = low byte; the shader filters it itself). 8 bits made the distance step
 # 7-15 m at a time a few hundred metres out: the swell lines jumped at every step (the "wrinkles")
 v16 = np.round(np.sqrt(np.clip(ds, 0, 4000) / 4000.0) * 65535.0).astype(np.uint32)
 enc = np.zeros(ds.shape + (3,), np.uint8)
 enc[..., 0] = (v16 >> 8).astype(np.uint8); enc[..., 1] = (v16 & 255).astype(np.uint8)
+enc[..., 2] = np.clip(np.round(dl), 0, 255).astype(np.uint8)          # metres inland
 Image.fromarray(enc, "RGB").save(os.path.join(os.path.dirname(__file__), "..", "assets", "world", "sea_dist.png"))
 print("sea_dist", enc.shape, "x0", SEA_X0, "z0", zs[0] * R * 5.0, "mpx 10")
 del d_sea, sea_w
