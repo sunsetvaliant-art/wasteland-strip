@@ -601,6 +601,13 @@
    "date": "2026-11-30",
    "size": 53733944,
    "notes": "Trees and cane: 14 more Australian species made for the game (tallowwood, brushbox, camphor, strangler fig, poinciana, jacaranda, banksia, she-oak, cottonwood, Bangalow, cabbage-tree and coconut palms, tree fern, pandanus); the imported tree models are gone from the world; the cane card's hard side cuts are fixed and the blades arch like the old cane again."
+  },
+  {
+   "file": "patch_0.2.0_0083.pck",
+   "version": "0.2.83",
+   "date": "2026-11-30",
+   "size": 34997932,
+   "notes": "Forge: build your own world. Key 5 builds a house, shop, shed or anything else from four corners you click (pick storeys, bedrooms, bathrooms, walls, colour, roof, verandah, stumps in the new Builder tab). Key 6 paints roads node to node (1-6 lanes, kerb and gutter, footpaths or gravel shoulders). Key 7 places a bridge between two points. Delete takes away buildings and roads, the map's own too, and the Builder tab can clear the map's buildings and local streets round you. Also: the grey splotches across the paddocks and hills are gone, the border strip has Queensland LiDAR ground and proper beaches, and no more trees growing in the surf."
   }
  ],
  "full": {
