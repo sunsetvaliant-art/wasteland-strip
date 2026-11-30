@@ -19,7 +19,7 @@ const DEF := {
 	"jungle": {}, "island1": {},
 	"rubberfig": {}, "ghostgum": {},"tree2": {},
 	"coconut": {}, "palms": {}, "palm4": {},
-	"banana": {"wet": 0.8, "town": 0.6, "forest": 0.2, "open": 0.15}, "bamboo": {"wet": 1.0, "forest": 0.2, "open": 0.08, "town": 0.15}, "jacaranda": {},
+	"banana": {}, "bamboo": {}, "jacaranda": {},
 	"fern": {"under": 1.0, "edge": 0.15}, "fern2": {"under": 1.0, "edge": 0.35}, "monstera": {"under": 0.7, "edge": 0.1}, "elephant": {"under": 0.7, "wet": 0.2, "edge": 0.2},
 	# Poly Haven plants added 2026-11-13 (tools/bake_veg.gd PH): more kinds under the trees and along the edges
 	"pachira": {"wet": 0.4, "town": 0.4, "forest": 0.12}, "calathea": {"under": 0.7}, "fern3": {"under": 0.9, "edge": 0.3}, "anthurium": {"under": 0.2},
@@ -40,13 +40,29 @@ const DEF := {
 	"cottonwood0": {"beach": 0.3, "wet": 0.08}, "bangalow0": {"forest": 0.2, "wet": 0.35, "town": 0.1},
 	"cabbagepalm0": {"forest": 0.12, "wet": 0.12, "open": 0.03}, "coconut0": {"beach": 0.12, "town": 0.1},
 	"treefern0": {"forest": 0.25, "wet": 0.2}, "pandanus0": {"beach": 0.55},
+	# 0.2.87: the rest of the natives (scribbly gum, ironbark, blackbutt, swamp mahogany, hoop pine, lilly pilly, flame
+	# tree), the backyard and orchard trees (mango, frangipani, bottlebrush, macadamia), generated bananas and bamboo
+	# (the imported ones retired), and under the trees: lantana, burrawangs, grass trees
+	"scribblygum0": {"open": 0.12, "forest": 0.08}, "ironbark0": {"forest": 0.2, "open": 0.12}, "blackbutt0": {"forest": 0.3},
+	"swampmahogany0": {"wet": 0.35, "beach": 0.06}, "hooppine0": {"forest": 0.12, "town": 0.03},
+	"lillypilly0": {"town": 0.14, "forest": 0.1, "wet": 0.08}, "flametree0": {"forest": 0.05, "town": 0.06},
+	"mango0": {"town": 0.18, "open": 0.04}, "frangipani0": {"town": 0.2, "beach": 0.05}, "bottlebrush0": {"town": 0.14, "wet": 0.12},
+	"macadamia0": {"open": 0.06}, "banana0": {"wet": 0.8, "town": 0.5, "forest": 0.2, "open": 0.15},
+	"bamboo0": {"wet": 1.0, "forest": 0.2, "open": 0.08, "town": 0.12},
+	"lantana0": {"edge": 0.6, "under": 0.12}, "burrawang0": {"under": 0.25, "edge": 0.1}, "grasstree0": {"edge": 0.15, "under": 0.08},
+	# generated grass clumps: tussocks and blady grass along the edges, lomandra by the creeks and gardens, spinifex on
+	# the dunes
+	"tussock0": {"edge": 0.7, "dune": 0.15}, "bladygrass0": {"edge": 0.45}, "lomandra0": {"edge": 0.25, "under": 0.1, "dune": 0.2},
+	"spinifex0": {"dune": 1.0},
 	"bush1": {"edge": 1.0, "under": 0.5}, "shrub1": {"edge": 0.8, "under": 0.25}, "shrub4": {"edge": 0.8, "under": 0.25}, "weed": {"edge": 0.7},
 }
 const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut", "palms", "palm4", "banana", "bamboo", "jacaranda",
 	"spottedgum0", "spottedgum1", "redgum0", "redgum1", "ghostgum0", "ghostgum1", "paperbark0", "paperbark1",
 	"tallowwood0", "brushbox0", "camphor0", "fig0", "poinciana0", "jacaranda0", "banksia0", "casuarina0", "cottonwood0",
-	"bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0"]
-const SMALL := ["fern", "fern2", "monstera", "elephant", "bush1", "shrub1", "shrub4", "weed"]
+	"bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0",
+	"scribblygum0", "ironbark0", "blackbutt0", "swampmahogany0", "hooppine0", "lillypilly0", "flametree0", "mango0",
+	"frangipani0", "bottlebrush0", "macadamia0", "banana0", "bamboo0"]
+const SMALL := ["fern", "fern2", "monstera", "elephant", "bush1", "shrub1", "shrub4", "weed", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
 
 var terrain: Terrain3D
 var mask: Image
@@ -336,8 +352,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					var pe := (1.0 - m.r) * 0.11 * (1.0 - m.b * 0.6) + m.a * 0.28
 					var rr := rng.randf()
 					rr /= max(density, 0.1)
-					if rr < pu: kind = _pick(rng, "under")
-					elif rr < pu + pe: kind = _pick(rng, "edge")
+					var pd := clampf((m.g - 0.3) * 0.6, 0.0, 0.35)          # 0.2.87: the dunes: spinifex
+					if rr < pd: kind = _pick(rng, "dune")
+					elif rr < pd + pu: kind = _pick(rng, "under")
+					elif rr < pd + pu + pe: kind = _pick(rng, "edge")
 					else: continue
 					sc = rng.randf_range(0.6, 1.7)
 				"grass":
@@ -409,7 +427,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 			per[kind].append(Transform3D(basis, Vector3(x, h - sink, z)))
 			# bananas, bamboo and palms come in clumps; ferns in drifts
 			var extra := 0
-			if layer == "tree" and kind in ["banana", "bamboo", "bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0"]: extra = rng.randi_range(1, 3)
+			if layer == "tree" and kind in ["banana", "bamboo", "banana0", "bamboo0", "bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0"]: extra = rng.randi_range(1, 3)
 			elif layer == "small" and kind in ["fern", "fern2", "elephant"]: extra = rng.randi_range(0, 2)
 			for _c in extra:
 				var ca := rng.randf() * TAU

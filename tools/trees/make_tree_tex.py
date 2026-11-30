@@ -52,6 +52,17 @@ KINDS = {
     "brushbox": dict(L=(0.13, 0.19), WR=(0.3, 0.38), hang="out", curve=0.12, n=18, tw=5, col=(0.24, 0.36, 0.16), seg=0.06),
     "banksia": dict(L=(0.11, 0.16), WR=(0.12, 0.16), hang="up", curve=0.1, n=26, tw=5, col=(0.30, 0.40, 0.24), seg=0.055),
     "cottonwood": dict(L=(0.17, 0.22), WR=(0.85, 1.0), hang="out", curve=0.0, n=10, tw=4, col=(0.36, 0.48, 0.22), seg=0.07),
+    # 0.2.87: the rest of the natives and the garden trees. alt = (colour, chance) for odd leaves (new growth, old
+    # leaves); fl = flowers drawn over the twigs: (colour, clusters, size, shape: cluster / brush / star, centre)
+    "lillypilly": dict(L=(0.09, 0.13), WR=(0.38, 0.46), hang="out", curve=0.1, n=24, tw=5, col=(0.20, 0.34, 0.14), seg=0.055, alt=((0.62, 0.3, 0.32), 0.12)),
+    "mango": dict(L=(0.2, 0.28), WR=(0.18, 0.24), hang="down", curve=0.1, n=16, tw=5, col=(0.15, 0.27, 0.10), seg=0.06, alt=((0.5, 0.26, 0.18), 0.06)),
+    "macadamia": dict(L=(0.13, 0.18), WR=(0.28, 0.34), hang="out", curve=0.06, n=20, tw=5, col=(0.19, 0.31, 0.12), seg=0.06),
+    "frangipani": dict(L=(0.22, 0.3), WR=(0.3, 0.36), hang="up", curve=0.05, n=9, tw=4, col=(0.32, 0.5, 0.2), seg=0.05, fl=((0.97, 0.95, 0.86), 5, 0.032, "star", (0.98, 0.82, 0.3))),
+    "flame": dict(L=(0.1, 0.15), WR=(0.5, 0.7), hang="out", curve=0.0, n=6, tw=5, col=(0.30, 0.45, 0.20), seg=0.06, fl=((0.86, 0.12, 0.05), 16, 0.03, "cluster", None)),
+    "bottlebrush": dict(L=(0.08, 0.12), WR=(0.12, 0.16), hang="down", curve=0.1, n=22, tw=5, col=(0.27, 0.40, 0.20), seg=0.06, fl=((0.82, 0.07, 0.1), 3, 0.05, "brush", None)),
+    "hooppine": dict(L=(0.035, 0.055), WR=(0.22, 0.3), hang="up", curve=0.05, n=70, tw=6, col=(0.16, 0.27, 0.13), seg=0.045),
+    "lantana": dict(L=(0.06, 0.09), WR=(0.5, 0.6), hang="out", curve=0.0, n=20, tw=5, col=(0.26, 0.40, 0.18), seg=0.05, fl=((0.95, 0.42, 0.55), 10, 0.022, "cluster", (0.98, 0.8, 0.25))),
+    "bamboo": dict(L=(0.16, 0.24), WR=(0.1, 0.13), hang="down", curve=0.15, n=14, tw=5, col=(0.38, 0.52, 0.2), seg=0.06),
 }
 
 
@@ -70,6 +81,8 @@ def spray(size, seed, kind):
         ntw = KINDS[kind]["tw"] if kind in KINDS else (4 if kind == "eucalypt" else 5)
         for tw in range(ntw):
             _twig(dc, dh, r, S, kind, S * (0.5 + r.uniform(-0.08, 0.08)), S * 0.02, math.pi / 2 + (tw - (ntw - 1) / 2) * 0.42 + r.uniform(-0.15, 0.15))
+        if kind in KINDS and "fl" in KINDS[kind]:
+            _flowers(dc, dh, r, S, KINDS[kind]["fl"], np.asarray(col)[..., 3])
     col = col.resize((size, size), Image.LANCZOS)
     hgt = hgt.filter(ImageFilter.GaussianBlur(6)).resize((size, size), Image.LANCZOS)
     return np.asarray(col).astype(np.float32) / 255.0, np.asarray(hgt).astype(np.float32) / 255.0
@@ -132,6 +145,7 @@ def _twig(dc, dh, r, S, kind, x, y, ang):
             base = np.array(KINDS[kind]["col"]) * r.uniform(0.85, 1.15) + r.normal(0, 0.02, 3)
             if kind == "banksia" and r.random() < 0.3: base = np.array([0.62, 0.66, 0.6]) * r.uniform(0.9, 1.08)   # the silver backs
             if kind == "camphor" and r.random() < 0.06: base = np.array([0.7, 0.32, 0.18])                       # a red old leaf
+            if "alt" in KINDS[kind] and r.random() < KINDS[kind]["alt"][1]: base = np.array(KINDS[kind]["alt"][0]) * r.uniform(0.85, 1.12)
         elif kind == "eucalypt":
             base = np.array([0.46, 0.51, 0.31]) * r.uniform(0.85, 1.12) + r.normal(0, 0.025, 3)
             if r.random() < 0.12: base = np.array([0.55, 0.42, 0.28]) * r.uniform(0.85, 1.05)      # an old reddish leaf
@@ -143,6 +157,79 @@ def _twig(dc, dh, r, S, kind, x, y, ang):
         # the midrib, lighter
         rib = [((left[j][0] + right[j][0]) / 2, (left[j][1] + right[j][1]) / 2) for j in range(m + 1)]
         dc.line(rib, fill=tuple(int(min(255, v * 255 * 1.25)) for v in base) + (255,), width=max(2, int(W * 0.08)))
+
+
+def _flowers(dc, dh, r, S, fl, alpha):
+    """0.2.87: flowers over the sprays: clusters of little blooms, bottlebrushes, five-petalled stars; each one on
+    the leaves or twigs already drawn (never in the air)"""
+    colr, n, size, shape, centre = fl
+    colr = np.array(colr)
+    ys, xs = np.nonzero(alpha[::8, ::8] > 128)
+    if len(xs) == 0: return
+    for k in range(n):
+        j = r.integers(0, len(xs))
+        fx = float(xs[j] * 8); fy = float(ys[j] * 8)
+        rad = S * size
+        if shape == "cluster":
+            for q in range(12):
+                ox, oy = r.normal(0, rad * 0.7, 2)
+                c = tuple(int(v * 255) for v in np.clip(colr * r.uniform(0.8, 1.15), 0, 1)) + (255,)
+                if centre is not None and r.random() < 0.35: c = tuple(int(v * 255) for v in centre) + (255,)
+                rr = rad * r.uniform(0.25, 0.45)
+                dc.ellipse([fx + ox - rr, fy + oy - rr, fx + ox + rr, fy + oy + rr], fill=c)
+                dh.ellipse([fx + ox - rr, fy + oy - rr, fx + ox + rr, fy + oy + rr], fill=255)
+        elif shape == "brush":
+            # a bottlebrush: a cylinder of stamens round a stem, hanging
+            L = S * r.uniform(0.16, 0.24)
+            ang = math.pi / 2 + r.uniform(-0.4, 0.4)
+            for q in range(160):
+                u = r.uniform(0, 1)
+                px, py = fx + math.cos(ang) * L * u, fy + math.sin(ang) * L * u
+                sa = ang + math.pi / 2 * (1 if r.random() < 0.5 else -1) + r.uniform(-0.5, 0.5)
+                sl = rad * r.uniform(0.5, 0.9)
+                c = tuple(int(v * 255) for v in np.clip(colr * r.uniform(0.75, 1.15), 0, 1)) + (255,)
+                ex, ey = px + math.cos(sa) * sl, py + math.sin(sa) * sl
+                dc.line([(px, py), (ex, ey)], fill=c, width=max(2, int(S * 0.003)))
+                dh.line([(px, py), (ex, ey)], fill=220, width=max(2, int(S * 0.003)))
+                dc.ellipse([ex - 3, ey - 3, ex + 3, ey + 3], fill=(240, 210, 90, 255))
+        else:
+            # star: five rounded petals, a yellow throat (frangipani)
+            for q in range(r.integers(3, 6)):
+                cx, cy = fx + r.normal(0, rad * 0.9), fy + r.normal(0, rad * 0.9)
+                a0 = r.uniform(0, 2 * math.pi)
+                for pk in range(5):
+                    a = a0 + pk * 2 * math.pi / 5
+                    px, py = cx + math.cos(a) * rad * 0.6, cy + math.sin(a) * rad * 0.6
+                    pr = rad * 0.55
+                    c = tuple(int(v * 255) for v in np.clip(colr * r.uniform(0.92, 1.04), 0, 1)) + (255,)
+                    dc.ellipse([px - pr, py - pr * 0.8, px + pr, py + pr * 0.8], fill=c)
+                    dh.ellipse([px - pr, py - pr * 0.8, px + pr, py + pr * 0.8], fill=230)
+                cr = rad * 0.3
+                dc.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=tuple(int(v * 255) for v in centre) + (255,))
+
+
+def bark_scribbly(name, seed):
+    """scribbly gum: smooth cream bark with the moth larvae's dark zigzag scribbles"""
+    W, H = 512, 1024
+    r = np.random.default_rng(seed)
+    base = Image.new("RGB", (W, H), (222, 214, 196))
+    d = ImageDraw.Draw(base)
+    n = noise((H, W), (16, 10), seed)
+    for k in range(70):
+        x, y = r.uniform(0, W), r.uniform(0, H)
+        a = r.uniform(0, 2 * math.pi)
+        pts = []
+        for j in range(r.integers(10, 30)):
+            pts.append((x, y))
+            a += r.uniform(-1.4, 1.4)
+            x += math.cos(a) * 9; y += math.sin(a) * 9
+        d.line(pts, fill=(70, 58, 48), width=2)
+    rgb = np.asarray(base).astype(np.float32) / 255.0
+    rgb *= (0.9 + 0.18 * n[..., None])
+    blot = np.clip((noise((H, W), (20, 12), seed + 5) - 0.6) / 0.15, 0, 1)[..., None]
+    rgb = rgb * (1 - blot * 0.4) + np.array([0.7, 0.66, 0.6]) * blot * 0.4
+    h = n * 0.5 + (1.0 - rgb.mean(axis=2)) * 0.4
+    save(name, rgb, None, normal_from_h(h, 3.0))
 
 
 def _needles(dc, dh, r, S):
@@ -269,8 +356,10 @@ def frond(name, kind, seed):
     r = np.random.default_rng(seed)
     if kind == "fan":
         W = H = 1024
-    elif kind == "strap":
+    elif kind in ("strap", "blade"):
         W, H = 128, 1024
+    elif kind == "banana":
+        W, H = 512, 1024
     else:
         W, H = 512, 2048
     SS = 2
@@ -327,6 +416,51 @@ def frond(name, kind, seed):
         for k in range(3):
             xx = cx + (k - 1) * Wp * 0.22
             dc.line([(xx, Hp), (cx + (xx - cx) * 0.1, Hp * 0.03)], fill=tuple(int(min(255, v * 255 * 1.15)) for v in base) + (255,), width=max(2, int(Wp * 0.02)))
+    elif kind == "banana":
+        # a broad paddle torn into strips by the wind, a pale midrib
+        base = np.array([0.36, 0.52, 0.2])
+        pts_l, pts_r = [], []
+        for j in range(80):
+            t = j / 79
+            w = Wp * 0.47 * math.sin(math.pi * min(t * 1.08, 1.0)) ** 0.5
+            y = Hp * (1 - t)
+            pts_l.append((cx - w, y)); pts_r.append((cx + w, y))
+        c = tuple(int(v * 255) for v in base) + (255,)
+        dc.polygon(pts_l + pts_r[::-1], fill=c); dh.polygon(pts_l + pts_r[::-1], fill=190)
+        # the tears: thin transparent cuts from the edge in to near the rib, along the veins
+        for k in range(26):
+            t = r.uniform(0.1, 0.95)
+            y = Hp * (1 - t)
+            sd = 1 if r.random() < 0.5 else -1
+            w = Wp * 0.47 * math.sin(math.pi * min(t * 1.08, 1.0)) ** 0.5
+            x0 = cx + sd * w * 1.02
+            x1 = cx + sd * Wp * r.uniform(0.03, 0.12)
+            dc.line([(x0, y - Hp * 0.01), (x1, y + Hp * 0.015)], fill=(0, 0, 0, 0), width=max(3, int(Wp * 0.008)))
+        for k in range(40):
+            t = k / 40
+            y = Hp * (1 - t)
+            col2 = tuple(int(v * 255 * 1.08) for v in base) + (255,)
+            dc.line([(cx, y), (cx - Wp * 0.45, y - Hp * 0.04)], fill=col2, width=2)
+            dc.line([(cx, y), (cx + Wp * 0.45, y - Hp * 0.04)], fill=col2, width=2)
+        dc.line([(cx, Hp), (cx, Hp * 0.02)], fill=(190, 200, 120, 255), width=int(Wp * 0.05))
+    elif kind == "blade":
+        # a few long thin grass blades side by side (grass trees, tussocks, lomandra)
+        for k in range(5):
+            xx = Wp * (0.15 + 0.7 * k / 4) + r.uniform(-Wp * 0.04, Wp * 0.04)
+            base = np.array([0.34, 0.46, 0.2]) * r.uniform(0.8, 1.15)
+            ww = Wp * r.uniform(0.07, 0.11)
+            pts_l, pts_r = [], []
+            bend = r.uniform(-0.08, 0.08) * Wp
+            for j in range(30):
+                t = j / 29
+                w = ww * (1.0 - t ** 1.5) * 0.5
+                y = Hp * (1 - t * r.uniform(0.92, 1.0))
+                x = xx + bend * t * t
+                pts_l.append((x - w, y)); pts_r.append((x + w, y))
+            tip = np.clip(base * np.array([1.4, 1.15, 0.8]), 0, 1)
+            c = tuple(int(v * 255) for v in base) + (255,)
+            dc.polygon(pts_l + pts_r[::-1], fill=c); dh.polygon(pts_l + pts_r[::-1], fill=int(r.uniform(150, 230)))
+            dc.line([pts_l[22], pts_l[-1]], fill=tuple(int(v * 255) for v in tip) + (255,), width=max(1, int(ww * 0.3)))
     elif kind == "fan":
         base = np.array([0.30, 0.44, 0.2])
         ox, oy = Wp / 2, Hp * 0.62
@@ -397,3 +531,21 @@ if __name__ == "__main__":
     bark_rings("bark_palm", 107, (0.62, 0.61, 0.57), 26.0, 0.35)
     bark_rings("bark_pandanus", 109, (0.60, 0.57, 0.52), 14.0, 0.3)
     print("0.2.82 textures done")
+    # 0.2.87
+    for nm, kd, sd in (("lillypilly_leaf", "lillypilly", 111), ("mango_leaf", "mango", 113), ("macadamia_leaf", "macadamia", 115),
+                       ("frangipani_leaf", "frangipani", 117), ("flame_leaf", "flame", 119), ("bottlebrush_leaf", "bottlebrush", 121),
+                       ("hooppine_leaf", "hooppine", 123), ("lantana_leaf", "lantana", 125), ("bamboo_leaf", "bamboo", 127)):
+        leaf_atlas(nm, kd, sd)
+    frond("banana_frond", "banana", 129)
+    frond("grass_blade", "blade", 131)
+    bark_scribbly("bark_scribbly", 133)
+    bark("bark_ironbark", 135, (0.17, 0.15, 0.13), [((0.10, 0.09, 0.08), 0.5), ((0.27, 0.23, 0.2), 0.62)], 2, 0.9, 0.8)
+    bark("bark_blackbutt", 137, (0.40, 0.36, 0.31), [((0.28, 0.25, 0.22), 0.5), ((0.52, 0.48, 0.42), 0.62)], 3, 0.8, 0.6)
+    bark("bark_mahogany", 139, (0.44, 0.30, 0.22), [((0.34, 0.22, 0.16), 0.5), ((0.52, 0.38, 0.28), 0.62)], 3, 0.7, 0.55)
+    bark("bark_frangipani", 141, (0.56, 0.56, 0.49), [((0.48, 0.49, 0.43), 0.55)], 10, 0.1, 0.08)
+    bark("bark_mango", 143, (0.30, 0.28, 0.25), [((0.22, 0.21, 0.19), 0.5), ((0.38, 0.35, 0.3), 0.62)], 4, 0.5, 0.4)
+    bark_rings("bark_hooppine", 145, (0.44, 0.33, 0.26), 18.0, 0.3)
+    bark_rings("bark_grasstree", 147, (0.11, 0.10, 0.09), 6.0, 0.35)
+    bark_rings("bark_banana", 149, (0.46, 0.50, 0.30), 60.0, 0.15)
+    bark_rings("bark_bamboo", 151, (0.52, 0.60, 0.28), 170.0, 0.45)
+    print("0.2.87 textures done")

@@ -34,7 +34,7 @@ the boats that is."
 - [ ] Floods: the river running fast and carrying things; debris lines after
 - [ ] Town brush in the Forge: paint a zone, pick a style, streets and lots filled
 - [ ] Instanced building kit / cheaper far buildings
-- [ ] Generated grass, and the rest of the native trees
+- [x] 0087 Generated grass, and the rest of the native trees (see the 0082 list below)
 
 ## Forge fixes, layouts, trees, Queensland ground 2026-11-30 (0084)
 User: "ctrl + z just turns me back to a human instead of undoing a building. And can you make a menu show in the
@@ -102,9 +102,12 @@ or erase all house placements and roads on the TV map we currently have and draw
       fern, pandanus. Same wind/backlight shader and shared textures as the gums
 - [x] 0082 Imported tree models retired from the world (jungle tree, island tree, rubber fig, tree2, coconut, palms,
       jacaranda, ghost gum); banana and bamboo still imported
-- [ ] Generate the rest: hoop pine, lilly pilly, flame tree, scribbly gum, ironbark, blackbutt, swamp mahogany, grass
-      tree, burrawang, lantana, mango, frangipani, bottlebrush, macadamia rows, banana, bamboo
-- [ ] Generated grass: tussock, kikuyu clumps, spinifex on the dunes, lomandra, blady grass, on the wind shader
+- [x] 0087 Generated the rest: hoop pine, lilly pilly, flame tree, scribbly gum, ironbark, blackbutt, swamp mahogany,
+      grass tree, burrawang, lantana, mango, frangipani, bottlebrush, macadamia, banana, bamboo (the imported banana and
+      bamboo retired: nothing imported is left in the bush)
+- [x] 0087 Generated grass clumps on the wind shader: tussock, blady grass, lomandra, spinifex on the dunes
+- [ ] Macadamia orchards in rows (they're scattered singly in the open country for now); kikuyu clumps
+- [ ] Check the frame rate in town and the forest with the 20 new kinds (each kind in a 256 m cell is two draw calls)
 - [ ] THE MAP (waiting on the user's call): proposed to keep the real terrain, clear every house and the local street
       grid, keep highways and main roads, and build a few towns, villages and farmhouses of our own (2-4k buildings
       instead of ~33k) from an instanced kit, with a page to draw roads and zones on

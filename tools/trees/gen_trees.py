@@ -38,6 +38,28 @@ SPECIES = {
     "coconut": dict(form="palm", h=14.0, r=0.18, wig=0.05, lean=20, fronds=(16, 20), frond=4.4, elev=(60, -35), droop=0.4, fw=1.9, vshape=0.35, bark="bark_palm", leaf="coconut_frond", bark_v=2.0),
     "treefern": dict(form="palm", h=4.0, r=0.19, wig=0.05, lean=6, fronds=(18, 22), frond=2.8, elev=(50, -20), droop=0.3, fw=2.0, vshape=0.12, bark="bark_treefern", leaf="fern_frond", bark_v=1.2),
     "pandanus": dict(form="pandanus", h=6.0, r=0.15, wig=0.1, lean=10, bark="bark_pandanus", leaf="strap_leaf", bark_v=1.2),
+    # 0.2.87: the rest of the natives, the garden and orchard trees, the weeds
+    "scribblygum": dict(h=14.0, r=0.36, crown=0.4, limbs=(5, 7), limb_len=0.4, limb_ang=(30, 60), rise=0.35, subs=(3, 5), cards=(7, 10), card=2.1, bark="bark_scribbly", leaf="eucalypt_leaf", lean=8, wig=0.13, bark_v=2.0),
+    "ironbark": dict(h=22.0, r=0.5, crown=0.45, limbs=(5, 7), limb_len=0.34, limb_ang=(25, 50), rise=0.45, subs=(3, 5), cards=(7, 10), card=2.3, bark="bark_ironbark", leaf="eucalypt_leaf", lean=4, wig=0.08, bark_v=1.6),
+    "blackbutt": dict(h=32.0, r=0.62, crown=0.56, limbs=(5, 7), limb_len=0.28, limb_ang=(25, 45), rise=0.5, subs=(3, 5), cards=(8, 11), card=2.5, bark="bark_blackbutt", leaf="eucalypt_leaf", lean=3, wig=0.05, bark_v=2.0),
+    "swampmahogany": dict(h=18.0, r=0.55, crown=0.35, limbs=(6, 8), limb_len=0.38, limb_ang=(30, 58), rise=0.35, subs=(3, 5), cards=(9, 12), card=2.4, bark="bark_mahogany", leaf="brushbox_leaf", lean=6, wig=0.1, bark_v=1.8, flare=1.6),
+    "hooppine": dict(h=30.0, r=0.5, crown=0.45, limbs=(11, 14), limb_len=0.17, limb_ang=(74, 88), rise=0.06, subs=(2, 3), cards=(5, 7), card=1.6, bark="bark_hooppine", leaf="hooppine_leaf", lean=1, wig=0.03, bark_v=2.0),
+    "lillypilly": dict(h=10.0, r=0.3, crown=0.22, limbs=(6, 8), limb_len=0.45, limb_ang=(25, 50), rise=0.45, subs=(4, 6), cards=(12, 16), card=2.0, bark="bark_camphor", leaf="lillypilly_leaf", lean=4, wig=0.1, bark_v=1.6),
+    "flametree": dict(h=12.0, r=0.36, crown=0.4, limbs=(5, 7), limb_len=0.35, limb_ang=(20, 42), rise=0.55, subs=(3, 5), cards=(8, 11), card=2.0, bark="bark_poinciana", leaf="flame_leaf", lean=3, wig=0.08, bark_v=1.8, flare=1.5),
+    "mango": dict(h=12.0, r=0.5, crown=0.24, limbs=(6, 8), limb_len=0.5, limb_ang=(40, 66), rise=0.3, subs=(4, 6), cards=(14, 18), card=2.4, bark="bark_mango", leaf="mango_leaf", lean=4, wig=0.1, bark_v=1.6, flare=1.5),
+    "frangipani": dict(h=5.0, r=0.2, crown=0.3, limbs=(4, 5), limb_len=0.5, limb_ang=(30, 55), rise=0.45, subs=(2, 3), cards=(3, 5), card=1.3, bark="bark_frangipani", leaf="frangipani_leaf", lean=6, wig=0.22, bark_v=1.2),
+    "bottlebrush": dict(h=6.0, r=0.18, crown=0.25, limbs=(5, 7), limb_len=0.5, limb_ang=(30, 55), rise=-0.25, subs=(3, 5), cards=(8, 11), card=1.5, bark="bark_banksia", leaf="bottlebrush_leaf", lean=6, wig=0.15, bark_v=1.4),
+    "macadamia": dict(h=9.0, r=0.3, crown=0.2, limbs=(6, 8), limb_len=0.45, limb_ang=(30, 55), rise=0.4, subs=(4, 6), cards=(12, 16), card=2.0, bark="bark_mango", leaf="macadamia_leaf", lean=3, wig=0.09, bark_v=1.6),
+    "lantana": dict(h=2.2, r=0.05, crown=0.04, limbs=(7, 9), limb_len=0.75, limb_ang=(40, 80), rise=0.2, subs=(3, 4), cards=(5, 8), card=1.0, bark="bark_banksia", leaf="lantana_leaf", lean=6, wig=0.25, bark_v=1.0, flare=1.0),
+    "banana": dict(form="palm", h=2.5, r=0.2, wig=0.03, lean=5, fronds=(7, 9), frond=3.0, elev=(70, 0), droop=0.22, fw=1.35, vshape=0.06, bark="bark_banana", leaf="banana_frond", bark_v=1.4),
+    "burrawang": dict(form="palm", h=0.35, r=0.16, wig=0.02, lean=2, fronds=(14, 18), frond=1.6, elev=(55, 12), droop=0.12, fw=0.75, vshape=0.15, bark="bark_grasstree", leaf="palm_frond", bark_v=1.0),
+    "grasstree": dict(form="grasstree", h=1.6, r=0.17, wig=0.06, lean=6, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0),
+    # grasses: one clump of ribbons from a point (n blades, length, width, elevation range, droop)
+    "tussock": dict(form="clump", h=0.8, n=80, L=(0.5, 0.85), w=0.045, elev=(55, 86), droop=0.45, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
+    "lomandra": dict(form="clump", h=1.0, n=55, L=(0.7, 1.1), w=0.06, elev=(40, 82), droop=0.35, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
+    "bladygrass": dict(form="clump", h=1.2, n=60, L=(0.8, 1.3), w=0.055, elev=(72, 88), droop=0.15, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
+    "spinifex": dict(form="clump", h=0.5, n=45, L=(0.4, 0.7), w=0.028, elev=(8, 50), droop=0.02, seg=2, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
+    "bamboo": dict(form="bamboo", h=11.0, r=0.05, wig=0.02, lean=8, bark="bark_bamboo", leaf="bamboo_leaf", bark_v=2.0, card=1.4),
 }
 VARIANTS = 2
 
@@ -316,6 +338,67 @@ class Tree:
             el = math.radians(r.uniform(35, 60))
             branch(trunk[-1], Vector((math.cos(el) * math.cos(yaw), math.cos(el) * math.sin(yaw), math.sin(el))), 0, R0 * 0.7)
 
+    def grasstree(self):
+        """0.2.87: Xanthorrhoea: a short black trunk (sometimes none), a ball of fine blades, a flower spear"""
+        sp, r = self.sp, self.r
+        H0 = sp["h"] * r.uniform(0.2, 1.3)
+        lean = math.radians(sp["lean"]) * r.uniform(0.3, 1.0)
+        la = r.uniform(0, 2 * math.pi)
+        d0 = Vector((math.sin(lean) * math.cos(la), math.sin(lean) * math.sin(la), math.cos(lean)))
+        trunk = self.path(Vector((0, 0, -0.2)), d0, H0, 5, sp["wig"], 0.3)
+        self.tube(trunk, sp["r"], sp["r"] * 1.15, 0.0, 0.05, r.random(), 8)
+        top = trunk[-1]
+        self.crown_c = top + Vector((0, 0, 0.3))
+        n = 150
+        for i in range(n):
+            yaw = i * 2.39996 + r.uniform(-0.1, 0.1)
+            elev = math.radians(85 - 120 * (i / n) ** 0.8) + r.gauss(0, 0.06)
+            d = Vector((math.cos(elev) * math.cos(yaw), math.cos(elev) * math.sin(yaw), math.sin(elev)))
+            L = r.uniform(0.9, 1.3)
+            pts = [top + d * L * t + Vector((0, 0, -0.28 * (L * t) ** 2)) for t in (k / 5 for k in range(6))]
+            self.ribbon(pts, [0.12 * (1.0 - 0.6 * k / 5) for k in range(6)], r.random(), 0.5, 1.0, 0.0)
+        if r.random() < 0.8:
+            sl = r.uniform(1.4, 2.4)
+            spear = [top + Vector((r.gauss(0, 0.03) * k, r.gauss(0, 0.03) * k, sl * k / 5)) for k in range(6)]
+            self.tube(spear, 0.035, 0.05, 0.2, 0.5, r.random(), 6)
+
+    def clump(self):
+        """0.2.87: a grass clump: ribbons from one point, arching out (no stem: the bark mesh is left empty)"""
+        sp, r = self.sp, self.r
+        self.crown_c = Vector((0, 0, sp["h"] * 0.3))
+        m = sp["seg"]
+        for i in range(sp["n"]):
+            yaw = i * 2.39996 + r.uniform(-0.2, 0.2)
+            elev = math.radians(r.uniform(*sp["elev"]))
+            d = Vector((math.cos(elev) * math.cos(yaw), math.cos(elev) * math.sin(yaw), math.sin(elev)))
+            L = r.uniform(*sp["L"])
+            p0 = Vector((r.gauss(0, 0.05), r.gauss(0, 0.05), -0.03))
+            pts = [p0 + d * L * t + Vector((0, 0, -sp["droop"] * (L * t) ** 2)) for t in (k / m for k in range(m + 1))]
+            self.ribbon(pts, [sp["w"] * (1.0 - 0.7 * k / m) for k in range(m + 1)], r.random(), 0.15, 1.0, 0.0)
+
+    def bamboo(self):
+        """0.2.87: a clump of culms arching out from one root mass, leaf sprays along the upper two thirds"""
+        sp, r = self.sp, self.r
+        n = r.randint(12, 18)
+        self.crown_c = Vector((0, 0, sp["h"] * 0.6))
+        for i in range(n):
+            a = r.uniform(0, 2 * math.pi)
+            p0 = Vector((math.cos(a), math.sin(a), 0)) * r.uniform(0.1, 0.9) + Vector((0, 0, -0.2))
+            H = sp["h"] * r.uniform(0.6, 1.1)
+            out = math.radians(r.uniform(3, 16))
+            d = Vector((math.sin(out) * math.cos(a), math.sin(out) * math.sin(a), math.cos(out)))
+            pts = [p0.copy()]
+            p = p0.copy()
+            for k in range(10):
+                d = (d + Vector((math.cos(a), math.sin(a), 0)) * 0.035 * k / 10).normalized()
+                p = p + d * (H / 10)
+                pts.append(p.copy())
+            ph = r.random()
+            self.tube(pts, sp["r"] * r.uniform(0.8, 1.2), sp["r"] * 0.45, 0.0, 0.9, ph, 6)
+            for k in range(4, 11):
+                if r.random() < 0.75:
+                    self.leafcards(pts[k], d, ph, r.randint(1, 3))
+
     def tuft(self, p, ph):
         r = self.r
         n = r.randint(30, 38)
@@ -331,6 +414,9 @@ class Tree:
         objs = []
         for bm, mat, nm in ((self.bm_bark, material(name + "_bark", self.sp["bark"], False), "bark"),
                             (self.bm_leaf, material(name + "_leaf", self.sp["leaf"], True), "leaf")):
+            if len(bm.faces) == 0:
+                bm.free()
+                continue
             me = bpy.data.meshes.new(name + "_" + nm)
             bm.normal_update()
             bm.to_mesh(me)
@@ -376,6 +462,9 @@ if __name__ == "__main__":
             form = sp.get("form", "broad")
             if form in ("palm", "fan"): t.palm()
             elif form == "pandanus": t.pandanus()
+            elif form == "grasstree": t.grasstree()
+            elif form == "bamboo": t.bamboo()
+            elif form == "clump": t.clump()
             else: t.grow()
             nb, nl = len(t.bm_bark.faces), len(t.bm_leaf.faces)
             objs = t.build(key)

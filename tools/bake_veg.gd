@@ -22,7 +22,14 @@ const GEN := {"spottedgum0": ["spottedgum_0", 26.0], "spottedgum1": ["spottedgum
 	"fig0": ["fig_0", 20.0], "poinciana0": ["poinciana_0", 9.0], "jacaranda0": ["jacaranda_0", 12.0],
 	"banksia0": ["banksia_0", 9.0], "casuarina0": ["casuarina_0", 14.0], "cottonwood0": ["cottonwood_0", 8.0],
 	"bangalow0": ["bangalow_0", 16.0], "cabbagepalm0": ["cabbagepalm_0", 20.0], "coconut0": ["coconut_0", 14.0],
-	"treefern0": ["treefern_0", 4.0], "pandanus0": ["pandanus_0", 6.0]}
+	"treefern0": ["treefern_0", 4.0], "pandanus0": ["pandanus_0", 6.0],
+	# 0.2.87
+	"scribblygum0": ["scribblygum_0", 14.0], "ironbark0": ["ironbark_0", 22.0], "blackbutt0": ["blackbutt_0", 32.0],
+	"swampmahogany0": ["swampmahogany_0", 18.0], "hooppine0": ["hooppine_0", 30.0], "lillypilly0": ["lillypilly_0", 10.0],
+	"flametree0": ["flametree_0", 12.0], "mango0": ["mango_0", 12.0], "frangipani0": ["frangipani_0", 5.0],
+	"bottlebrush0": ["bottlebrush_0", 6.0], "macadamia0": ["macadamia_0", 9.0], "lantana0": ["lantana_0", 2.2],
+	"banana0": ["banana_0", 4.5], "burrawang0": ["burrawang_0", 1.6], "grasstree0": ["grasstree_0", 2.6], "bamboo0": ["bamboo_0", 11.0],
+	"tussock0": ["tussock_0", 0.75], "lomandra0": ["lomandra_0", 0.95], "bladygrass0": ["bladygrass_0", 1.2], "spinifex0": ["spinifex_0", 0.4]}
 
 # the generated trees' textures, shared by all of them (the glbs' own copies are dropped once baked)
 const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": ["bark_ghost", "eucalypt_leaf"],
@@ -31,7 +38,14 @@ const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": [
 	"fig": ["bark_fig", "fig_leaf"], "poinciana": ["bark_poinciana", "poinciana_leaf"], "jacaranda": ["bark_poinciana", "jacaranda_leaf"],
 	"banksia": ["bark_banksia", "banksia_leaf"], "casuarina": ["bark_casuarina", "needle_leaf"], "cottonwood": ["bark_banksia", "cottonwood_leaf"],
 	"bangalow": ["bark_palm", "palm_frond"], "cabbagepalm": ["bark_palm", "fan_frond"], "coconut": ["bark_palm", "coconut_frond"],
-	"treefern": ["bark_treefern", "fern_frond"], "pandanus": ["bark_pandanus", "strap_leaf"]}
+	"treefern": ["bark_treefern", "fern_frond"], "pandanus": ["bark_pandanus", "strap_leaf"],
+	"scribblygum": ["bark_scribbly", "eucalypt_leaf"], "ironbark": ["bark_ironbark", "eucalypt_leaf"], "blackbutt": ["bark_blackbutt", "eucalypt_leaf"],
+	"swampmahogany": ["bark_mahogany", "brushbox_leaf"], "hooppine": ["bark_hooppine", "hooppine_leaf"], "lillypilly": ["bark_camphor", "lillypilly_leaf"],
+	"flametree": ["bark_poinciana", "flame_leaf"], "mango": ["bark_mango", "mango_leaf"], "frangipani": ["bark_frangipani", "frangipani_leaf"],
+	"bottlebrush": ["bark_banksia", "bottlebrush_leaf"], "macadamia": ["bark_mango", "macadamia_leaf"], "lantana": ["bark_banksia", "lantana_leaf"],
+	"banana": ["bark_banana", "banana_frond"], "burrawang": ["bark_grasstree", "palm_frond"], "grasstree": ["bark_grasstree", "grass_blade"],
+	"bamboo": ["bark_bamboo", "bamboo_leaf"], "tussock": ["bark_grasstree", "grass_blade"], "lomandra": ["bark_grasstree", "grass_blade"],
+	"bladygrass": ["bark_grasstree", "grass_blade"], "spinifex": ["bark_grasstree", "grass_blade"]}
 
 ## 0.2.78: every plant on the foliage shader (wind, translucent leaves, soft alpha edges)
 func _foliage(m3: BaseMaterial3D, height: float, has_cols: bool) -> ShaderMaterial:

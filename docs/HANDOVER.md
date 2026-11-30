@@ -467,3 +467,9 @@ From the user's lists and the docs:
   Car._wade (drag, lift, drowned engine), player swimming and riding boats (aboard: carried in the boat's frame with
   a collision exception, ray onto its deck). Tests: _forgetest FT_PHASE=flood; _boattest (BT_AWAY=1 keeps the
   player off the boats).
+- 0087: 20 more generated plants. make_tree_tex.py: KINDS alt (odd leaf colours) and fl (flowers: cluster / brush /
+  star, placed on drawn pixels), bark_scribbly, fronds "banana" and "blade". gen_trees.py: forms grasstree, bamboo,
+  clump (grass; empty bark mesh skipped). Built and baked only the new keys (VEG_ONLY=comma list; the texture script
+  is deterministic, existing pngs come out byte-identical); new tex .import files set to VRAM + mipmaps. veg.gd: new
+  DEF weights, imported banana/bamboo weights emptied, small layer gets a "dune" group (spinifex, from the beach mask).
+  Look-dev: /tmp/ld.sh with LD_PLANTS and LD_CAMS ("name:x:y:z:yaw:pitch", radians).
