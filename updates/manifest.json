@@ -622,6 +622,13 @@
    "date": "2026-12-01",
    "size": 77505820,
    "notes": "Boats: tinny, punt, houseboat, deep sea fishing boat, two yachts (with sails), ferry and tug, in their own Boats list under Vehicles in the Forge. Pick cabin or tiller steering and any motor from a 2 hp outboard to twin V8 inboards, and refit a boat you're aiming at. Take the helm: W/S throttle, Space neutral, A/D steer, G sail, L lights, V camera. Boat trailers (small and tandem): fit a tow bar to the car (or find one in car-parts loot), hitch up, clip the winch strap on the bow, add your own tie-downs. Forge key 8: boat ramps (rock armour, floating pontoon, lights, sign, fish-cleaning table, car-and-trailer park), timber jetties (rails, T-head, fuel bowser, ladder, life buoy) and marina pontoons with finger berths. The sea is deep now and the river beds dug out."
+  },
+  {
+   "file": "patch_0.2.0_0086.pck",
+   "version": "0.2.86",
+   "date": "2026-12-01",
+   "size": 418340,
+   "notes": "Floods: a long storm sends the Tweed up over the flood plain and it drains away slowly after. Forge -> Time & Weather -> Flood holds it at any height. Boats float on it; cars are held back and lifted, and drown their engine when the water's over the air intake. You wade, then swim (Space up, crouch down). Stand on a boat's deck and you ride it as it goes; nobody standing on or swimming under a boat flips it any more."
   }
  ],
  "full": {
