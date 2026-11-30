@@ -334,6 +334,19 @@ func _physics_process(dt: float) -> void:
 	var speed := CROUCH if crouching else (RUN if (Input.is_action_pressed("sprint") and melee.can_sprint()) else WALK * 2.0)
 	if ads > 0.5: speed = min(speed, WALK * 1.3)
 	speed *= melee.speed_mul()
+	# 0.2.86: water (floods, rivers, the sea): wading slows you, past chest deep you swim
+	_wet_t -= dt
+	if _wet_t <= 0.0:
+		_wet_t = 0.2
+		_wet_h = WaterLevel.at(global_position.x, global_position.z)
+	var wd := _wet_h - global_position.y
+	var was := swimming
+	swimming = wd > 1.3
+	# swimming you pass under and alongside hulls instead of shoving them over (a moving character is an immovable
+	# wall to a boat: one surfacing under a hull flipped it)
+	if swimming != was or (swimming and _wet_t >= 0.19):
+		_boat_exceptions(swimming)
+	if wd > 0.4: speed *= lerpf(1.0, 0.4, clampf((wd - 0.4) / 0.9, 0.0, 1.0))
 	melee.tick(dt)
 	if melee.climbing():
 		return
@@ -352,13 +365,23 @@ func _physics_process(dt: float) -> void:
 		velocity.z = move_toward(velocity.z, dir.z * speed, accel * speed * dt)
 	if (Input.is_action_just_pressed("jump") or (not is_on_floor() and Input.is_action_pressed("jump") and velocity.y < 1.5)) and melee.try_mantle():
 		return
-	if not is_on_floor():
+	if aboard != null and _aboard_step(dt):
+		pass
+	elif swimming:
+		# float with the head out; Space swims up, crouch dives
+		var want := clampf((_wet_h - 1.35 - global_position.y) * 2.0, -1.5, 1.5)
+		if Input.is_action_pressed("jump"): want = 1.6
+		elif crouching: want = -1.6
+		velocity.y = move_toward(velocity.y, want, 6.0 * dt)
+	elif not is_on_floor():
 		velocity.y -= 9.8 * dt
 	elif Input.is_action_just_pressed("jump") and interact_target is BuildWindow and (interact_target as BuildWindow).passable():
 		(interact_target as BuildWindow).climb(self)          # through the window
 	elif Input.is_action_just_pressed("jump") and not crouching:
 		velocity.y = JUMP
-	StepUp.slide(self)
+	if aboard == null:
+		StepUp.slide(self)
+		_aboard_check()
 	# legs: which clip set, how fast, and which way we're going relative to the body
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	var lv := Basis(Vector3.UP, body_yaw).inverse() * hv
@@ -375,6 +398,74 @@ func _physics_process(dt: float) -> void:
 		global_position.y = 50
 
 var _noise_t := 0.0
+var swimming := false
+## 0.2.86: standing on a boat's deck you ride it: carried in the boat's own frame, walking on its deck, and not
+## colliding with it (a character is an immovable wall to a rigid body: standing on a yacht in a hard turn laid it
+## over 35 degrees). Jump, walk off its edge or onto something else and you're off.
+var aboard: Node3D = null
+var _ab_local := Vector3.ZERO
+var _ab_yaw := 0.0
+func _aboard_check() -> void:
+	if not is_on_floor(): return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var b := c.get_collider()
+		if b is Boat and c.get_normal().y > 0.6:
+			aboard = b
+			add_collision_exception_with(b)
+			_ab_local = (b as Node3D).global_transform.affine_inverse() * global_position
+			_ab_yaw = (b as Node3D).global_rotation.y
+			return
+
+func _aboard_off(keep_v: bool) -> void:
+	if aboard and is_instance_valid(aboard):
+		remove_collision_exception_with(aboard)
+		if keep_v: velocity += (aboard as RigidBody3D).linear_velocity
+	aboard = null
+
+func _aboard_step(dt: float) -> bool:
+	if not is_instance_valid(aboard):
+		aboard = null
+		return false
+	var b := aboard as RigidBody3D
+	if Input.is_action_just_pressed("jump") and not crouching:
+		_aboard_off(true)
+		velocity.y = JUMP
+		return false
+	var bx := b.global_transform
+	# turn with the boat
+	var dy := wrapf(b.global_rotation.y - _ab_yaw, -PI, PI)
+	_ab_yaw = b.global_rotation.y
+	yaw += dy; body_yaw += dy
+	# walk across the deck: the walking velocity, in the boat's frame
+	var walk := Vector3(velocity.x, 0, velocity.z)
+	var lw := bx.basis.inverse() * walk
+	lw.y = 0.0
+	var loc := _ab_local + lw * dt
+	var p := bx * loc
+	# feet on the deck under you (not some other thing): or you've stepped off
+	var q := PhysicsRayQueryParameters3D.create(p + bx.basis.y * 1.0, p - bx.basis.y * 1.2, 0xFFFFFFFF, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or hit.collider != b:
+		_aboard_off(true)
+		global_position = p
+		return false
+	p = hit.position
+	_ab_local = bx.affine_inverse() * p
+	global_position = p
+	return true
+var _boat_ex: Array = []
+func _boat_exceptions(on: bool) -> void:
+	for b in _boat_ex:
+		if is_instance_valid(b): remove_collision_exception_with(b)
+	_boat_ex.clear()
+	if not on: return
+	for b in get_tree().get_nodes_in_group("boats"):
+		if (b as Node3D).global_position.distance_to(global_position) < 40.0:
+			add_collision_exception_with(b)
+			_boat_ex.append(b)
+var _wet_t := 0.0
+var _wet_h := -INF
 var turning := 0.0
 var air_t := 0.0
 func _process(dt: float) -> void:
@@ -790,6 +881,7 @@ func _try_get_in(only: Node = null) -> void:
 		if c.global_position.distance_to(global_position) < (5.0 if only else 4.0) and c.driver == null:
 			if strap_kind != "": strap_end()
 			c.set_meta("player_car", true)          # saved with the world from now on
+			_aboard_off(false)
 			vehicle = c
 			c.driver = self
 			add_collision_exception_with(c)

@@ -576,7 +576,8 @@ func _level_malls() -> void:
 						var wpt: Vector3 = b * Vector3(float(l[4]) * cx, 0, float(l[5]) * cz)
 						lo = lo.min(Vector2(wpt.x, wpt.z)); hi = hi.max(Vector2(wpt.x, wpt.z))
 				var c := Vector2(float(l[1]), float(l[2]))
-				for wm in [main.water_mat, main.get("sea_mat")]:
+				WaterLevel.dry.append(Rect2(c + lo, hi - lo))
+				for wm in [main.water_mat, main.get("sea_mat"), main.floods.mat if main.get("floods") else null]:
 					if wm == null: continue
 					wm.set_shader_parameter("dry", [Vector4(c.x + lo.x, c.y + lo.y, c.x + hi.x, c.y + hi.y), Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 					wm.set_shader_parameter("dry_n", 1)

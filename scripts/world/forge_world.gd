@@ -173,6 +173,7 @@ func draw(tool: int, aim: Vector3, have_aim: bool) -> void:
 				_seg(a - n * hs, b - n * hs, col, 0.3)
 				var wl := WaterLevel.at(b.x, b.z)
 				var wet: bool = main.height_at(b.x, b.z) < wl - 0.2
+				if not wet: wl = b.y
 				_seg(Vector3(b.x, wl, b.z) - n * hs, Vector3(b.x, wl, b.z) + n * hs, Color(0.2, 1.0, 0.4) if wet else Color(1.0, 0.2, 0.2), 0.05)
 	for i in pts.size():
 		var p: Vector3 = pts[i]

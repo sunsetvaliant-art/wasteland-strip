@@ -9,7 +9,8 @@ uniform vec3 shallow : source_color = vec3(0.30, 0.34, 0.22);
 uniform vec3 deep : source_color = vec3(0.03, 0.10, 0.11);
 uniform float clarity = 1.6;
 uniform float base_depth = 0.0;      // the sea: the map's seabed is flat at 0 m, so pretend it's this much deeper
-uniform float foam_max = 0.35;       // foam where the water's shallower than this
+uniform float foam_max = 0.35;
+uniform float rough = 0.04;           // 0.2.86: floodwater's choppy and muddy: rougher       // foam where the water's shallower than this
 
 // ripples: one seamless normal-map noise sampled three times at different scales, angles and drift, so there's no
 // grid to see (the old hash noise fell apart into blocks at the map's big world coordinates)
@@ -31,9 +32,21 @@ varying vec3 wpos;
 // dry boxes (x0, z0, x1, z1): no water drawn inside them; basements below sea level (Tweed City's car park)
 uniform vec4 dry[4];
 uniform int dry_n = 0;
+// 0.2.86 floods: the flood sheet isn't drawn on the open sea (sea_dist.png: RG sqrt(m from land / 4000), B m inland)
+uniform bool use_sea_mask = false;
+uniform sampler2D sea_mask : filter_nearest;
+uniform vec4 sea_rect = vec4(0.0);
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
+	if (use_sea_mask) {
+		vec2 uv = (wpos.xz - sea_rect.xy) / sea_rect.zw;
+		if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) {
+			vec4 c = texture(sea_mask, uv);
+			float e = (floor(c.r * 255.0 + 0.5) * 256.0 + floor(c.g * 255.0 + 0.5)) / 65535.0;
+			if (e * e * 4000.0 > 60.0 && c.b < 0.01) discard;
+		}
+	}
 	for (int k = 0; k < dry_n; k++) {
 		vec4 b = dry[k];
 		if (wpos.x > b.x && wpos.x < b.z && wpos.z > b.y && wpos.z < b.w) discard;
@@ -53,7 +66,7 @@ void fragment() {
 	vec3 col = mix(under * shallow * 2.2, deep, k);
 	float foam = (1.0 - smoothstep(0.0, foam_max, thick)) * clamp(1.0 + VERTEX.z / 250.0, 0.0, 1.0) * (0.5 + 0.5 * texture(foam_tex, mod(q, 4096.0) / 2.5 + t * 0.02).r);
 	ALBEDO = mix(col, vec3(0.85, 0.88, 0.85), foam * 0.5);
-	ROUGHNESS = 0.04 + foam * 0.4;
+	ROUGHNESS = rough + foam * 0.4;
 	METALLIC = 0.0;
 	SPECULAR = 0.55;
 	ALPHA = 1.0;

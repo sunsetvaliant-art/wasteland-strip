@@ -459,3 +459,11 @@ From the user's lists and the docs:
   trees off. Test: tools/_forgetest.gd FT_PHASE=marine FT_X=-283 FT_Z=18 (Murwillumbah: finds banks, builds all
   three, boats and a trailer into the Forge layout for screenshots). OSM slipways / piers not placed on the map
   yet (Overpass was down overnight).
+- 0086: Floods (scripts/world/floods.gd, main.floods): level rises with SkyCycle.rain above 0.6 (RISE, DRAIN), Forge
+  hold (set_hold; env FLOOD=3 for shots), one 6 km sheet following the camera with the river shader (use_sea_mask:
+  not drawn on the open sea; `rough` uniform). WaterLevel no longer uses physics bodies for the rivers (their
+  triangles are indexed in 8 m cells on first ask: rays from wheels and feet stood on the water); the sea only
+  counts seaward of the coast or where the ground is below sea level; WaterLevel.dry rects (Tweed City basement).
+  Car._wade (drag, lift, drowned engine), player swimming and riding boats (aboard: carried in the boat's frame with
+  a collision exception, ray onto its deck). Tests: _forgetest FT_PHASE=flood; _boattest (BT_AWAY=1 keeps the
+  player off the boats).

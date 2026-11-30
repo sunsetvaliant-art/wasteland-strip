@@ -25,7 +25,13 @@ the boats that is."
       berths, power pedestals, fuel bowser): Forge key 8, shore end then out over the water
 - [ ] The real boat ramps and jetties (OSM slipways and piers) placed on the map by themselves
 - [ ] Check in game: backing a trailer down a ramp and floating the boat off; jack-knife angle when turning tight
-- [ ] Floods: storms raise the Tweed, the flood plain goes under
+- [x] 0086 Floods: a long storm sends the water up over the flood plain (about 2-3 m after a 10-minute storm) and it
+      drains away slowly after; Forge -> Time & Weather -> Flood holds it at any height up to 9 m. Boats float on it,
+      cars are held back and lifted by it and drown their engine when it's over the air intake (no restarting till
+      it's out), you wade and then swim (Space up, crouch down)
+- [x] 0086 Standing on a boat you ride it (walk its deck while it moves); no more boats flipped by someone standing on
+      them or swimming up under them
+- [ ] Floods: the river running fast and carrying things; debris lines after
 - [ ] Town brush in the Forge: paint a zone, pick a style, streets and lots filled
 - [ ] Instanced building kit / cheaper far buildings
 - [ ] Generated grass, and the rest of the native trees

@@ -22,7 +22,7 @@ func _ready() -> void:
 		main.add_child(b)
 		var p := spot + Vector3(i * 70.0, 0, 0)
 		b.global_position = Vector3(p.x, WaterLevel.at(p.x, p.z) + 0.5, p.z)
-		main.player.global_position = p + Vector3(0, 30, 0)
+		main.player.global_position = p + Vector3(0, 30, -150 if OS.get_environment("BT_AWAY") != "" else 0)
 		main.collision_centre = p
 		i += 1
 		await get_tree().create_timer(6.0).timeout
@@ -49,6 +49,7 @@ func _ready() -> void:
 				print("BTL t %.2f roll %.1f pitch %.1f  av %.2f %.2f %.2f  lv %.1f %.1f %.1f sub %.2f" % [q * 0.25, rad_to_deg(b.global_transform.basis.get_euler().z), rad_to_deg(b.global_transform.basis.get_euler().x), av.x, av.y, av.z, lv.x, lv.y, lv.z, b._sub])
 		else:
 			await get_tree().create_timer(4.0).timeout
+		print("BT    player %.1f m from it, swimming %s, y-water %.2f" % [main.player.global_position.distance_to(b.global_position), main.player.swimming, main.player.global_position.y - WaterLevel.at(main.player.global_position.x, main.player.global_position.z)])
 		print("BT %-10s turned %.0f deg in 4 s, tilt %.1f" % [k, rad_to_deg(wrapf(b.global_rotation.y - y0, -PI, PI)), rad_to_deg(acos(clampf(b.global_transform.basis.y.dot(Vector3.UP), -1.0, 1.0)))])
 		b.queue_free()
 	print("BT done")

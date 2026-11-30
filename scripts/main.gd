@@ -50,6 +50,7 @@ var yards: YardGen
 var ground_key: GroundKey
 var streets: Streets
 var water: WaterLevel
+var floods: Floods
 var zombies: ZombieDirector
 var inv_ui: InventoryUI
 var craft_ui: CraftUI
@@ -610,6 +611,11 @@ func _build_water() -> void:
 	sea.position = Vector3(7040, 0.1, -960)
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sea)
+	# 0.2.86: floods (storms lift the river over the flood plain; the Forge can hold it)
+	floods = Floods.new()
+	floods.name = "Floods"
+	add_child(floods)
+	floods.setup(self)
 
 # ---------------------------------------------------------------- hud
 func _build_hud() -> void:

@@ -853,6 +853,31 @@ func _active_near(r: float, ahead := 0.0) -> bool:
 		if (c as Node3D).global_position.distance_to(global_position) - (c as RigidBody3D).linear_velocity.length() * ahead < r: return true
 	return false
 
+## 0.2.86: in water (a flood, a river, the sea, a boat ramp): held back by it, lifted a little once it's deep, and the
+## engine drowns when it's over the air intake (about 55 cm over the axles); it won't start again till it's out
+var wet_depth := 0.0            # metres of water over the axles
+var _wet_t := 0.0
+var _wet_h := -INF
+func _wade(dt: float) -> void:
+	_wet_t -= dt
+	var hub := global_transform * Vector3(0, float(design.get("ride", 0.4)), 0)
+	if _wet_t <= 0.0:
+		_wet_t = 0.2
+		_wet_h = WaterLevel.at(hub.x, hub.z)
+	wet_depth = _wet_h - hub.y
+	if wet_depth < -0.35: return
+	var sub := clampf((wet_depth + 0.35) / 1.6, 0.0, 1.0)        # 0 tyres just wet .. 1 roof under
+	var v := linear_velocity
+	# drag through the water (much more sideways and up than along), buoyancy once it's deep, rolling damped
+	var vh := Vector3(v.x, 0, v.z)
+	apply_central_force(-vh * vh.length() * mass * 0.12 * sub - vh * mass * 0.6 * sub)
+	apply_central_force(Vector3(0, -v.y * mass * 1.5 * sub, 0))
+	if sub > 0.45: apply_central_force(Vector3(0, mass * 9.8 * 0.75 * (sub - 0.45) / 0.55, 0))
+	apply_torque(-angular_velocity * mass * 1.2 * sub)
+	if running and wet_depth > 0.55:
+		running = false
+		if driver and driver.has_method("_toast"): driver._toast("Drowned the engine: the water's over the air intake")
+
 func _physics_process_inner(dt: float) -> void:
 	if running and driver: CarCare.burn(self, dt, throttle)
 	if home_pos == Vector3.ZERO:
@@ -866,6 +891,7 @@ func _physics_process_inner(dt: float) -> void:
 	# climb in and it cranks and catches; climb out and it's switched off
 	if driver and not running:
 		var why := CarCare.blocked(self)
+		if why == "" and wet_depth > 0.55: why = "The water's over the air intake"
 		if why != "":
 			crank = 0.0
 			_why_t -= dt
@@ -883,6 +909,7 @@ func _physics_process_inner(dt: float) -> void:
 		crank = 0.0
 	_unjam_bodies(dt)
 	_park_hold()
+	_wade(dt)
 	var space := get_world_3d().direct_space_state
 	var xf := global_transform
 	var up := xf.basis.y

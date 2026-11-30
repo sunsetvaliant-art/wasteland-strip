@@ -129,6 +129,41 @@ func _ready() -> void:
 		print("FT spots ", ";".join(spots))
 		get_tree().quit()
 		return
+	if OS.get_environment("FT_PHASE") == "flood":
+		# 0.2.86: hold a 3 m flood at Murwillumbah; how deep it is round town, and a car parked in it
+		var c0: Vector3 = Vector3(OS.get_environment("FT_X").to_float(), 0, OS.get_environment("FT_Z").to_float())
+		main.player.global_position = c0 + Vector3(0, 30, 0)
+		Floods.inst.set_hold(3.0)
+		await get_tree().create_timer(2.0).timeout
+		var wet := 0; var n := 0
+		var low := Vector3.INF
+		for i in 400:
+			var q := c0 + Vector3(randf_range(-800, 800), 0, randf_range(-800, 800))
+			var h: float = main.height_at(q.x, q.z)
+			var w := WaterLevel.at(q.x, q.z)
+			n += 1
+			if w > h:
+				wet += 1
+				if w - h > 0.8 and w - h < 1.4 and low == Vector3.INF: low = Vector3(q.x, h, q.z)
+		print("FT flood 3 m: %d of %d points round town under water, sheet at %.2f visible %s" % [wet, n, Floods.inst.sheet.global_position.y, Floods.inst.sheet.visible])
+		if low != Vector3.INF:
+			main.player.global_position = low + Vector3(0, 3, 4)
+			main.collision_centre = low
+			await get_tree().create_timer(1.5).timeout
+			var car: Car = main.spawn_vehicle("vjwagon", low + Vector3(0, 1.5, 0), 0.0)
+			await get_tree().create_timer(1.0).timeout
+			main.player._try_get_in(car)
+			await get_tree().create_timer(4.0).timeout
+			print("FT car in %.2f m of water: wet_depth %.2f running %s (player swimming %s)" % [WaterLevel.at(low.x, low.z) - low.y, car.wet_depth, car.running, main.player.swimming])
+			main.player._get_out()
+			await get_tree().create_timer(3.0).timeout
+			print("FT out of the car: swimming %s y-water %.2f" % [main.player.swimming, main.player.global_position.y - WaterLevel.at(main.player.global_position.x, main.player.global_position.z)])
+			print("FT spot ", low)
+		Floods.inst.set_hold(-1.0)
+		await get_tree().create_timer(1.0).timeout
+		print("FT natural again: level %.2f" % Floods.inst.level)
+		get_tree().quit()
+		return
 	if OS.get_environment("FT_PHASE") == "2":
 		print("FT phase 2 loaded: marine ", fw.marine.size(), " lots ", fw.my_lots.size(), " roads ", fw.roads.size(), " bridges ", fw.bridges.size(), " removed lots ", fw.removed_lots.size(), " removed roads ", fw.removed_roads.size())
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeWorld.SAVE))

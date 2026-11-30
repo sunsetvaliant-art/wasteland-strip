@@ -1118,14 +1118,27 @@ func _world_page(tabs: TabContainer) -> void:
 	fs.value_changed.connect(func(_v): apply.call())
 	r3.add_child(ws); r3.add_child(wl)
 	r4.add_child(fs); r4.add_child(fl)
+	# 0.2.86: the flood
+	var r5: HBoxContainer = row.call("Flood (m over the sea)")
+	var fdl := Label.new()
+	var fds := HSlider.new()
+	fds.min_value = 0.0; fds.max_value = Floods.MAX; fds.step = 0.1
+	fds.value = Floods.inst.level if Floods.inst else 0.0
+	fds.custom_minimum_size = Vector2(280, 40)
+	fdl.text = "%.1f m" % fds.value
+	fds.value_changed.connect(func(v):
+		if Floods.inst: Floods.inst.set_hold(v)
+		fdl.text = "%.1f m" % v)
+	r5.add_child(fds); r5.add_child(fdl)
 	var nat := Button.new()
 	nat.text = "Back to natural weather"
 	nat.custom_minimum_size = Vector2(220, 40)
 	nat.pressed.connect(func():
-		if SkyCycle.inst: SkyCycle.inst.natural_weather())
+		if SkyCycle.inst: SkyCycle.inst.natural_weather()
+		if Floods.inst: Floods.inst.set_hold(-1.0))
 	row.call("").add_child(nat)
 	var note := Label.new()
-	note.text = "Weather you set holds until you go back to natural. P drops the player wherever you're looking, any distance. The Map tab teleports."
+	note.text = "Weather and flood you set hold until you go back to natural (a long storm floods the low ground by itself; it drains away after). P drops the player wherever you're looking, any distance. The Map tab teleports."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(520, 60)
 	vb.add_child(note)
