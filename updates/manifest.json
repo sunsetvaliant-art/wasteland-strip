@@ -629,6 +629,13 @@
    "date": "2026-12-01",
    "size": 418340,
    "notes": "Floods: a long storm sends the Tweed up over the flood plain and it drains away slowly after. Forge -> Time & Weather -> Flood holds it at any height. Boats float on it; cars are held back and lifted, and drown their engine when the water's over the air intake. You wade, then swim (Space up, crouch down). Stand on a boat's deck and you ride it as it goes; nobody standing on or swimming under a boat flips it any more."
+  },
+  {
+   "file": "patch_0.2.0_0087.pck",
+   "version": "0.2.87",
+   "date": "2026-12-01",
+   "size": 27849892,
+   "notes": "Twenty more of our own plants: scribbly gum, ironbark, blackbutt, swamp mahogany, hoop pine, lilly pilly, flame tree, mango, frangipani, bottlebrush, macadamia, lantana, burrawangs and grass trees, and generated bananas and bamboo (the last imported plants retired). Grass clumps on the wind: tussocks, blady grass, lomandra, and spinifex on the dunes."
   }
  ],
  "full": {
