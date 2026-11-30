@@ -636,6 +636,13 @@
    "date": "2026-12-01",
    "size": 27849892,
    "notes": "Twenty more of our own plants: scribbly gum, ironbark, blackbutt, swamp mahogany, hoop pine, lilly pilly, flame tree, mango, frangipani, bottlebrush, macadamia, lantana, burrawangs and grass trees, and generated bananas and bamboo (the last imported plants retired). Grass clumps on the wind: tussocks, blady grass, lomandra, and spinifex on the dunes."
+  },
+  {
+   "file": "patch_0.2.0_0088.pck",
+   "version": "0.2.88",
+   "date": "2026-12-01",
+   "size": 206464,
+   "notes": "Town brush in the Forge (key 9): click round a zone and press Enter for streets and houses in a style: suburb, old town with a main street of shops, pub, church and post office, beach village, country village, or farms. One Ctrl+Z takes it all away. Cheaper far buildings: past 420 m each block of buildings draws in one go, and nearer blocks cast their shadows from that simple version: about a quarter fewer draw calls in town."
   }
  ],
  "full": {
