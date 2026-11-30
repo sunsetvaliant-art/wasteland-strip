@@ -811,7 +811,11 @@ func _get_out() -> void:
 	vehicle = null
 	# step out the driver's side if it's clear, else the other side, else over the roof
 	var spot: Vector3 = c.global_position + Vector3(0, 2.4, 0)
-	for side in [-1.0, 1.0]:
+	var sides := [-1.0, 1.0]
+	if c.has_method("exit_spot"):
+		spot = c.exit_spot()          # 0.2.85: boats (on deck, or over the side of a small one)
+		sides = []
+	for side in sides:
 		var p: Vector3 = c.global_transform * Vector3(side * 1.55, 0.0, 0.05)
 		var q := PhysicsShapeQueryParameters3D.new()
 		q.shape = shape.shape

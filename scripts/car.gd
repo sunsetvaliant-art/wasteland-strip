@@ -137,6 +137,7 @@ func _ready() -> void:
 	w_eng = rpm * TAU / 60.0
 	if box.auto: gear = 0
 	else: gear = 1
+	if design.get("towbar", false): BoatTrailer.fit_towbar.call_deferred(self)       # 0.2.85
 
 # ---------------------------------------------------------------- build
 var forks: ForkRig                    # 0.2.66: the forklift's mast and forks
@@ -877,7 +878,7 @@ func _physics_process_inner(dt: float) -> void:
 			running = true
 			crank = 0.0
 			w_eng = max(w_eng, float(eng.idle) * 1.5 * TAU / 60.0)    # catches with a flare
-	elif driver == null:
+	elif driver == null and test_thr < 0.0:
 		running = false
 		crank = 0.0
 	_unjam_bodies(dt)
@@ -1016,7 +1017,7 @@ func _on_tow() -> bool:
 ## slope a few millimetres a frame). Something big shoving it (more than the tyres could hold) moves it on.
 func _park_hold() -> void:
 	var hv := linear_velocity
-	if driver != null or hv.length() > 1.5 or _on_tow():
+	if driver != null or hv.length() > 1.5 or _on_tow() or test_thr >= 0.0:
 		_park_at = Vector3.INF
 		return
 	var on_ground := 0
@@ -1059,6 +1060,8 @@ func _unjam_bodies(dt: float) -> void:
 			add_collision_exception_with(rb)
 			_let_through[rb] = 1.5
 
+var test_thr := -1.0
+var test_steer := 0.0
 func _read_controls(dt: float) -> void:
 	var steer_in := 0.0
 	var thr := 0.0
@@ -1069,6 +1072,8 @@ func _read_controls(dt: float) -> void:
 		brk = Input.get_action_strength("move_back")
 		steer_in = Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
 		handbrake = Input.is_action_pressed("brake")
+	if test_thr >= 0.0:            # tests: driven without anyone in it
+		thr = test_thr; steer_in = test_steer; brk = 0.0
 	# throttle filter: a keyboard is all or nothing, so the pedal goes down over about half a second (quicker the
 	# further it's already in) and comes up fast. Shift held with W floors it at once, for a burnout.
 	var floor_it := driver != null and thr > 0.0 and Input.is_action_pressed("sprint")
@@ -1146,7 +1151,7 @@ func _read_controls(dt: float) -> void:
 				want = clampf(lerpf(want, align + steer_in * 0.62 * 0.6, k2), -0.62, 0.62)
 				rate = maxf(rate, lerpf(rate, 5.0, k2))
 	steer_now = move_toward(steer_now, want, rate * dt)
-	if driver == null:
+	if driver == null and test_thr < 0.0:
 		throttle = 0.0
 		handbrake = not _on_tow()          # 0.2.68: on a tow strap it rolls free
 
@@ -1352,7 +1357,7 @@ func _driveline(dt: float) -> void:
 			if w.contact: tb *= clampf(w.N / maxf(float(w.Ns), 1.0), 0.35, 1.25)
 			if handbrake and not w.a.steer: tb = max(tb, 3500.0)
 			if gear == 0 and box.auto and w.a.drive and not _tow: tb = max(tb, 6000.0)        # park pawl
-			if driver == null and not _tow: tb = max(tb, 1500.0)        # nobody in it: left in gear with the handbrake on (no wheel turning by itself)
+			if driver == null and not _tow and test_thr < 0.0: tb = max(tb, 1500.0)        # nobody in it: left in gear with the handbrake on (no wheel turning by itself)
 			var fx := 0.0
 			var fy := 0.0
 			if w.contact and w.N > 0.0:

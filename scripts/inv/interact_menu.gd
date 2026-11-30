@@ -125,6 +125,18 @@ func _pick(p) -> Array:
 			if c.driver != null or c.has_meta("net_driven") or c.global_position.distance_to(p.global_position) > 5.0: return [null, []]
 			var o := [_o("Drive", func(): p._try_get_in(c))]
 			o.append(_o("Repair", _repair.bind(c)))
+			# 0.2.85: the tow bar (needed to tow a trailer), off and on at the back
+			if (c.to_local(hp)).z < 0.0:
+				if BoatTrailer.has_towbar(c):
+					o.append(_o("Take the tow bar off", func():
+						BoatTrailer.remove_towbar(c)
+						if not Settings.creative(): p.inv.add(Items.fresh("towbar", 1))
+						p._toast("Tow bar's off."), p.inv.count("wrench") > 0 or Settings.creative(), "You need a shifter"))
+				else:
+					o.append(_o("Fit the tow bar", func():
+						if not Settings.creative(): p.inv.take("towbar", 1)
+						BoatTrailer.fit_towbar(c)
+						p._toast("Tow bar and ball on."), (p.inv.count("towbar") > 0 and p.inv.count("wrench") > 0) or Settings.creative(), "You need a tow bar and a shifter"))
 			if InventoryUI.is_container(c): o.append(_o("Inventory", _open.bind(c)))
 			# 0.2.55: bonnet, tray sides, toolbox and canopy doors
 			if c.bonnet_pivot != null and c.bonnet_pivot.visible:
@@ -264,6 +276,31 @@ func _pick(p) -> Array:
 			return [n, o]
 		if n is Boards:
 			return [n, [_o("Remove boards", _use.bind(p, n), p.inv.count("hammer") > 0, "You need a hammer to prise the planks off")]]
+		# 0.2.85: boats and their trailers
+		if n is Boat:
+			var bt := n as Boat
+			if bt.driver != null: return [null, []]
+			return [n, [_o("Take the helm", func(): p._try_get_in(bt))]]
+		if n is BoatTrailer:
+			var tr := n as BoatTrailer
+			var o := []
+			var near_front: bool = hp.distance_to(tr.coupling_global()) < 1.6
+			var near_winch: bool = hp.distance_to(tr.winch_global()) < 1.4
+			if tr.car != null:
+				o.append(_o("Unhitch from the car", func(): tr.unhitch(); p._toast("Unhitched. The jockey wheel's down.")))
+			else:
+				var c2: Car = tr.ball_near(1.2)
+				o.append(_o("Hitch to the car", func():
+					if tr.hitch(tr.ball_near(1.2)): p._toast("Hitched: the coupling's on the ball."),
+					c2 != null, "Back a car with a tow ball up to the coupling (within a metre)"))
+			if tr.boat != null:
+				o.append(_o("Unclip the winch strap", func(): tr.unclip(); p._toast("Winch strap off the bow eye.")))
+			else:
+				var b2: Boat = tr.boat_near(3.0)
+				o.append(_o("Clip the winch strap on the bow", func():
+					tr.clip(tr.boat_near(3.0)); p._toast("Clipped on: winding it up to the post."),
+					b2 != null, "Get the boat's bow up to the winch first (within 3 m)"))
+			return [n, o]
 		if n is BuildLift:
 			return [n, [_o("Use the lift", func(): (n as BuildLift).use(p))]]
 		if n is BuildRoller:

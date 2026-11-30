@@ -102,6 +102,13 @@ static var _extra: Array = []          # other things trees and grass keep off: 
 static func add_blocker(x: float, z: float, yaw: float, w: float, d: float) -> void:
 	_extra.append([x, z, yaw, w, d])
 
+static func remove_blocker(e: Array) -> void:
+	for i in _extra.size():
+		var x: Array = _extra[i]
+		if absf(float(x[0]) - float(e[0])) < 0.01 and absf(float(x[1]) - float(e[1])) < 0.01 and absf(float(x[3]) - float(e[3])) < 0.01:
+			_extra.remove_at(i)
+			return
+
 ## Is anything built within r of (x, z)?
 static func near_any(x: float, z: float, r: float) -> bool:
 	for o in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:

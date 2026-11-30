@@ -441,3 +441,21 @@ From the user's lists and the docs:
   merge_north, coast_fix.py and ground_fix.py on /tmp/tdn. Foliage and grass_scan shaders: no depth_prepass_alpha.
   Pause menu "Map layout" -> ForgeWorld.save_layout / load_layout / wipe_buildings (Buildings.wipe_all) /
   wipe_streets (Streets.off) / restore_original; layouts in user://forge/layouts/<name>.json.
+- 0085: Boats, trailer, ramps. WaterLevel (scripts/world/water_level.gd, main.water): WaterLevel.at(x, z) = sea 0.1,
+  river surface (river meshes get trimesh bodies on layer 1<<19 lazily; needs a physics frame after the first ask),
+  flood (var flood, off the open sea per sea_dist.png). River beds dug at runtime from assets/world/river_bed.bin
+  (HFX1, tools/water_beds.py); the sea floor baked into res://terrain (18 regions). Boats: BoatSpecs (hulls, motors,
+  design(hull, steer, motor); inboards force cabin steer), BoatGen (procedural hull, deck, cabins, motors, sails;
+  buoy points), Boat (RigidBody: buoyancy points, quadratic drag with a planing / displacement wave factor,
+  righting torque, thrust and rudder at CoM height, yaw cap; DAMP_MODE_REPLACE or it drags 25 % more). Test:
+  tools/_boattest.gd via /tmp/bt.sh (BT_PHASE= / trailer). BoatTrailer (scripts/vehicle/boat_trailer.gd): ray
+  wheels, PinJoint hitch (add to tree, set position, THEN node_a/b, or it's offset), winch spring then a PinJoint at
+  < 0.18 m; tow ball from the car's rearmost box (Car design "towbar", the towbar item). Straps: _carrier() takes
+  the "trailers" group. Forge Vehicles tab: Boats (steering + motor pickers, refit the aimed boat), Trailers, Cars.
+  MarineKit (scripts/world/marine_kit.gd): ramp / jetty / pontoon from two clicks, one mesh in 4 surfaces + one
+  trimesh, Label3D signs; ForgeWorld tool 7 (key 8), saved as "marine" in world.json with the water height ("w":
+  the river bodies aren't there at load). Ramps grade the ground (5 m vertices: slab edges go 1.2 m down to hide
+  it) and add a seal road piece for the tyres plus a painted car park. Buildings.add_blocker / remove_blocker keep
+  trees off. Test: tools/_forgetest.gd FT_PHASE=marine FT_X=-283 FT_Z=18 (Murwillumbah: finds banks, builds all
+  three, boats and a trailer into the Forge layout for screenshots). OSM slipways / piers not placed on the map
+  yet (Overpass was down overnight).

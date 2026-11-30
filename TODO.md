@@ -4,6 +4,32 @@ This is the one list. Every Claude session reads it first and updates it before 
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
 Newest requests at the top of each section. Last updated: patch 0084, 2026-11-30.
 
+## Overnight 2026-11-30: boats, floods, town brush, instanced buildings, grass
+User: "do 1, 2, 3, 4, 5 all at once ... I want some houseboats, deep sea fishing boats, some tinnies, some punts, a
+couple different sized yachts all with interchangeable cabin steer or rear motor steer. 2hp outboard to twin V8 motor
+types. This means boat ramps and jetties with their appropriate furniture and infrastructure are necessary. I also want
+a boat trailer. And you need a tow ball to tow anything. A boat on a trailer is secured by one point in the front of the
+trailer, and a tie down strap thing can be used to further secure the boat to the trailer as per player placement."
+"Reckon you can add a ferry and a tug boat too? I want them to be listed in their own sub category under vehicles. All
+the boats that is."
+- [x] 0085 Boats: tinny, punt, houseboat, deep sea fishing boat, two yachts (sails, G), ferry, tug; cabin steer or
+      tiller (rear motor) steer, swappable on any boat (Forge Vehicles tab -> Boats: pick, then "put this on the boat
+      I'm aiming at"); motors 2, 15, 40, 90, 150, 250 hp and twin 250 outboards, V8 and twin V8 inboards; their own
+      Boats list under Vehicles. W/S throttle lever, Space neutral, A/D steer, L lights, V camera; "Take the helm"
+- [x] 0085 Boat trailers (small single axle, large tandem), tow bar (fit it from the car's back end, or the tow bar
+      item in car-parts loot), hitch / unhitch, the winch strap clipped on the bow eye holds it at the front, your
+      tie-down straps hold the rest
+- [x] 0085 Boat ramps (1-3 lanes, rock armour, floating pontoon on a gangway, lights, sign, fish-cleaning table
+      with roof, tap, bin, bollards, sealed car-and-trailer park), timber jetties (piles, bollards, cleats, lights,
+      ladder, life buoy, bench, bin, rails and a T-head with a fuel bowser if wanted) and marina pontoons (finger
+      berths, power pedestals, fuel bowser): Forge key 8, shore end then out over the water
+- [ ] The real boat ramps and jetties (OSM slipways and piers) placed on the map by themselves
+- [ ] Check in game: backing a trailer down a ramp and floating the boat off; jack-knife angle when turning tight
+- [ ] Floods: storms raise the Tweed, the flood plain goes under
+- [ ] Town brush in the Forge: paint a zone, pick a style, streets and lots filled
+- [ ] Instanced building kit / cheaper far buildings
+- [ ] Generated grass, and the rest of the native trees
+
 ## Forge fixes, layouts, trees, Queensland ground 2026-11-30 (0084)
 User: "ctrl + z just turns me back to a human instead of undoing a building. And can you make a menu show in the
 pallette for the building variation options. And any chance you can save the current map layout with all the

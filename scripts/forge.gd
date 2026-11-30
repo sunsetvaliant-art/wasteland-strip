@@ -19,7 +19,7 @@ const SHIPPED := "res://forge/layout.json"
 const WALK_IN := ["village_hq", "servo_canopy"]
 const BIG_PROPS := ["village_hq", "servo_canopy", "hut", "quonset", "boxes", "cont1", "bridge", "cliff1", "cliff2", "bould1", "bould2", "bould3", "rface1", "rface2", "trunk2", "bench"]
 const MARKERS := {"scav": Color(0.9, 0.35, 0.2), "zombie": Color(0.45, 0.75, 0.3), "loot": Color(0.95, 0.8, 0.25), "player_spawn": Color(0.3, 0.6, 1.0), "vehicle_spawn": Color(0.7, 0.4, 0.95)}
-const TOOLS := ["Place", "Phys gun", "Delete", "Terrain", "Building", "Road", "Bridge"]
+const TOOLS := ["Place", "Phys gun", "Delete", "Terrain", "Building", "Road", "Bridge", "Boat ramp / jetty"]
 
 var main
 var active := false
@@ -59,6 +59,8 @@ var inspector: PanelContainer
 var inspect_target: Node3D
 var fw: ForgeWorld            # 0.2.83: buildings, roads and bridges
 var pal_tabs: TabContainer
+var boat_steer := ""            # 0.2.85: what boats are placed with ("" = the boat's own)
+var boat_motor := ""
 
 func setup(m) -> void:
 	main = m
@@ -167,7 +169,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			pitch = clamp(pitch - e.relative.y * sens, -1.5, 1.5)
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: Key = e.physical_keycode
-		if k >= KEY_1 and k <= KEY_7:
+		if k >= KEY_1 and k <= KEY_8:
 			_set_tool(k - KEY_1)
 		elif k == KEY_BACKSPACE and tool >= 4: fw.back(tool)
 		elif (k == KEY_ENTER or k == KEY_KP_ENTER) and tool >= 4: fw.enter(tool)
@@ -248,8 +250,8 @@ func _process(dt: float) -> void:
 		0: tool_txt += "  ·  " + (selected.get("name", "pick something with Tab")) + ("  ·  snap" if snap_ground else "")
 		1: tool_txt += ("  ·  holding %s %.0f m" % [_label(held), held_dist]) if held else ""
 		3: tool_txt += "  ·  brush %.0f m  ·  strength %.1f" % [brush, strength]
-		4, 5, 6: tool_txt += "  ·  " + fw.hud_text(tool)
-	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  5 Building  6 Road  7 Bridge  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Ctrl+Z undo  ·  Z back to human" % [tool_txt, speed, aim_txt]
+		4, 5, 6, 7: tool_txt += "  ·  " + fw.hud_text(tool)
+	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  5 Building  6 Road  7 Bridge  8 Ramp/jetty  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Ctrl+Z undo  ·  Z back to human" % [tool_txt, speed, aim_txt]
 
 func _physics_process(_dt: float) -> void:
 	if not active or held == null:
@@ -347,6 +349,7 @@ func _place_xform() -> Transform3D:
 	var p: Vector3 = r.position if r else cam.global_position - cam.global_transform.basis.z * 15.0
 	var lift := 0.0
 	if selected.get("type") == "vehicle": lift = 1.1
+	elif selected.get("type") == "trailer": lift = 0.8
 	if not snap_ground and not r: lift = 0.0
 	return Transform3D(Basis(Vector3.UP, yaw + place_yaw + PI), p + Vector3(0, lift, 0))
 
@@ -365,6 +368,25 @@ func spawn(entry: Dictionary, xf: Transform3D, frozen := false) -> Node3D:
 			var c: Car = main.spawn_vehicle(entry.key, xf.origin, 0.0, entry.get("design", {}))
 			c.global_transform = xf
 			n = c
+		"boat":
+			# 0.2.85: placed with the steering and motor picked in the Vehicles tab; remembered with the layout
+			var bd: Dictionary = entry.get("design", {})
+			if bd.is_empty():
+				bd = BoatSpecs.design(str(entry.key), boat_steer, boat_motor)
+				entry = entry.duplicate()
+				entry["design"] = bd
+			var bt := Boat.new(bd)
+			main.add_child(bt)
+			var bx := xf
+			var wl := WaterLevel.at(bx.origin.x, bx.origin.z)
+			if wl > bx.origin.y - 0.5: bx.origin.y = wl + 0.3
+			bt.global_transform = bx
+			n = bt
+		"trailer":
+			var tr = load("res://scripts/vehicle/boat_trailer.gd").new(str(entry.key))
+			main.add_child(tr)
+			tr.global_transform = xf
+			n = tr
 		"prop" when entry.key in WALK_IN:
 			var sb := StaticBody3D.new()
 			var vis2 := _make_visual(entry)
@@ -447,6 +469,11 @@ func spawn(entry: Dictionary, xf: Transform3D, frozen := false) -> Node3D:
 
 func _make_visual(entry: Dictionary) -> Node3D:
 	match entry.type:
+		"boat":
+			return BoatGen.build(BoatSpecs.design(str(entry.key), boat_steer, boat_motor)).node
+		"trailer":
+			var t = load("res://scripts/vehicle/boat_trailer.gd").new(str(entry.key))
+			return t.make_look()
 		"vehicle":
 			var d: Dictionary = Car.catalog()[entry.key]
 			var b: Node3D = load("res://assets/vehicles/%s.glb" % d.glb).instantiate()
@@ -949,7 +976,7 @@ func _build_ui() -> void:
 	var builds := Garage.saved_designs()
 	for b in builds: veh.append({"type": "vehicle", "key": builds[b].cab, "name": "★ " + b + " (your build)", "design": builds[b]})
 	for k in cat: veh.append({"type": "vehicle", "key": k, "name": cat[k].name})
-	_palette_page(tabs, "Vehicles", veh)
+	_vehicles_page(tabs, veh)
 	# every placeable model, sorted into tabs: the browser build's scans, Poly Haven (CC0) and the engines
 	var groups := {"Weapons": [], "Car parts": [], "Tools": [], "Survival": [], "World": [], "Nature": []}
 	for f in DirAccess.get_files_at("res://assets/props"):
@@ -1172,6 +1199,84 @@ func teleport_to(w: Vector3) -> void:
 		cam.global_position = at + Vector3(0, 40.0, 0)
 	_map_dot_update()
 	_toast("Teleported to %d, %d" % [int(w.x), int(w.z)])
+
+## 0.2.85: the Vehicles tab in sections: cars and trucks, trailers, boats (with the steering and motor to put on them)
+func _vehicles_page(tabs: TabContainer, cars: Array) -> void:
+	var sc := ScrollContainer.new()
+	sc.name = "Vehicles"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(vb)
+	var head := func(t: String) -> void:
+		var l := Label.new(); l.text = t
+		l.add_theme_font_size_override("font_size", 19)
+		l.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
+		vb.add_child(l)
+	var grid := func(items: Array) -> void:
+		var g := GridContainer.new()
+		g.columns = 2
+		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for it in items:
+			var b := Button.new()
+			b.text = it.name
+			b.custom_minimum_size = Vector2(260, 40)
+			b.clip_text = true
+			b.pressed.connect(func(): _pick(it))
+			g.add_child(b)
+		vb.add_child(g)
+	head.call("Boats")
+	var hb := HBoxContainer.new(); vb.add_child(hb)
+	var l1 := Label.new(); l1.text = "Steering"; hb.add_child(l1)
+	var so := OptionButton.new()
+	for it in ["(the boat's own)", "Tiller (on the outboard)", "Cabin / console wheel"]: so.add_item(it)
+	so.item_selected.connect(func(i): boat_steer = ["", "tiller", "cabin"][i])
+	hb.add_child(so)
+	var hb2 := HBoxContainer.new(); vb.add_child(hb2)
+	var l2 := Label.new(); l2.text = "Motor"; hb2.add_child(l2)
+	var mo := OptionButton.new()
+	mo.add_item("(the boat's own)")
+	for k in BoatSpecs.MOTOR_ORDER: mo.add_item(str(BoatSpecs.MOTORS[k].name))
+	mo.item_selected.connect(func(i): boat_motor = "" if i == 0 else BoatSpecs.MOTOR_ORDER[i - 1])
+	hb2.add_child(mo)
+	var ap := Button.new()
+	ap.text = "Put this steering and motor on the boat I'm aiming at"
+	ap.custom_minimum_size = Vector2(0, 38)
+	ap.pressed.connect(func(): _refit_aimed_boat())
+	vb.add_child(ap)
+	var boats := []
+	for k in BoatSpecs.ORDER: boats.append({"type": "boat", "key": k, "name": str(BoatSpecs.HULLS[k].name)})
+	grid.call(boats)
+	head.call("Trailers")
+	grid.call(_trailer_items())
+	head.call("Cars and trucks")
+	grid.call(cars)
+	tabs.add_child(sc)
+
+func _trailer_items() -> Array:
+	var out := []
+	if ClassDB.class_exists("BoatTrailer") or ResourceLoader.exists("res://scripts/vehicle/boat_trailer.gd"):
+		for k in ["small", "large"]:
+			out.append({"type": "trailer", "key": k, "name": "Boat trailer, %s" % ("small (tinnies, punts)" if k == "small" else "big (to 8 m)")})
+	return out
+
+## the boat under the crosshair, rebuilt with the steering and motor picked above (same place, same way up)
+func _refit_aimed_boat() -> void:
+	var r := _aim()
+	var b = _owner(r.collider) if r and r.collider else null
+	if not (b is Boat):
+		_toast("Aim at a boat")
+		return
+	var d: Dictionary = BoatSpecs.design(str(b.design.hull), boat_steer if boat_steer != "" else str(b.design.steer), boat_motor if boat_motor != "" else str(b.design.motor))
+	d.seed = int(b.design.get("seed", 1))
+	var xf: Transform3D = b.global_transform
+	var e: Dictionary = (b.get_meta("forge", {}) as Dictionary).duplicate()
+	if e.is_empty(): e = {"type": "boat", "key": str(b.design.hull), "name": str(BoatSpecs.HULLS[b.design.hull].name)}
+	e["design"] = d
+	objects.erase(b)
+	b.queue_free()
+	var n := spawn(e, xf)
+	if n: _toast("%s: %s, %s" % [BoatSpecs.HULLS[d.hull].name, BoatSpecs.MOTORS[d.motor].name, "tiller" if d.steer == "tiller" else "wheel"])
 
 func _palette_page(tabs: TabContainer, title: String, items: Array) -> void:
 	var sc := ScrollContainer.new()

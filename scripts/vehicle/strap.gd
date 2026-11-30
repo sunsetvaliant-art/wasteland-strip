@@ -32,11 +32,15 @@ static func make(parent: Node, kind_id: String, an: Node3D, ap: Vector3, bn: Nod
 	s.b_has = s.b_node != null
 	var dist := ap.distance_to(bp)
 	# ratcheted down on a load tied to a vehicle; laid out slack for a tow or a pull
-	var tie: bool = (s.a_node is Car) != (s.b_node is Car) and (s.a_node != null or s.b_node != null) and not (s.a_node is LooseLump or s.b_node is LooseLump)
+	# 0.2.85: a boat trailer carries like a car does (a boat strapped to its trailer is ratcheted down)
+	var tie: bool = _carrier(s.a_node) != _carrier(s.b_node) and (s.a_node != null or s.b_node != null) and not (s.a_node is LooseLump or s.b_node is LooseLump)
 	s.length = maxf(0.05, dist * (0.96 if tie else 1.0))
 	s.add_to_group("straps")
 	parent.add_child(s)
 	return s
+
+static func _carrier(n) -> bool:
+	return n is Car or (n != null and n is Node and (n as Node).is_in_group("trailers"))
 
 func pa() -> Vector3:
 	return a_node.to_global(a_local) if a_has else a_local

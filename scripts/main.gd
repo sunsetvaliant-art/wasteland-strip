@@ -49,6 +49,7 @@ var servos: ServoGen
 var yards: YardGen
 var ground_key: GroundKey
 var streets: Streets
+var water: WaterLevel
 var zombies: ZombieDirector
 var inv_ui: InventoryUI
 var craft_ui: CraftUI
@@ -540,6 +541,11 @@ func _build_backdrop() -> void:
 
 # ---------------------------------------------------------------- rivers and sea
 func _build_water() -> void:
+	# 0.2.85: the water's height anywhere (boats, floods)
+	water = WaterLevel.new()
+	water.name = "WaterLevel"
+	add_child(water)
+	water.setup(self)
 	water_mat = ShaderMaterial.new()
 	water_mat.shader = load("res://shaders/water.gdshader")
 	var rn := FastNoiseLite.new()
@@ -578,10 +584,11 @@ func _build_water() -> void:
 		if scene == null:
 			continue
 		var n := scene.instantiate()
+		add_child(n)
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = water_mat
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(n)
+			water.add_river(mi)
 	# the sea: one big flat sheet at 0 m, out past the map edge
 	var sea := MeshInstance3D.new()
 	var pm := PlaneMesh.new()

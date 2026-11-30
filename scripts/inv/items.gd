@@ -118,6 +118,8 @@ const DEFS := {
 	# 0.2.68: ratchet straps (J, or Use: click the load, click where it ties off). Tie loads down, tow, pull engines
 	"strap_250": {"name": "250 kg ratchet strap (orange)", "w": 1, "h": 1, "stack": 4, "kind": "strap", "size": 0.12},
 	"strap_2t": {"name": "2 t ratchet strap (navy)", "w": 2, "h": 1, "stack": 2, "kind": "strap", "size": 0.2},
+	# 0.2.85: a tow bar and ball (look at the back of a car: Fit the tow bar). Trailers only hitch to a ball
+	"towbar": {"name": "Tow bar and 50 mm ball", "w": 3, "h": 1, "stack": 1, "kind": "misc", "size": 0.5},
 	# 0.2.68: more hand tools to find (real size on the ground)
 	"ratchet": {"name": "Socket ratchet", "w": 2, "h": 1, "stack": 1, "kind": "misc", "size": 0.26, "model": "res://assets/ph/tools/ratchet_wrench/ratchet_wrench.gltf"},
 	"spanner": {"name": "Ring spanner", "w": 2, "h": 1, "stack": 1, "kind": "misc", "size": 0.22, "model": "res://assets/ph/tools/combination_wrench/combination_wrench.gltf"},
@@ -181,7 +183,7 @@ const LOOT := {
 	"none": [],
 	# on the dead: what people had on them when it happened (pockets, a belt, a bag)
 	# car parts stores, mechanics' shelves, wrecks (0.2.49)
-	"carparts": [["laptop", 0.1, 1, 1], ["strap_250", 0.3, 1, 2], ["strap_2t", 0.2, 1, 1], ["ratchet", 0.25, 1, 1], ["car_battery", 0.4, 1, 1], ["oil_can", 0.7, 1, 3], ["tyre_iron", 0.35, 1, 1], ["wrench", 0.4, 1, 1], ["pipe_wrench", 0.2, 1, 1],
+	"carparts": [["towbar", 0.25, 1, 1], ["laptop", 0.1, 1, 1], ["strap_250", 0.3, 1, 2], ["strap_2t", 0.2, 1, 1], ["ratchet", 0.25, 1, 1], ["car_battery", 0.4, 1, 1], ["oil_can", 0.7, 1, 3], ["tyre_iron", 0.35, 1, 1], ["wrench", 0.4, 1, 1], ["pipe_wrench", 0.2, 1, 1],
 		["tape", 0.5, 1, 2], ["wire", 0.5, 1, 3], ["scrap", 0.5, 1, 4], ["jerry_fuel", 0.12, 1, 1], ["torch", 0.25, 1, 1], ["crowbar", 0.12, 1, 1]],
 	"engine_parts": [],          # filled from EngineKit by roll_loot (0.2.55)
 	"wreck": [["scrap", 0.9, 2, 6], ["wire", 0.5, 1, 3], ["car_battery", 0.2, 1, 1], ["oil_can", 0.25, 1, 1], ["cloth", 0.3, 1, 2], ["tyre_iron", 0.15, 1, 1], ["jerry_fuel", 0.05, 1, 1]],
@@ -214,7 +216,7 @@ const LOOT := {
 	"security": [["car_key", 0.3, 1, 1], ["bat", 0.3, 1, 1], ["water_bottle", 0.4, 1, 2], ["torch", 0.6, 1, 1], ["radio", 0.5, 1, 1], ["ammo_45", 0.35, 6, 18], ["gun_magnum45", 0.12, 1, 1], ["bandage", 0.4, 1, 4], ["binoculars", 0.1, 1, 1], ["gun_glock", 0.12, 1, 1], ["ammo_9mm", 0.35, 10, 34]],
 	# main-street shops
 	"chemist": [["bandage", 0.9, 2, 8], ["bandage", 0.5, 1, 5], ["medkit", 0.3, 1, 1], ["thermos", 0.05, 1, 1]],
-	"hardware": [["boots_work", 0.25, 1, 1], ["shirt_work", 0.2, 1, 1], ["boots_rubber", 0.15, 1, 1], ["strap_250", 0.6, 1, 4], ["strap_2t", 0.35, 1, 2], ["ratchet", 0.3, 1, 1], ["spanner", 0.3, 1, 1], ["pliers", 0.3, 1, 1], ["multigrips", 0.25, 1, 1], ["screwdriver", 0.35, 1, 1], ["hacksaw", 0.25, 1, 1], ["bolt_cutters", 0.12, 1, 1], ["tape_measure", 0.3, 1, 1], ["gas_torch", 0.15, 1, 1], ["hand_drill", 0.1, 1, 1], ["car_battery", 0.3, 1, 1], ["seeds", 0.4, 2, 6], ["lighter", 0.3, 1, 2], ["hatchet", 0.35, 1, 1], ["crowbar", 0.35, 1, 1], ["sledge", 0.15, 1, 1], ["machete", 0.2, 1, 1], ["pipe_wrench", 0.3, 1, 1], ["scrap", 0.6, 2, 6], ["wire", 0.5, 1, 3], ["tin_sheet", 0.4, 1, 3], ["brick", 0.4, 4, 12], ["rope", 0.3, 1, 2], ["tape", 0.5, 1, 2], ["hammer", 0.35, 1, 1], ["nails", 0.55, 1, 3], ["plank", 0.35, 1, 4], ["wrench", 0.35, 1, 1], ["torch", 0.3, 1, 1], ["oil_can", 0.3, 1, 2], ["jerry_fuel", 0.08, 1, 1]],
+	"hardware": [["towbar", 0.12, 1, 1], ["boots_work", 0.25, 1, 1], ["shirt_work", 0.2, 1, 1], ["boots_rubber", 0.15, 1, 1], ["strap_250", 0.6, 1, 4], ["strap_2t", 0.35, 1, 2], ["ratchet", 0.3, 1, 1], ["spanner", 0.3, 1, 1], ["pliers", 0.3, 1, 1], ["multigrips", 0.25, 1, 1], ["screwdriver", 0.35, 1, 1], ["hacksaw", 0.25, 1, 1], ["bolt_cutters", 0.12, 1, 1], ["tape_measure", 0.3, 1, 1], ["gas_torch", 0.15, 1, 1], ["hand_drill", 0.1, 1, 1], ["car_battery", 0.3, 1, 1], ["seeds", 0.4, 2, 6], ["lighter", 0.3, 1, 2], ["hatchet", 0.35, 1, 1], ["crowbar", 0.35, 1, 1], ["sledge", 0.15, 1, 1], ["machete", 0.2, 1, 1], ["pipe_wrench", 0.3, 1, 1], ["scrap", 0.6, 2, 6], ["wire", 0.5, 1, 3], ["tin_sheet", 0.4, 1, 3], ["brick", 0.4, 4, 12], ["rope", 0.3, 1, 2], ["tape", 0.5, 1, 2], ["hammer", 0.35, 1, 1], ["nails", 0.55, 1, 3], ["plank", 0.35, 1, 4], ["wrench", 0.35, 1, 1], ["torch", 0.3, 1, 1], ["oil_can", 0.3, 1, 2], ["jerry_fuel", 0.08, 1, 1]],
 	"grocer": [["water_bottle", 0.8, 1, 3], ["soft_drink", 0.8, 2, 6], ["food_can", 0.9, 1, 4], ["long_life", 0.5, 1, 2], ["food_can", 0.4, 1, 3], ["thermos", 0.1, 1, 1]],
 	"newsagent": [["radio", 0.2, 1, 1], ["torch", 0.3, 1, 1], ["tape", 0.3, 1, 1], ["binoculars", 0.08, 1, 1], ["thermos", 0.1, 1, 1]],
 	"clothes": [["cloth", 0.7, 2, 6], ["hat_cap", 0.4, 1, 2], ["hat_bucket", 0.3, 1, 1], ["hat_beanie", 0.3, 1, 1], ["shirt_polo", 0.4, 1, 1], ["shorts_board", 0.4, 1, 1], ["shirt_flanno", 0.5, 1, 1], ["pants_jeans", 0.45, 1, 1], ["shirt_tee", 0.6, 1, 3], ["hoodie", 0.4, 1, 1], ["shorts_stubbies", 0.4, 1, 2], ["pants_trackies", 0.35, 1, 1], ["shoes_runners", 0.4, 1, 1], ["thongs", 0.4, 1, 2], ["shirt_singlet", 0.3, 1, 2], ["shirt_work", 0.35, 1, 1], ["pants_cargo", 0.3, 1, 1], ["jacket_army", 0.12, 1, 1],

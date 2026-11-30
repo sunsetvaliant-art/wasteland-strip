@@ -45,8 +45,92 @@ func _ready() -> void:
 		print("FT shot world saved")
 		get_tree().quit()
 		return
+	if OS.get_environment("FT_PHASE") == "marine":
+		# 0.2.85: a ramp, a jetty and a pontoon on a river bank near (FT_X, FT_Z): finds deep water with ground 25-40 m
+		# away, builds them, prints what came out and saves the world for the screenshots
+		var c0: Vector3 = Vector3(OS.get_environment("FT_X").to_float(), 0, OS.get_environment("FT_Z").to_float())
+		main.player.global_position = c0 + Vector3(0, 40, 0)
+		main.collision_centre = c0
+		await get_tree().create_timer(4.0).timeout
+		var found := []
+		var rng := RandomNumberGenerator.new(); rng.seed = 7
+		for pass_i in 2:
+			for i in 1600:
+				var q := c0 + Vector3(rng.randf_range(-700, 700), 0, rng.randf_range(-700, 700))
+				WaterLevel.at(q.x, q.z)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+		for i in 4000:
+			if found.size() >= 3: break
+			var q := c0 + Vector3(rng.randf_range(-700, 700), 0, rng.randf_range(-700, 700))
+			var w := WaterLevel.at(q.x, q.z)
+			if main.height_at(q.x, q.z) > w - 2.0: continue
+			var far := false
+			for f in found: if Vector2(f[1].x - q.x, f[1].z - q.z).length() < 90.0: far = true
+			if far: continue
+			for k in 16:
+				var dv := Vector3(cos(k * TAU / 16), 0, sin(k * TAU / 16))
+				var lp := q - dv * 35.0
+				if main.height_at(lp.x, lp.z) > w + 0.6 and main.height_at(lp.x - dv.x * 15, lp.z - dv.z * 15) > w + 0.6:
+					found.append([Vector3(lp.x, main.height_at(lp.x, lp.z), lp.z), Vector3(q.x, main.height_at(q.x, q.z), q.z), w])
+					break
+		print("FT marine spots ", found.size())
+		var kinds := [0, 1, 2]
+		for j in found.size():
+			var sp: Array = found[j]
+			fw.m_kind = kinds[j]
+			fw.m_thead = true; fw.m_rails = j == 1; fw.m_lanes = 2; fw.m_fingers = 4
+			fw.click(7, sp[0]); fw.click(7, sp[1])
+			print("FT marine ", MarineKit.KINDS[kinds[j]][0], " a ", sp[0], " b ", sp[1], " water ", sp[2], " built ", fw.marine.size())
+		for e in fw.marine:
+			var mi: MeshInstance3D = (e.node as Node).get_child(0)
+			print("FT  ", e.kind, " surfaces ", mi.mesh.get_surface_count(), " verts ", (mi.mesh as ArrayMesh).surface_get_array_len(0), " node at ", (e.node as Node3D).global_position, " o ", e.o)
+		print("FT delete: ", fw.delete_at(Vector3(fw.marine[0].b[0], 0, fw.marine[0].b[2])) if fw.marine.size() > 0 else "none", " left ", fw.marine.size())
+		main.forge._undo()
+		print("FT undo -> ", fw.marine.size())
+		fw.save_world()
+		# boats along the jetty and pontoon, a trailer with a tinny at the ramp: written as the Forge layout (not the
+		# terrain) for the screenshots
+		var objs := []
+		var put := func(entry: Dictionary, p: Vector3, yaw: float) -> void:
+			var n: Node3D = main.forge.spawn(entry, Transform3D(Basis(Vector3.UP, yaw), p))
+			if n == null: print("FT spawn failed ", entry)
+		if found.size() >= 3:
+			var jb: Vector3 = found[1][1]; var ja: Vector3 = found[1][0]
+			var fj := Vector3(jb.x - ja.x, 0, jb.z - ja.z).normalized(); var rj := Vector3.UP.cross(fj)
+			var yj := atan2(fj.x, fj.z)
+			var wl: float = found[1][2]
+			put.call({"type": "boat", "key": "fishing", "name": "f"}, ja + fj * 22.0 + rj * 4.5 + Vector3(0, wl - ja.y + 0.3, 0), yj)
+			put.call({"type": "boat", "key": "tinny", "name": "t"}, ja + fj * 14.0 - rj * 2.6 + Vector3(0, wl - ja.y + 0.3, 0), yj + 0.2)
+			put.call({"type": "boat", "key": "yacht_l", "name": "y"}, ja + fj * 30.0 - rj * 6.0 + Vector3(0, wl - ja.y + 0.3, 0), yj + PI)
+			var pb: Vector3 = found[2][1]; var pa: Vector3 = found[2][0]
+			var fp := Vector3(pb.x - pa.x, 0, pb.z - pa.z).normalized(); var rp := Vector3.UP.cross(fp)
+			var yp := atan2(fp.x, fp.z)
+			var gl := 13.0
+			for q in 2:
+				var fs: float = gl + 5.0 + 7.0 * q + 3.5
+				put.call({"type": "boat", "key": ["houseboat", "punt"][q], "name": "h"}, pa + fp * fs + rp * 6.0 + Vector3(0, wl - pa.y + 0.3, 0), yp + PI * 0.5)
+			var ra: Vector3 = found[0][0]; var rb: Vector3 = found[0][1]
+			var fr := Vector3(rb.x - ra.x, 0, rb.z - ra.z).normalized()
+			put.call({"type": "trailer", "key": "small", "name": "tr"}, ra - fr * 14.0 + Vector3(0, 0.8, 0), atan2(fr.x, fr.z))
+		await get_tree().create_timer(3.0).timeout
+		for n in main.forge.objects:
+			if not is_instance_valid(n) or not n.has_meta("forge"): continue
+			var e: Dictionary = n.get_meta("forge").duplicate()
+			var xf: Transform3D = n.global_transform
+			e["xf"] = [xf.basis.x.x, xf.basis.x.y, xf.basis.x.z, xf.basis.y.x, xf.basis.y.y, xf.basis.y.z, xf.basis.z.x, xf.basis.z.y, xf.basis.z.z, xf.origin.x, xf.origin.y, xf.origin.z]
+			objs.append(e)
+			print("FT obj ", e.get("type"), " ", e.get("key"), " at ", xf.origin)
+		var lf := FileAccess.open(main.forge.LAYOUT, FileAccess.WRITE)
+		lf.store_string(JSON.stringify({"version": 1, "objects": objs}))
+		lf.close()
+		var spots := []
+		for f in found: spots.append("%.0f,%.0f,%.0f,%.0f" % [f[0].x, f[0].z, f[1].x, f[1].z])
+		print("FT spots ", ";".join(spots))
+		get_tree().quit()
+		return
 	if OS.get_environment("FT_PHASE") == "2":
-		print("FT phase 2 loaded: lots ", fw.my_lots.size(), " roads ", fw.roads.size(), " bridges ", fw.bridges.size(), " removed lots ", fw.removed_lots.size(), " removed roads ", fw.removed_roads.size())
+		print("FT phase 2 loaded: marine ", fw.marine.size(), " lots ", fw.my_lots.size(), " roads ", fw.roads.size(), " bridges ", fw.bridges.size(), " removed lots ", fw.removed_lots.size(), " removed roads ", fw.removed_roads.size())
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeWorld.SAVE))
 		get_tree().quit()
 		return

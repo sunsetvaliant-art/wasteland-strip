@@ -65,6 +65,16 @@ var r_grade := true
 var br_lanes := 2
 var br_rise := 0.0
 var erase_r := 150.0
+var m_kind := 0                # 0.2.85: MarineKit.KINDS
+var m_lanes := 1
+var m_width := 2.4
+var m_rails := false
+var m_thead := false
+var m_fingers := 4
+var m_pontoon := true
+var m_park := true
+var marine: Array = []         # [{kind, a: [x,y,z], b: [x,y,z], o: {}, node, keys, pieces, blockers}]
+var mpts: Array = []           # Vector3
 # what's been made
 var my_lots: Array = []        # lot indices in Buildings
 var removed_lots: Array = []   # map lots taken away
@@ -150,6 +160,20 @@ func draw(tool: int, aim: Vector3, have_aim: bool) -> void:
 			pts = bpts.duplicate()
 			if have_aim and bpts.size() < 2: pts.append(aim)
 			col = Color(1.0, 0.5, 0.9)
+		7:
+			pts = mpts.duplicate()
+			if have_aim and mpts.size() < 2: pts.append(aim)
+			col = Color(0.3, 0.9, 1.0)
+			if pts.size() == 2:
+				var a: Vector3 = pts[0]; var b: Vector3 = pts[1]
+				var fd := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+				var n := Vector3(fd.z, 0, -fd.x)
+				var hs := _marine_hw()
+				_seg(a + n * hs, b + n * hs, col, 0.3)
+				_seg(a - n * hs, b - n * hs, col, 0.3)
+				var wl := WaterLevel.at(b.x, b.z)
+				var wet: bool = main.height_at(b.x, b.z) < wl - 0.2
+				_seg(Vector3(b.x, wl, b.z) - n * hs, Vector3(b.x, wl, b.z) + n * hs, Color(0.2, 1.0, 0.4) if wet else Color(1.0, 0.2, 0.2), 0.05)
 	for i in pts.size():
 		var p: Vector3 = pts[i]
 		_seg(p, p + Vector3(0, 4, 0), col, 0.0)
@@ -192,6 +216,9 @@ func _panel(tool: int) -> void:
 			t = "ROAD   (Tab: all the options)\n%d lanes   [ ] lanes\n%s   Shift+[ ] kerb\n%s\n%d nodes  ·  Enter lays it" % [r_lanes, GUTTERS[r_gutter][0], SURFACES[r_surface][0], nodes.size()]
 		6:
 			t = "BRIDGE   (Tab: all the options)\n%d lanes   [ ] lanes\nHump %.1f m   Shift+[ ] hump\n%s" % [br_lanes, br_rise, "click the first end" if bpts.is_empty() else "click the other end"]
+		7:
+			t = "BOATS   (Tab: all the options)\n%s   [ ] kind\n%s   Shift+[ ]\n%s" % [MarineKit.KINDS[m_kind][0], _marine_size_txt(),
+				"click the shore end" if mpts.is_empty() else "click out over the water (green line: deep enough)"]
 	if panel_lbl.text != t: panel_lbl.text = t
 
 ## [ and ] (Shift for the second setting) while a build tool is in hand
@@ -218,6 +245,15 @@ func quick(tool: int, d: int, shift: bool) -> void:
 			else:
 				br_lanes = clampi(br_lanes + d, 1, 4)
 				_ctl_set("blanes", br_lanes)
+		7:
+			if shift:
+				match m_kind:
+					0: m_lanes = clampi(m_lanes + d, 1, 3); _ctl_set("mlanes", m_lanes)
+					1: m_width = clampf(m_width + d * 0.3, 1.5, 6.0); _ctl_set("mwidth", m_width)
+					2: m_fingers = clampi(m_fingers + d, 0, 20); _ctl_set("mfingers", m_fingers)
+			else:
+				m_kind = posmod(m_kind + d, MarineKit.KINDS.size())
+				_ctl_set("mkind", m_kind)
 
 func _ctl_set(key: String, v) -> void:
 	var c = ctl.get(key)
@@ -238,6 +274,7 @@ func hud_text(tool: int) -> String:
 		4: return "%s  ·  corner %d of 4  ·  first two corners are the front  ·  Backspace takes one back" % [KINDS[b_kind][0], corners.size() + 1]
 		5: return "%d lanes, %s, %s  ·  %d nodes  ·  Enter lays it  ·  Backspace takes one back" % [r_lanes, GUTTERS[r_gutter][0].to_lower(), SURFACES[r_surface][0].to_lower(), nodes.size()]
 		6: return "bridge, %d lanes  ·  %s" % [br_lanes, "click the first end" if bpts.is_empty() else "click the other end"]
+		7: return "%s, %s  ·  %s" % [MarineKit.KINDS[m_kind][0].to_lower(), _marine_size_txt(), "click the shore end" if mpts.is_empty() else "click out over the water"]
 	return ""
 
 # ------------------------------------------------------------------ input from the Forge
@@ -258,12 +295,18 @@ func click(tool: int, at: Vector3) -> void:
 			if bpts.size() == 2:
 				_place_bridge(bpts[0], bpts[1])
 				bpts.clear()
+		7:
+			mpts.append(at)
+			if mpts.size() == 2:
+				_place_marine(mpts[0], mpts[1])
+				mpts.clear()
 
 func back(tool: int) -> void:
 	match tool:
 		4: if not corners.is_empty(): corners.pop_back()
 		5: if not nodes.is_empty(): nodes.pop_back()
 		6: if not bpts.is_empty(): bpts.pop_back()
+		7: if not mpts.is_empty(): mpts.pop_back()
 
 func enter(tool: int) -> void:
 	if tool == 5 and nodes.size() >= 2:
@@ -271,7 +314,7 @@ func enter(tool: int) -> void:
 		nodes.clear()
 
 func cancel() -> void:
-	corners.clear(); nodes.clear(); bpts.clear()
+	corners.clear(); nodes.clear(); bpts.clear(); mpts.clear()
 
 # ------------------------------------------------------------------ buildings
 ## The rectangle for four clicked corners: across the front edge (0 -> 1), deep away from it, centred on them all
@@ -671,10 +714,149 @@ func _remove_bridge(e: Dictionary) -> void:
 	if e.has("piece") and main.roads: main.roads.remove_piece(e.key, e.piece, false)
 	bridges.erase(e)
 
+# ------------------------------------------------------------------ 0.2.85: boat ramps, jetties, pontoons
+func _marine_hw() -> float:
+	match m_kind:
+		0: return 2.1 * m_lanes
+		1: return m_width * 0.5
+	return 1.2
+
+func _marine_size_txt() -> String:
+	match m_kind:
+		0: return "%d lane%s%s%s" % [m_lanes, "" if m_lanes == 1 else "s", ", pontoon" if m_pontoon else "", ", car park" if m_park else ""]
+		1: return "%.1f m wide%s%s" % [m_width, ", rails" if m_rails else "", ", T-head" if m_thead else ""]
+	return "%d finger berths" % m_fingers
+
+func _mk_index(kind: String) -> int:
+	for i in MarineKit.KINDS.size():
+		if MarineKit.KINDS[i][1] == kind: return i
+	return 0
+
+func _o_clean(o: Dictionary) -> Dictionary:
+	var c := {}
+	for k in o:
+		if not str(k).begins_with("_"): c[k] = o[k]
+	return c
+
+func _place_marine(a: Vector3, b: Vector3) -> void:
+	var L := Vector2(b.x - a.x, b.z - a.z).length()
+	if L < 6.0:
+		forge._toast("Click further out: at least 6 m from the shore end")
+		return
+	var wl := WaterLevel.at(b.x, b.z)
+	if main.height_at(b.x, b.z) > wl - 0.2:
+		forge._toast("The far end has to be out over the water")
+		return
+	if L > 250.0:
+		forge._toast("Too long (%.0f m): keep it under 250 m" % L)
+		return
+	var kind: String = MarineKit.KINDS[m_kind][1]
+	var o := {"seed": randi() % 100000}
+	match kind:
+		"ramp": o.merge({"lanes": m_lanes, "pontoon": m_pontoon, "park": m_park})
+		"jetty": o.merge({"width": m_width, "rails": m_rails, "thead": m_thead})
+		"pontoon": o.merge({"fingers": m_fingers})
+	a.y = main.height_at(a.x, a.z)
+	var e := {"kind": kind, "a": [snappedf(a.x, 0.01), snappedf(a.y, 0.01), snappedf(a.z, 0.01)], "b": [snappedf(b.x, 0.01), snappedf(b.y, 0.01), snappedf(b.z, 0.01)], "o": o, "w": snappedf(wl, 0.01)}
+	_lay_marine(e, true)
+	marine.append(e)
+	forge.undo.append({"op": "world", "fn": func(): _remove_marine(e)})
+	var msg := "%s: %.0f m" % [MarineKit.KINDS[m_kind][0], L]
+	if kind == "ramp" and float(e.o.get("_cut", 0.0)) > 0.8: msg += " (cut %.1f m into the bank)" % float(e.o._cut)
+	forge._toast(msg)
+
+func _lay_marine(e: Dictionary, first: bool) -> void:
+	var a := Vector3(e.a[0], e.a[1], e.a[2]); var b := Vector3(e.b[0], e.b[1], e.b[2])
+	var wl := float(e.w) if e.has("w") else WaterLevel.at(b.x, b.z)      # kept: the river surfaces aren't there to ask at load
+	var o: Dictionary = e.o
+	var hfn := func(x: float, z: float) -> float: return main.height_at(x, z)
+	var k := MarineKit.build(str(e.kind), a, b, o, wl, hfn)
+	if first and not k.grade.is_empty():
+		_grade_marine(k)
+	if str(e.kind) == "ramp": k.ramp_furniture(o, wl, hfn)
+	var root := k.node(main.roads.conc_mat if main.roads else null)
+	add_child(root)
+	root.global_position = k.org
+	e["node"] = root
+	e["keys"] = []
+	e["pieces"] = []
+	# the tyres know a ramp's concrete and its car park's seal (the car park is painted on the ground too)
+	var rd = main.roads
+	if rd and str(e.kind) == "ramp":
+		var lines := [[-6.0, float(o._L), float(o._hw), false]]
+		for pk in k.park: lines.append([float(pk[0]), float(pk[1]), float(pk[2]), true])
+		for ln in lines:
+			var pf := PackedFloat32Array()
+			var n := 6
+			for i in n + 1:
+				var s := lerpf(float(ln[0]), float(ln[1]), float(i) / n)
+				var w := k.W(s, 0.0)
+				var acc := s - float(ln[0])
+				pf.append_array(PackedFloat32Array([w.x, w.y, acc, minf(acc, float(ln[1]) - s), 0.0]))
+			var pc := {"hs": float(ln[2]), "surf": 0.0, "mark": 0.0, "wild": 0.3, "pts": pf, "forge": true}
+			e.keys.append(rd.add_piece(pc, bool(ln[3])))
+			e.pieces.append([pc, bool(ln[3])])
+	e["blockers"] = k.blockers
+	for bl in k.blockers: Buildings.add_blocker(bl[0], bl[1], bl[2], bl[3], bl[4])
+	main.veg.refresh_area(Vector3((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5), Vector2(a.x - b.x, a.z - b.z).length() * 0.5 + 45.0)
+
+func _remove_marine(e: Dictionary) -> void:
+	if e.has("node") and is_instance_valid(e.node): (e.node as Node).queue_free()
+	var rd = main.roads
+	if rd and e.has("pieces"):
+		for i in (e.pieces as Array).size():
+			rd.remove_piece(e.keys[i], e.pieces[i][0], e.pieces[i][1])
+	for bl in e.get("blockers", []): Buildings.remove_blocker(bl)
+	marine.erase(e)
+
+## The ground under a ramp and its car park: flat at what the kit wants, blended back into the land over 8 m
+func _grade_marine(k: MarineKit) -> void:
+	var data: Terrain3DData = main.terrain.data
+	const SP := 5.0
+	const BLEND := 8.0
+	var want := {}
+	for gr in k.grade:
+		var s0: float = gr[0]; var s1: float = gr[1]; var hw: float = gr[2]
+		var c0 := k.org + k.f * (s0 - BLEND) ; var c1 := k.org + k.f * (s1 + BLEND)
+		var rr := hw + BLEND
+		var x0 := minf(c0.x, c1.x) - rr; var x1 := maxf(c0.x, c1.x) + rr
+		var z0 := minf(c0.z, c1.z) - rr; var z1 := maxf(c0.z, c1.z) + rr
+		for gx in range(floori(x0 / SP), ceili(x1 / SP) + 1):
+			for gz in range(floori(z0 / SP), ceili(z1 / SP) + 1):
+				var p := Vector3(gx * SP, 0, gz * SP) - k.org
+				var s := p.dot(k.f); var x := p.dot(k.r)
+				var ds := maxf(maxf(s0 - s, s - s1), 0.0)
+				var dx := maxf(absf(x) - hw, 0.0)
+				var dist := Vector2(ds, dx).length()
+				if dist > BLEND: continue
+				var w := 1.0 - smoothstep(0.0, 1.0, dist / BLEND)
+				var t := clampf((s - s0) / maxf(s1 - s0, 0.01), 0.0, 1.0)
+				var tgt := lerpf(float(gr[3]), float(gr[4]), t)
+				var key := Vector2i(gx, gz)
+				var cur: Array = want.get(key, [0.0, -1.0])
+				if w > float(cur[1]): want[key] = [tgt, w]
+	for key in want:
+		var p3 := Vector3(key.x * SP, 0, key.y * SP)
+		var h0 := data.get_height(p3)
+		if is_nan(h0): continue
+		data.set_height(p3, lerpf(h0, float(want[key][0]), float(want[key][1])))
+	data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
+	main.terrain.collision.update()
+	forge.terrain_dirty = true
+
 # ------------------------------------------------------------------ delete
 ## The Delete tool, before the Forge's own objects: a bridge, a road (yours first, then the map's) or a building
 ## under where you're aiming. True if it took something away.
 func delete_at(p: Vector3) -> bool:
+	for e in marine:
+		var a := Vector2(e.a[0], e.a[2]); var b := Vector2(e.b[0], e.b[2])
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b)
+		if q.distance_to(Vector2(p.x, p.z)) < 6.0:
+			var keep: Dictionary = {"kind": e.kind, "a": e.a, "b": e.b, "o": e.o, "w": e.get("w", WaterLevel.SEA)}
+			_remove_marine(e)
+			forge.undo.append({"op": "world", "fn": func(): _lay_marine(keep, false); marine.append(keep)})
+			forge._toast(MarineKit.KINDS[_mk_index(str(keep.kind))][0] + " taken away")
+			return true
 	for e in bridges:
 		var a := Vector2(e.a[0], e.a[2]); var b := Vector2(e.b[0], e.b[2])
 		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b)
@@ -848,8 +1030,10 @@ func save_world() -> void:
 	for e in roads: rs.append({"nodes": e.nodes, "lanes": e.lanes, "gutter": e.gutter, "surface": e.surface})
 	var bs := []
 	for e in bridges: bs.append({"a": e.a, "b": e.b, "lanes": e.lanes, "rise": e.get("rise", 0.0)})
+	var ms := []
+	for e in marine: ms.append({"kind": e.kind, "a": e.a, "b": e.b, "o": _o_clean(e.o), "w": e.get("w", WaterLevel.SEA)})
 	var d := {"version": 1, "lots": lots, "removed": {"ver": b.lots_ver if b else "", "ids": removed_lots, "all": wiped_all}, "roads": rs, "bridges": bs,
-		"removed_roads": removed_roads, "streets_wiped": streets_wiped}
+		"removed_roads": removed_roads, "streets_wiped": streets_wiped, "marine": ms}
 	DirAccess.make_dir_recursive_absolute("user://forge")
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, " "))
@@ -900,7 +1084,11 @@ func load_world() -> void:
 		var ed: Dictionary = e
 		_lay_bridge(ed, false)
 		bridges.append(ed)
-	print("FORGE world: %d buildings, %d map lots away, %d roads, %d bridges in %d ms" % [my_lots.size(), removed_lots.size(), roads.size(), bridges.size(), Time.get_ticks_msec() - t0])
+	for e in d.get("marine", []):
+		var ed: Dictionary = e
+		_lay_marine(ed, false)
+		marine.append(ed)
+	print("FORGE world: %d buildings, %d map lots away, %d roads, %d bridges, %d ramps and jetties in %d ms" % [my_lots.size(), removed_lots.size(), roads.size(), bridges.size(), marine.size(), Time.get_ticks_msec() - t0])
 
 # ------------------------------------------------------------------ the Builder tab
 func page(tabs: TabContainer) -> void:
@@ -989,6 +1177,38 @@ func page(tabs: TabContainer) -> void:
 	ctl["blanes"] = spin.call("Lanes", 1, 4, br_lanes, 1, func(v): br_lanes = int(v))
 	ctl["rise"] = spin.call("Hump in the middle (m)", 0, 8, br_rise, 0.5, func(v): br_rise = v)
 	btn.call("Use the bridge tool", func(): forge._set_tool(6); forge._set_palette(false))
+	# ---- boat ramps, jetties, pontoons
+	head.call("Boat ramp / jetty / pontoon  (key 8: click the shore end, then out over the water)")
+	ctl["mkind"] = opt.call("Kind", MarineKit.KINDS, m_kind, func(i): m_kind = i)
+	ctl["mlanes"] = spin.call("Ramp lanes", 1, 3, m_lanes, 1, func(v): m_lanes = int(v))
+	var pc := CheckBox.new()
+	pc.text = "Floating pontoon beside the ramp"
+	pc.button_pressed = m_pontoon
+	pc.toggled.connect(func(on): m_pontoon = on)
+	row.call("").add_child(pc)
+	var kc := CheckBox.new()
+	kc.text = "Car and trailer park behind the ramp"
+	kc.button_pressed = m_park
+	kc.toggled.connect(func(on): m_park = on)
+	row.call("").add_child(kc)
+	ctl["mwidth"] = spin.call("Jetty width (m)", 1.5, 6.0, m_width, 0.3, func(v): m_width = v)
+	var rc := CheckBox.new()
+	rc.text = "Jetty hand rails"
+	rc.button_pressed = m_rails
+	rc.toggled.connect(func(on): m_rails = on)
+	row.call("").add_child(rc)
+	var tc := CheckBox.new()
+	tc.text = "T-head at the jetty's end"
+	tc.button_pressed = m_thead
+	tc.toggled.connect(func(on): m_thead = on)
+	row.call("").add_child(tc)
+	ctl["mfingers"] = spin.call("Pontoon finger berths", 0, 20, m_fingers, 1, func(v): m_fingers = int(v))
+	btn.call("Use the boat ramp / jetty tool", func(): forge._set_tool(7); forge._set_palette(false))
+	var note3 := Label.new()
+	note3.text = "Ramps run down at 1 in 6 or gentler to 1.6 m under the water (a high bank gets cut into), with rock armour, lights, a sign, a fish-cleaning table, a tap and a bin. Jetties sit 1.3 m over the water on timber piles. Pontoons float, on a gangway, with finger berths and power pedestals."
+	note3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note3.custom_minimum_size = Vector2(500, 0)
+	vb.add_child(note3)
 	# ---- clearing the map
 	head.call("Clearing the map's own")
 	spin.call("Radius (m)", 25, 3000, erase_r, 25, func(v): erase_r = v)
