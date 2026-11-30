@@ -32,8 +32,14 @@ the boats that is."
 - [x] 0086 Standing on a boat you ride it (walk its deck while it moves); no more boats flipped by someone standing on
       them or swimming up under them
 - [ ] Floods: the river running fast and carrying things; debris lines after
-- [ ] Town brush in the Forge: paint a zone, pick a style, streets and lots filled
-- [ ] Instanced building kit / cheaper far buildings
+- [x] 0088 Town brush in the Forge (key 9): click round a zone, Enter: streets on a grid (graded, kerbed by style)
+      and houses down both sides facing the street. Styles: suburb, old town (Queenslanders and a main street of shops
+      with a pub, church and post office), beach village, country village (big blocks, pub, hall, church), farms
+      (gravel roads, farmhouse, sheds, dairy). Street spacing adjustable; one Ctrl+Z takes it all away
+- [x] 0088 Cheaper far buildings: past 420 m each 200 m block of buildings is one mesh in one colour per material
+      (one draw call instead of ~22), and the nearer blocks cast their shadows from that one-surface version. A street
+      view in Murwillumbah went from ~2,560 draw calls to ~1,930 (measured in the sandbox renderer)
+- [ ] A real instanced building kit for the near buildings (walls, windows, roofs as shared pieces)
 - [x] 0087 Generated grass, and the rest of the native trees (see the 0082 list below)
 
 ## Forge fixes, layouts, trees, Queensland ground 2026-11-30 (0084)

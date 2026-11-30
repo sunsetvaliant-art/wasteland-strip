@@ -435,4 +435,5 @@ func _ready():
 					near_aabb = ab
 			print("PILOTDBG meshes ", ms.size(), " vis ", (ms[0] as MeshInstance3D).is_visible_in_tree() if ms.size() else false, " nearest ", near_aabb, " d ", near_d, " cam ", cam4.global_position, " layers ", (ms[0] as MeshInstance3D).layers if ms.size() else 0, " mat ", (ms[0] as MeshInstance3D).get_surface_override_material(0) if ms.size() else null)
 		print("SHOT ", nm, " fps ", Engine.get_frames_per_second(), " car ", main.car.global_position, " v ", main.car.speed_kmh())
+		print("SHOT %s draw calls %d objects %d primitives %d  (buildings full %d, lod cells %d)" % [nm, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), main.buildings.full.size() if main.buildings else 0, main.buildings.lod.size() if main.buildings else 0])
 	get_tree().quit()

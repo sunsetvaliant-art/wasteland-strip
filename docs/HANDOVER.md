@@ -473,3 +473,11 @@ From the user's lists and the docs:
   is deterministic, existing pngs come out byte-identical); new tex .import files set to VRAM + mipmaps. veg.gd: new
   DEF weights, imported banana/bamboo weights emptied, small layer gets a "dune" group (spinifex, from the beach mask).
   Look-dev: /tmp/ld.sh with LD_PLANTS and LD_CAMS ("name:x:y:z:yaw:pitch", radians).
+- 0088: ForgeWorld.town_fill(corners, style, density) (tool 8, key 9; TOWN_STYLES): long streets along the zone's
+  longest edge clipped to the polygon (Geometry2D.intersect_polyline_with_polygon), cross streets, lots along the long
+  streets (corner tests inside the polygon, skipped near cross streets or on Buildings.blocked), main street / civic /
+  farm extras; one undo entry. Test: _forgetest FT_PHASE=town (FT_STYLES=0,1,3,4). Buildings far LOD: _lod_thread
+  also builds a one-surface vertex-colour mesh (colours from _flat_col: material colour x texture average, learnt
+  on the main thread the first time a key is missing, then the cell rebuilt); near cell mesh to FLAT_R + 30 with
+  shadows off, a "Shadow" child (flat mesh, SHADOWS_ONLY), a "Far" child from FLAT_R. shot.gd prints draw calls.
+  _forgetest FT_PHASE=census lists visible geometry by owner and surfaces.

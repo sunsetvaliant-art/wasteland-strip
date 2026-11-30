@@ -75,6 +75,23 @@ var m_pontoon := true
 var m_park := true
 var marine: Array = []         # [{kind, a: [x,y,z], b: [x,y,z], o: {}, node, keys, pieces, blockers}]
 var mpts: Array = []           # Vector3
+var t_style := 0               # 0.2.88: the town brush (TOWN_STYLES)
+var t_density := 1.0
+var tpts: Array = []           # Vector3: the zone's corners
+# key: name, gap between the long streets, between cross streets, kerb, surface, lot frontage, lot depth, setback,
+# kinds ([KINDS index, weight]), extras: main (a main street of shops), civic (pub, hall, church), farm
+const TOWN_STYLES := [
+	["Suburb (brick and estate homes)", {"gap": 84.0, "cross": 230.0, "gutter": "rolltop", "surface": "seal", "front": 16.0, "deep": 36.0, "setback": 7.0,
+		"kinds": [[4, 0.35], [3, 0.3], [1, 0.12], [5, 0.15], [6, 0.08]]}],
+	["Old town (Queenslanders, a main street)", {"gap": 100.0, "cross": 200.0, "gutter": "kerb", "surface": "seal", "front": 20.0, "deep": 40.0, "setback": 6.0,
+		"kinds": [[0, 0.5], [1, 0.25], [3, 0.15], [5, 0.1]], "main": true}],
+	["Beach village (shacks, units)", {"gap": 80.0, "cross": 180.0, "gutter": "rolltop", "surface": "seal", "front": 17.0, "deep": 34.0, "setback": 5.0,
+		"kinds": [[2, 0.4], [1, 0.25], [5, 0.15], [6, 0.12], [0, 0.08]]}],
+	["Country village (big blocks, a pub, hall and church)", {"gap": 140.0, "cross": 260.0, "gutter": "rural", "surface": "seal", "front": 34.0, "deep": 60.0, "setback": 10.0,
+		"kinds": [[0, 0.5], [1, 0.35], [3, 0.15]], "civic": true, "sheds": 0.5}],
+	["Farms (gravel roads, farmhouses, sheds, dairies)", {"gap": 450.0, "cross": 1e9, "gutter": "rural", "surface": "gravel", "front": 260.0, "deep": 120.0, "setback": 30.0,
+		"kinds": [[0, 0.6], [1, 0.4]], "farm": true}],
+]
 # what's been made
 var my_lots: Array = []        # lot indices in Buildings
 var removed_lots: Array = []   # map lots taken away
@@ -160,6 +177,12 @@ func draw(tool: int, aim: Vector3, have_aim: bool) -> void:
 			pts = bpts.duplicate()
 			if have_aim and bpts.size() < 2: pts.append(aim)
 			col = Color(1.0, 0.5, 0.9)
+		8:
+			pts = tpts.duplicate()
+			if have_aim: pts.append(aim)
+			col = Color(1.0, 0.6, 0.15)
+			closed = pts.size() >= 3
+			if closed: _seg(pts[pts.size() - 1], pts[0], col, 0.25)
 		7:
 			pts = mpts.duplicate()
 			if have_aim and mpts.size() < 2: pts.append(aim)
@@ -217,6 +240,8 @@ func _panel(tool: int) -> void:
 			t = "ROAD   (Tab: all the options)\n%d lanes   [ ] lanes\n%s   Shift+[ ] kerb\n%s\n%d nodes  ·  Enter lays it" % [r_lanes, GUTTERS[r_gutter][0], SURFACES[r_surface][0], nodes.size()]
 		6:
 			t = "BRIDGE   (Tab: all the options)\n%d lanes   [ ] lanes\nHump %.1f m   Shift+[ ] hump\n%s" % [br_lanes, br_rise, "click the first end" if bpts.is_empty() else "click the other end"]
+		8:
+			t = "TOWN BRUSH   (Tab: all the options)\n%s   [ ] style\nStreet spacing x%.1f   Shift+[ ]\n%d corners  ·  Enter fills the zone" % [TOWN_STYLES[t_style][0], t_density, tpts.size()]
 		7:
 			t = "BOATS   (Tab: all the options)\n%s   [ ] kind\n%s   Shift+[ ]\n%s" % [MarineKit.KINDS[m_kind][0], _marine_size_txt(),
 				"click the shore end" if mpts.is_empty() else "click out over the water (green line: deep enough)"]
@@ -246,6 +271,13 @@ func quick(tool: int, d: int, shift: bool) -> void:
 			else:
 				br_lanes = clampi(br_lanes + d, 1, 4)
 				_ctl_set("blanes", br_lanes)
+		8:
+			if shift:
+				t_density = clampf(t_density + d * 0.1, 0.6, 1.6)
+				_ctl_set("tdens", t_density)
+			else:
+				t_style = posmod(t_style + d, TOWN_STYLES.size())
+				_ctl_set("tstyle", t_style)
 		7:
 			if shift:
 				match m_kind:
@@ -275,6 +307,7 @@ func hud_text(tool: int) -> String:
 		4: return "%s  ·  corner %d of 4  ·  first two corners are the front  ·  Backspace takes one back" % [KINDS[b_kind][0], corners.size() + 1]
 		5: return "%d lanes, %s, %s  ·  %d nodes  ·  Enter lays it  ·  Backspace takes one back" % [r_lanes, GUTTERS[r_gutter][0].to_lower(), SURFACES[r_surface][0].to_lower(), nodes.size()]
 		6: return "bridge, %d lanes  ·  %s" % [br_lanes, "click the first end" if bpts.is_empty() else "click the other end"]
+		8: return "town brush: %s  ·  %d corners  ·  Enter fills it  ·  Backspace takes one back" % [TOWN_STYLES[t_style][0].to_lower(), tpts.size()]
 		7: return "%s, %s  ·  %s" % [MarineKit.KINDS[m_kind][0].to_lower(), _marine_size_txt(), "click the shore end" if mpts.is_empty() else "click out over the water"]
 	return ""
 
@@ -296,6 +329,8 @@ func click(tool: int, at: Vector3) -> void:
 			if bpts.size() == 2:
 				_place_bridge(bpts[0], bpts[1])
 				bpts.clear()
+		8:
+			tpts.append(at)
 		7:
 			mpts.append(at)
 			if mpts.size() == 2:
@@ -308,14 +343,18 @@ func back(tool: int) -> void:
 		5: if not nodes.is_empty(): nodes.pop_back()
 		6: if not bpts.is_empty(): bpts.pop_back()
 		7: if not mpts.is_empty(): mpts.pop_back()
+		8: if not tpts.is_empty(): tpts.pop_back()
 
 func enter(tool: int) -> void:
 	if tool == 5 and nodes.size() >= 2:
 		_place_road(nodes.duplicate())
 		nodes.clear()
+	elif tool == 8 and tpts.size() >= 3:
+		town_fill(tpts.duplicate(), t_style, t_density)
+		tpts.clear()
 
 func cancel() -> void:
-	corners.clear(); nodes.clear(); bpts.clear(); mpts.clear()
+	corners.clear(); nodes.clear(); bpts.clear(); mpts.clear(); tpts.clear()
 
 # ------------------------------------------------------------------ buildings
 ## The rectangle for four clicked corners: across the front edge (0 -> 1), deep away from it, centred on them all
@@ -714,6 +753,180 @@ func _remove_bridge(e: Dictionary) -> void:
 	if e.has("node") and is_instance_valid(e.node): (e.node as Node).queue_free()
 	if e.has("piece") and main.roads: main.roads.remove_piece(e.key, e.piece, false)
 	bridges.erase(e)
+
+# ------------------------------------------------------------------ 0.2.88: the town brush
+## Fills the zone (corners in order round it) with streets and lots in a style. Returns [roads, buildings] made.
+func town_fill(corners3: Array, style: int, density := 1.0) -> Array:
+	var b = main.buildings
+	if b == null or main.roads == null:
+		forge._toast("No buildings or roads on this map")
+		return [0, 0]
+	var P := PackedVector2Array()
+	for c: Vector3 in corners3: P.append(Vector2(c.x, c.z))
+	var area := 0.0
+	for i in P.size(): area += P[i].x * P[(i + 1) % P.size()].y - P[(i + 1) % P.size()].x * P[i].y
+	area = absf(area) * 0.5
+	if area < 4000.0:
+		forge._toast("Too small: draw a zone at least ~70 m across")
+		return [0, 0]
+	if area > 6.0e6:
+		forge._toast("Too big (%.1f km2): keep a zone under 6 km2" % (area / 1e6))
+		return [0, 0]
+	var st: Dictionary = TOWN_STYLES[style][1]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	# the grid runs along the zone's longest side
+	var u := Vector2.RIGHT
+	var best := 0.0
+	for i in P.size():
+		var e := P[(i + 1) % P.size()] - P[i]
+		if e.length() > best: best = e.length(); u = e.normalized()
+	var v := Vector2(-u.y, u.x)
+	var u0 := INF; var u1 := -INF; var v0 := INF; var v1 := -INF
+	for p in P:
+		u0 = minf(u0, p.dot(u)); u1 = maxf(u1, p.dot(u)); v0 = minf(v0, p.dot(v)); v1 = maxf(v1, p.dot(v))
+	var gap: float = float(st.gap) * density
+	var cross: float = float(st.cross) * density
+	var longs := []; var crosses := []
+	var clip := func(a: Vector2, c: Vector2) -> Array:
+		var out := []
+		for seg in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([a, c]), P):
+			var sg: PackedVector2Array = seg
+			if sg.size() >= 2 and sg[0].distance_to(sg[sg.size() - 1]) > 30.0: out.append([sg[0], sg[sg.size() - 1]])
+		return out
+	var nl := maxi(1, int((v1 - v0) / gap))
+	var off := (v1 - v0 - (nl - 1) * gap) * 0.5
+	for k in nl:
+		var vv := v0 + off + k * gap
+		longs.append_array(clip.call(u * (u0 - 5.0) + v * vv, u * (u1 + 5.0) + v * vv))
+	if cross < 1e8:
+		var nc := maxi(1, int((u1 - u0) / cross) + 1)
+		var offc := (u1 - u0 - (nc - 1) * cross) * 0.5
+		for k in nc:
+			var uu := u0 + offc + k * cross
+			crosses.append_array(clip.call(u * uu + v * (v0 - 5.0), u * uu + v * (v1 + 5.0)))
+	# a main street: the long street nearest the middle
+	var cen := Vector2.ZERO
+	for p in P: cen += p / P.size()
+	var main_i := -1
+	if st.get("main", false) or st.get("civic", false):
+		var bd := INF
+		for i in longs.size():
+			var q := Geometry2D.get_closest_point_to_segment(cen, longs[i][0], longs[i][1])
+			if q.distance_to(cen) < bd: bd = q.distance_to(cen); main_i = i
+	# the roads
+	var made_roads := []
+	var lanes := 2
+	var hs := maxf(2.0, lanes * LANE_W * 0.5) if st.surface == "seal" else maxf(1.8, lanes * 1.6)
+	var all_streets := longs + crosses
+	for i in all_streets.size():
+		var a2: Vector2 = all_streets[i][0]; var c2: Vector2 = all_streets[i][1]
+		var e := {"nodes": [], "lanes": lanes, "gutter": ("footpath" if i == main_i and st.get("main", false) else str(st.gutter)), "surface": str(st.surface), "grade": true}
+		var L := a2.distance_to(c2)
+		var n := maxi(1, int(L / 60.0))
+		for j in n + 1:
+			var q := a2.lerp(c2, float(j) / n)
+			e.nodes.append([snappedf(q.x, 0.01), snappedf(q.y, 0.01)])
+		_lay_road(e, true)
+		roads.append(e)
+		made_roads.append(e)
+	# lots down both sides of the long streets
+	var made_lots := []
+	var front: float = st.front
+	var deep: float = st.deep
+	var pick := func() -> int:
+		var tot := 0.0
+		for kw in st.kinds: tot += float(kw[1])
+		var r := rng.randf() * tot
+		for kw in st.kinds:
+			r -= float(kw[1])
+			if r <= 0.0: return int(kw[0])
+		return int(st.kinds[0][0])
+	var near_cross := func(c: Vector2, pad: float) -> bool:
+		for cs in crosses:
+			if Geometry2D.get_closest_point_to_segment(c, cs[0], cs[1]).distance_to(c) < pad: return true
+		return false
+	var inside := func(c: Vector2) -> bool: return Geometry2D.is_point_in_polygon(c, P)
+	var add := func(kind_i: int, c: Vector2, ez: Vector2, w: float, d: float) -> bool:
+		if made_lots.size() >= 700: return false
+		if Buildings.blocked(c.x, c.y, 1.0): return false
+		var k: Array = KINDS[kind_i]
+		var sd := rng.randi() % 100000
+		var sub := str(k[2])
+		if str(k[1]) == "shop": sub = "%s/%d" % [ShopGen.SUBS[sd % ShopGen.SUBS.size()], 1 + int(rng.randf() < 0.35)]
+		var l := [str(k[1]), snappedf(c.x, 0.01), snappedf(c.y, 0.01), snappedf(atan2(ez.x, ez.y), 0.0001), snappedf(w, 0.01), snappedf(d, 0.01), sd, sub, {}]
+		var i: int = b.add_lot(l)
+		my_lots.append(i)
+		made_lots.append(i)
+		return true
+	for li in longs.size():
+		var a2: Vector2 = longs[li][0]; var c2: Vector2 = longs[li][1]
+		var t := (c2 - a2).normalized()
+		var n2 := Vector2(-t.y, t.x)
+		var L := a2.distance_to(c2)
+		var is_main: bool = li == main_i and st.get("main", false)
+		var is_civic: bool = li == main_i and st.get("civic", false)
+		for side: float in [1.0, -1.0]:
+			var ez := -n2 * side                       # the house faces the street
+			if st.get("farm", false):
+				var s0 := front * 0.5 + rng.randf_range(0.0, front * 0.3) * (0.5 + 0.5 * side)
+				while s0 < L - 40.0:
+					var f0 := a2 + t * s0
+					var hc := f0 + n2 * side * (hs + float(st.setback) + 8.0)
+					if inside.call(hc):
+						add.call(pick.call(), hc, ez, rng.randf_range(11.0, 14.0), rng.randf_range(12.0, 15.0))
+						add.call(7, hc + n2 * side * 28.0 + t * rng.randf_range(-12.0, 12.0), ez, rng.randf_range(8.0, 12.0), rng.randf_range(10.0, 14.0))
+						add.call(8, hc + n2 * side * 30.0 + t * 26.0, ez, rng.randf_range(14.0, 20.0), rng.randf_range(10.0, 14.0))
+						if rng.randf() < 0.3: add.call(9, hc + n2 * side * 60.0 - t * 20.0, ez, 24.0, 14.0)
+					s0 += front * rng.randf_range(0.8, 1.2)
+				continue
+			var s := 16.0
+			var civic_done := 0
+			while s < L - 16.0:
+				var f0 := a2 + t * s
+				var mid := L * 0.5
+				if is_main and absf(s - mid) < 90.0:
+					# the main street: shops on the footpath, a pub on the corner, the post office, a church at the end
+					var sw := 9.0
+					var sc := f0 + t * sw * 0.5 + n2 * side * (hs + 3.2 + 9.0)
+					if not near_cross.call(sc, 14.0) and inside.call(sc):
+						var kind_i := 12
+						if civic_done == 0 and side > 0.0: kind_i = 14
+						elif civic_done == 3 and side < 0.0: kind_i = 20
+						add.call(kind_i, sc, ez, sw if kind_i == 12 else 18.0, 18.0)
+						civic_done += 1
+						s += sw if kind_i == 12 else 18.0
+					else:
+						s += sw
+					continue
+				if is_civic and civic_done < 1 and absf(s - mid) < 60.0:
+					var cc := f0 + n2 * side * (hs + 8.0 + 12.0)
+					if inside.call(cc) and not near_cross.call(cc, 20.0):
+						add.call(14 if side > 0.0 else 22, cc, ez, 22.0, 20.0)
+						add.call(16, cc + t * 34.0, ez, 12.0, 20.0)
+						civic_done += 1
+						s += 60.0
+						continue
+				var lc := f0 + n2 * side * (hs + 1.5 + deep * 0.5)
+				var ok: bool = inside.call(lc + t * front * 0.5 + n2 * side * deep * 0.5) and inside.call(lc - t * front * 0.5 + n2 * side * deep * 0.5) \
+					and inside.call(lc + t * front * 0.5 - n2 * side * deep * 0.5) and inside.call(lc - t * front * 0.5 - n2 * side * deep * 0.5) \
+					and not near_cross.call(lc, front * 0.5 + deep * 0.5 + hs)
+				if ok:
+					var kind_i: int = pick.call()
+					var w := minf(front - 4.0, rng.randf_range(10.0, 14.0)) if kind_i != 6 else minf(front - 2.0, 14.0)
+					var d := rng.randf_range(11.0, 15.0)
+					var hc := f0 + n2 * side * (hs + 1.5 + float(st.setback) + d * 0.5)
+					add.call(kind_i, hc, ez, w, d)
+					if rng.randf() < float(st.get("sheds", 0.15)):
+						add.call(7, f0 + n2 * side * (hs + 1.5 + deep - 5.0) + t * (front * 0.25), ez, 6.0, 7.0)
+				s += front
+	var c3 := Vector3(cen.x, 0, cen.y)
+	main.veg.refresh_area(c3, sqrt(area) * 0.8 + 60.0)
+	forge.undo.append({"op": "world", "fn": func():
+		for i in made_lots: _remove_my_lot(i)
+		for e in made_roads: _remove_road(e)})
+	forge._toast("%s: %d streets, %d buildings" % [TOWN_STYLES[style][0].get_slice(" (", 0), made_roads.size(), made_lots.size()])
+	return [made_roads.size(), made_lots.size()]
 
 # ------------------------------------------------------------------ 0.2.85: boat ramps, jetties, pontoons
 func _marine_hw() -> float:
@@ -1210,6 +1423,16 @@ func page(tabs: TabContainer) -> void:
 	note3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note3.custom_minimum_size = Vector2(500, 0)
 	vb.add_child(note3)
+	# ---- 0.2.88: the town brush
+	head.call("Town brush  (key 9: click round a zone, Enter fills it with streets and houses)")
+	ctl["tstyle"] = opt.call("Style", TOWN_STYLES, t_style, func(i): t_style = i)
+	ctl["tdens"] = spin.call("Street spacing (x)", 0.6, 1.6, t_density, 0.1, func(v): t_density = v)
+	btn.call("Use the town brush", func(): forge._set_tool(8); forge._set_palette(false))
+	var note4 := Label.new()
+	note4.text = "Streets on a grid along the zone's longest side (graded, with the style's kerbs), lots down both sides of the long streets with houses facing the street; the old town gets a main street of shops with a pub, church and post office, the country village a pub, hall and church, farms a farmhouse with sheds. Ctrl+Z takes the whole lot away again. Clear the map's own first (below) if the zone's already built on: lots that would land on a building are skipped."
+	note4.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note4.custom_minimum_size = Vector2(500, 0)
+	vb.add_child(note4)
 	# ---- clearing the map
 	head.call("Clearing the map's own")
 	spin.call("Radius (m)", 25, 3000, erase_r, 25, func(v): erase_r = v)

@@ -940,6 +940,11 @@ func _cell_of(i: int) -> Vector2i:
 
 # far-off buildings: each cell's merged outside-only mesh is made on a worker thread (two at a time), the nearest
 # wanted cell first; the main thread then gives it its (faded-near) materials and puts it in
+# 0.2.88: past FLAT_R a cell's far version is one surface in vertex colours (each material's own colour, its
+# texture averaged), no shadows: a far cell was ~22 draw calls (one per material), now one
+const FLAT_R := 420.0
+var _flat_cols := {}         # material key -> Color (sRGB)
+var _flat_mat: StandardMaterial3D
 var _lod_task := {}          # cell -> WorkerThreadPool task id
 var _lod_done := {}          # cell -> ArrayMesh
 var _lod_mutex := Mutex.new()
@@ -952,11 +957,14 @@ func _lod_jobs() -> void:
 			WorkerThreadPool.wait_for_task_completion(_lod_task[c])
 			_lod_task.erase(c)
 			_lod_mutex.lock()
-			var am: ArrayMesh = _lod_done.get(c)
+			var res = _lod_done.get(c)
 			_lod_done.erase(c)
 			_lod_mutex.unlock()
-			if am == null or not lod.has(c):
+			if res == null or not lod.has(c):
 				continue
+			var am: ArrayMesh = res[0]
+			var flat: ArrayMesh = res[1]
+			var missing: Array = res[2]
 			for si in am.get_surface_count():
 				am.surface_set_material(si, BuildGen.mat_lod(am.surface_get_name(si)))
 			if lod[c]: (lod[c] as Node).queue_free()
@@ -965,6 +973,31 @@ func _lod_jobs() -> void:
 			mi.mesh = am
 			add_child(mi)
 			lod[c] = mi
+			if flat and flat.get_surface_count() > 0:
+				mi.visibility_range_end = FLAT_R + 30.0
+				mi.visibility_range_end_margin = 30.0
+				var fm := MeshInstance3D.new()
+				fm.name = "Far"
+				fm.mesh = flat
+				fm.material_override = _flat_material()
+				fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				fm.visibility_range_begin = FLAT_R
+				fm.visibility_range_begin_margin = 30.0
+				mi.add_child(fm)
+				# and the near one's shadow comes from the one-surface version too (the same shape: 22 materials
+				# drawn into each of the 4 shadow splits was the biggest single cost in a town)
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var sh := MeshInstance3D.new()
+				sh.name = "Shadow"
+				sh.mesh = flat
+				sh.material_override = _flat_material()
+				sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				sh.visibility_range_end = FLAT_R + 30.0
+				sh.visibility_range_end_margin = 30.0
+				mi.add_child(sh)
+			if not missing.is_empty():
+				for k in missing: _flat_cols[k] = _flat_col(str(k))
+				_dirty[c] = true          # (the first few cells, while the colours are learnt)
 	if _lod_task.size() >= 2 or _dirty.is_empty():
 		return
 	var c: Vector2i = _dirty.keys()[0]
@@ -981,7 +1014,7 @@ func _lod_jobs() -> void:
 		var p := _plan(i)
 		var xf := _xf(i, p)
 		jobs.append([p, xf, _ground_table(xf, p)])
-	_lod_task[c] = WorkerThreadPool.add_task(_lod_thread.bind(c, jobs))
+	_lod_task[c] = WorkerThreadPool.add_task(_lod_thread.bind(c, jobs, _flat_cols.duplicate()))
 
 ## Ground heights under a building on a 2.4 m grid in its own frame, so the thread needn't touch the terrain
 func _ground_table(xf: Transform3D, p: Dictionary) -> Dictionary:
@@ -998,7 +1031,7 @@ func _ground_table(xf: Transform3D, p: Dictionary) -> Dictionary:
 			t[Vector2i(ix, iz)] = main.height_at(wp.x, wp.z) - xf.origin.y
 	return {"t": t, "x0": -w / 2 - 1.2, "z0": -float(p.d) / 2 - 1.2, "nx": nx, "nz": nz}
 
-func _lod_thread(c: Vector2i, jobs: Array) -> void:
+func _lod_thread(c: Vector2i, jobs: Array, cols: Dictionary = {}) -> void:
 	var g := BuildGen.Geo.new()
 	for j in jobs:
 		var gt: Dictionary = j[2]
@@ -1009,9 +1042,81 @@ func _lod_thread(c: Vector2i, jobs: Array) -> void:
 		g.xf = j[1]
 		BuildGen.build_lod(j[0], g, ground)
 	var am := g.commit(false)
+	# the far version: every surface into one, coloured by its material
+	var missing := []
+	var V := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray()
+	for si in am.get_surface_count():
+		var key := am.surface_get_name(si)
+		var col: Color = cols.get(key, Color(0.6, 0.6, 0.58))
+		if not cols.has(key): missing.append(key)
+		var a := am.surface_get_arrays(si)
+		var sv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var sn = a[Mesh.ARRAY_NORMAL]
+		var ix = a[Mesh.ARRAY_INDEX]
+		var n0 := V.size()
+		if ix != null and (ix as PackedInt32Array).size() > 0:
+			var ii: PackedInt32Array = ix
+			V.resize(n0 + ii.size()); N.resize(n0 + ii.size())
+			for k in ii.size():
+				V[n0 + k] = sv[ii[k]]
+				N[n0 + k] = sn[ii[k]] if sn != null else Vector3.UP
+		else:
+			V.append_array(sv)
+			if sn != null: N.append_array(sn)
+			else:
+				N.resize(V.size())
+				for k in range(n0, V.size()): N[k] = Vector3.UP
+		var c0 := C.size()
+		C.resize(V.size())
+		for k in range(c0, V.size()): C[k] = col
+	var flat := ArrayMesh.new()
+	if V.size() > 0:
+		var fa := []
+		fa.resize(Mesh.ARRAY_MAX)
+		fa[Mesh.ARRAY_VERTEX] = V; fa[Mesh.ARRAY_NORMAL] = N; fa[Mesh.ARRAY_COLOR] = C
+		flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fa)
 	_lod_mutex.lock()
-	_lod_done[c] = am
+	_lod_done[c] = [am, flat, missing]
 	_lod_mutex.unlock()
+
+func _flat_material() -> StandardMaterial3D:
+	if _flat_mat == null:
+		_flat_mat = StandardMaterial3D.new()
+		_flat_mat.vertex_color_use_as_albedo = true
+		_flat_mat.vertex_color_is_srgb = true
+		_flat_mat.roughness = 0.9
+		_flat_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _flat_mat
+
+var _tex_avg := {}
+## A material's colour from a long way off: its colour times its texture's average
+func _flat_col(key: String) -> Color:
+	var m = BuildGen.mat(key)
+	if not (m is StandardMaterial3D): return Color(0.6, 0.6, 0.58)
+	var sm := m as StandardMaterial3D
+	if sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: return Color(0.22, 0.26, 0.27)
+	var c := sm.albedo_color
+	c.a = 1.0
+	var t := sm.albedo_texture
+	if t:
+		var path := t.resource_path if t.resource_path != "" else str(t.get_rid())
+		if not _tex_avg.has(path):
+			var avg := Color(1, 1, 1)
+			var img := t.get_image()
+			if img:
+				if img.is_compressed(): img.decompress()
+				while img.get_width() > 8 and img.get_height() > 8: img.shrink_x2()
+				var acc := Color(0, 0, 0, 0)
+				var n := 0
+				for y in img.get_height():
+					for x in img.get_width():
+						acc += img.get_pixel(x, y); n += 1
+				if n > 0: avg = acc / float(n)
+				avg.a = 1.0
+			_tex_avg[path] = avg
+		var a2: Color = _tex_avg[path]
+		c = Color(c.r * a2.r, c.g * a2.g, c.b * a2.b, 1.0)
+	return c
 
 ## 0.2.68 (frame rate): the little things in a building that had no draw distance get one, by size, and the smallest
 ## stop casting shadows. A town was ~3700 draw calls, half of them shadow passes of furniture nobody could see.

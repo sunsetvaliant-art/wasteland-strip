@@ -129,6 +129,62 @@ func _ready() -> void:
 		print("FT spots ", ";".join(spots))
 		get_tree().quit()
 		return
+	if OS.get_environment("FT_PHASE") == "census":
+		# what's drawn round (FT_X, FT_Z): every visible geometry instance within 1.5 km, by owner, with its surfaces
+		var c0: Vector3 = Vector3(OS.get_environment("FT_X").to_float(), 0, OS.get_environment("FT_Z").to_float())
+		main.player.global_position = c0 + Vector3(0, main.height_at(c0.x, c0.z) + 2, 0)
+		await get_tree().create_timer(20.0).timeout
+		var by := {}
+		for gi in main.find_children("*", "GeometryInstance3D", true, false):
+			if not (gi as GeometryInstance3D).is_visible_in_tree(): continue
+			var g := gi as GeometryInstance3D
+			var ab := g.get_aabb()
+			var wc: Vector3 = g.global_transform * ab.get_center()
+			var vr := g.visibility_range_end
+			var dist := Vector2(wc.x - c0.x, wc.z - c0.z).length() - ab.size.length() * 0.5
+			if dist > 1500.0 or (vr > 0.0 and dist > vr): continue
+			var n: Node = g
+			var path := []
+			while n and n != main:
+				path.push_front(n.name)
+				n = n.get_parent()
+			var key: String = str(path[0]) if path.size() > 0 else "?"
+			if key.begins_with("@"): key = g.get_class()
+			if key == "Buildings" and path.size() > 1:
+				var sub := str(path[1])
+				key = "Bld:" + ("full" if sub.begins_with("B") and sub.substr(1).is_valid_int() else sub.rstrip("0123456789").left(14))
+				if dist > 400.0: key += ">400"
+			var surf := 1
+			if g is MeshInstance3D and (g as MeshInstance3D).mesh: surf = (g as MeshInstance3D).mesh.get_surface_count()
+			elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh and (g as MultiMeshInstance3D).multimesh.mesh: surf = (g as MultiMeshInstance3D).multimesh.mesh.get_surface_count()
+			if not by.has(key): by[key] = [0, 0, 0]
+			by[key][0] += 1; by[key][1] += surf
+			if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: by[key][2] += surf
+		var keys := by.keys()
+		keys.sort_custom(func(a, b): return by[a][1] > by[b][1])
+		for k in keys.slice(0, 20): print("FT census %-24s instances %5d surfaces %5d shadow-casting %5d" % [k, by[k][0], by[k][1], by[k][2]])
+		get_tree().quit()
+		return
+	if OS.get_environment("FT_PHASE") == "town":
+		# 0.2.88: the town brush: each style in its own zone east of (FT_X, FT_Z), the map's buildings cleared first
+		var c0: Vector3 = Vector3(OS.get_environment("FT_X").to_float(), 0, OS.get_environment("FT_Z").to_float())
+		var gg := func(x: float, z: float) -> Vector3: return Vector3(x, main.height_at(x, z), z)
+		var styles := OS.get_environment("FT_STYLES").split(",", false) if OS.get_environment("FT_STYLES") != "" else PackedStringArray(["0", "1", "3"])
+		var i := 0
+		for st in styles:
+			var o := c0 + Vector3(i * 700.0, 0, 0)
+			print("FT cleared ", fw.erase_map_buildings(o, 420.0), " buildings ", fw.erase_map_streets(o, 420.0), " streets")
+			var zone := [gg.call(o.x - 260, o.z - 180), gg.call(o.x + 250, o.z - 200), gg.call(o.x + 280, o.z + 170), gg.call(o.x - 240, o.z + 200)]
+			var t0 := Time.get_ticks_msec()
+			var r: Array = fw.town_fill(zone, int(st), 1.0)
+			print("FT town style ", st, " ", ForgeWorld.TOWN_STYLES[int(st)][0], ": ", r[0], " streets, ", r[1], " buildings in ", Time.get_ticks_msec() - t0, " ms at ", o)
+			i += 1
+		var nlots := fw.my_lots.size()
+		main.forge._undo()
+		print("FT undo last town: lots ", nlots, " -> ", fw.my_lots.size())
+		fw.save_world()
+		get_tree().quit()
+		return
 	if OS.get_environment("FT_PHASE") == "flood":
 		# 0.2.86: hold a 3 m flood at Murwillumbah; how deep it is round town, and a car parked in it
 		var c0: Vector3 = Vector3(OS.get_environment("FT_X").to_float(), 0, OS.get_environment("FT_Z").to_float())

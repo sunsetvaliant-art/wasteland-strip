@@ -19,7 +19,7 @@ const SHIPPED := "res://forge/layout.json"
 const WALK_IN := ["village_hq", "servo_canopy"]
 const BIG_PROPS := ["village_hq", "servo_canopy", "hut", "quonset", "boxes", "cont1", "bridge", "cliff1", "cliff2", "bould1", "bould2", "bould3", "rface1", "rface2", "trunk2", "bench"]
 const MARKERS := {"scav": Color(0.9, 0.35, 0.2), "zombie": Color(0.45, 0.75, 0.3), "loot": Color(0.95, 0.8, 0.25), "player_spawn": Color(0.3, 0.6, 1.0), "vehicle_spawn": Color(0.7, 0.4, 0.95)}
-const TOOLS := ["Place", "Phys gun", "Delete", "Terrain", "Building", "Road", "Bridge", "Boat ramp / jetty"]
+const TOOLS := ["Place", "Phys gun", "Delete", "Terrain", "Building", "Road", "Bridge", "Boat ramp / jetty", "Town brush"]
 
 var main
 var active := false
@@ -169,7 +169,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			pitch = clamp(pitch - e.relative.y * sens, -1.5, 1.5)
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: Key = e.physical_keycode
-		if k >= KEY_1 and k <= KEY_8:
+		if k >= KEY_1 and k <= KEY_9:
 			_set_tool(k - KEY_1)
 		elif k == KEY_BACKSPACE and tool >= 4: fw.back(tool)
 		elif (k == KEY_ENTER or k == KEY_KP_ENTER) and tool >= 4: fw.enter(tool)
@@ -250,8 +250,8 @@ func _process(dt: float) -> void:
 		0: tool_txt += "  ·  " + (selected.get("name", "pick something with Tab")) + ("  ·  snap" if snap_ground else "")
 		1: tool_txt += ("  ·  holding %s %.0f m" % [_label(held), held_dist]) if held else ""
 		3: tool_txt += "  ·  brush %.0f m  ·  strength %.1f" % [brush, strength]
-		4, 5, 6, 7: tool_txt += "  ·  " + fw.hud_text(tool)
-	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  5 Building  6 Road  7 Bridge  8 Ramp/jetty  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Ctrl+Z undo  ·  Z back to human" % [tool_txt, speed, aim_txt]
+		4, 5, 6, 7, 8: tool_txt += "  ·  " + fw.hud_text(tool)
+	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  5 Building  6 Road  7 Bridge  8 Ramp/jetty  9 Town  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Ctrl+Z undo  ·  Z back to human" % [tool_txt, speed, aim_txt]
 
 func _physics_process(_dt: float) -> void:
 	if not active or held == null:
