@@ -608,6 +608,13 @@
    "date": "2026-11-30",
    "size": 34997932,
    "notes": "Forge: build your own world. Key 5 builds a house, shop, shed or anything else from four corners you click (pick storeys, bedrooms, bathrooms, walls, colour, roof, verandah, stumps in the new Builder tab). Key 6 paints roads node to node (1-6 lanes, kerb and gutter, footpaths or gravel shoulders). Key 7 places a bridge between two points. Delete takes away buildings and roads, the map's own too, and the Builder tab can clear the map's buildings and local streets round you. Also: the grey splotches across the paddocks and hills are gone, the border strip has Queensland LiDAR ground and proper beaches, and no more trees growing in the surf."
+  },
+  {
+   "file": "patch_0.2.0_0084.pck",
+   "version": "0.2.84",
+   "date": "2026-11-30",
+   "size": 95266584,
+   "notes": "Ctrl+Z undoes in the Forge. Tab opens on the Builder options when a build tool is out, a panel shows what you'll build, and [ ] changes it quickly. Pause menu: Map layout to save, load and wipe (all buildings, local streets, or back to the original map). Generated trees draw properly in front of the cane and grass cards. The Queensland side is now real LiDAR ground throughout, with new ground west of the border strip, and the strip's ground textures match the NSW side."
   }
  ],
  "full": {
