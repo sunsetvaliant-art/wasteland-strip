@@ -615,6 +615,13 @@
    "date": "2026-11-30",
    "size": 95266584,
    "notes": "Ctrl+Z undoes in the Forge. Tab opens on the Builder options when a build tool is out, a panel shows what you'll build, and [ ] changes it quickly. Pause menu: Map layout to save, load and wipe (all buildings, local streets, or back to the original map). Generated trees draw properly in front of the cane and grass cards. The Queensland side is now real LiDAR ground throughout, with new ground west of the border strip, and the strip's ground textures match the NSW side."
+  },
+  {
+   "file": "patch_0.2.0_0085.pck",
+   "version": "0.2.85",
+   "date": "2026-12-01",
+   "size": 77505820,
+   "notes": "Boats: tinny, punt, houseboat, deep sea fishing boat, two yachts (with sails), ferry and tug, in their own Boats list under Vehicles in the Forge. Pick cabin or tiller steering and any motor from a 2 hp outboard to twin V8 inboards, and refit a boat you're aiming at. Take the helm: W/S throttle, Space neutral, A/D steer, G sail, L lights, V camera. Boat trailers (small and tandem): fit a tow bar to the car (or find one in car-parts loot), hitch up, clip the winch strap on the bow, add your own tie-downs. Forge key 8: boat ramps (rock armour, floating pontoon, lights, sign, fish-cleaning table, car-and-trailer park), timber jetties (rails, T-head, fuel bowser, ladder, life buoy) and marina pontoons with finger berths. The sea is deep now and the river beds dug out."
   }
  ],
  "full": {
