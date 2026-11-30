@@ -594,6 +594,13 @@
    "date": "2026-11-30",
    "size": 54674068,
    "notes": "More clothes: a button-up work shirt (the hi-vis), a real hoodie, a singlet, a polo, a camo tee, work shorts, boardies, cargo pants, mechanic's coveralls, ankle boots, and hats: caps, a beanie and a bucket hat. New items to find: cap, beanie, bucket hat, polo shirt, boardies. People around the place wear hats now."
+  },
+  {
+   "file": "patch_0.2.0_0082.pck",
+   "version": "0.2.82",
+   "date": "2026-11-30",
+   "size": 53733944,
+   "notes": "Trees and cane: 14 more Australian species made for the game (tallowwood, brushbox, camphor, strangler fig, poinciana, jacaranda, banksia, she-oak, cottonwood, Bangalow, cabbage-tree and coconut palms, tree fern, pandanus); the imported tree models are gone from the world; the cane card's hard side cuts are fixed and the blades arch like the old cane again."
   }
  ],
  "full": {
