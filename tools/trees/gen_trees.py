@@ -22,6 +22,22 @@ SPECIES = {
     "ghostgum": dict(h=16.0, r=0.4, crown=0.38, limbs=(5, 7), limb_len=0.42, limb_ang=(35, 65), rise=0.3, subs=(3, 5), cards=(7, 10), card=2.2, bark="bark_ghost", leaf="eucalypt_leaf", lean=10, wig=0.14, bark_v=2.0),
     "redgum": dict(h=22.0, r=0.58, crown=0.42, limbs=(5, 7), limb_len=0.36, limb_ang=(30, 55), rise=0.4, subs=(3, 5), cards=(8, 11), card=2.5, bark="bark_redgum", leaf="eucalypt_leaf", lean=5, wig=0.09, bark_v=2.2),
     "paperbark": dict(h=12.0, r=0.34, crown=0.32, limbs=(6, 8), limb_len=0.34, limb_ang=(15, 35), rise=0.75, subs=(4, 6), cards=(9, 13), card=1.8, bark="bark_paper", leaf="paperbark_leaf", lean=6, wig=0.1, bark_v=1.6),
+    # 0.2.82: broadleaf trees on the same frame (reference: iNaturalist photos from the Northern Rivers)
+    "tallowwood": dict(h=30.0, r=0.6, crown=0.55, limbs=(5, 7), limb_len=0.3, limb_ang=(25, 45), rise=0.45, subs=(3, 5), cards=(9, 12), card=2.6, bark="bark_tallow", leaf="eucalypt_leaf", lean=3, wig=0.06, bark_v=2.0),
+    "brushbox": dict(h=22.0, r=0.5, crown=0.42, limbs=(6, 8), limb_len=0.32, limb_ang=(25, 45), rise=0.6, subs=(3, 5), cards=(10, 13), card=2.4, bark="bark_brushbox", leaf="brushbox_leaf", lean=3, wig=0.07, bark_v=2.0),
+    "camphor": dict(h=16.0, r=0.62, crown=0.22, limbs=(5, 7), limb_len=0.5, limb_ang=(40, 68), rise=0.35, subs=(4, 6), cards=(11, 15), card=2.6, bark="bark_camphor", leaf="camphor_leaf", lean=4, wig=0.1, bark_v=1.8, flare=1.6),
+    "fig": dict(h=20.0, r=1.05, crown=0.2, limbs=(7, 9), limb_len=0.7, limb_ang=(55, 80), rise=0.2, subs=(5, 7), cards=(14, 18), card=3.2, bark="bark_fig", leaf="fig_leaf", lean=2, wig=0.08, bark_v=2.4, flare=2.4),
+    "poinciana": dict(h=9.0, r=0.38, crown=0.32, limbs=(6, 8), limb_len=0.7, limb_ang=(65, 82), rise=0.02, subs=(3, 5), cards=(8, 11), card=2.4, bark="bark_poinciana", leaf="poinciana_leaf", lean=4, wig=0.1, bark_v=1.8, flare=1.5),
+    "jacaranda": dict(h=12.0, r=0.32, crown=0.36, limbs=(4, 6), limb_len=0.45, limb_ang=(30, 50), rise=0.5, subs=(3, 5), cards=(7, 10), card=2.2, bark="bark_poinciana", leaf="jacaranda_leaf", lean=5, wig=0.12, bark_v=1.8),
+    "banksia": dict(h=9.0, r=0.3, crown=0.3, limbs=(5, 7), limb_len=0.42, limb_ang=(35, 62), rise=0.3, subs=(3, 5), cards=(8, 11), card=1.7, bark="bark_banksia", leaf="banksia_leaf", lean=8, wig=0.2, bark_v=1.6),
+    "casuarina": dict(h=14.0, r=0.3, crown=0.3, limbs=(6, 8), limb_len=0.38, limb_ang=(30, 55), rise=0.2, subs=(3, 5), cards=(9, 12), card=2.3, bark="bark_casuarina", leaf="needle_leaf", lean=7, wig=0.12, bark_v=1.6),
+    "cottonwood": dict(h=8.0, r=0.36, crown=0.25, limbs=(5, 7), limb_len=0.55, limb_ang=(50, 75), rise=0.15, subs=(3, 5), cards=(10, 13), card=2.0, bark="bark_banksia", leaf="cottonwood_leaf", lean=8, wig=0.16, bark_v=1.6),
+    # palms and the tree fern: one trunk, a crown of fronds (ribbons, or fans on stalks)
+    "bangalow": dict(form="palm", h=16.0, r=0.16, wig=0.025, lean=4, fronds=(10, 12), frond=3.6, elev=(65, -30), droop=0.35, fw=1.7, vshape=0.3, bark="bark_palm", leaf="palm_frond", bark_v=2.0),
+    "cabbagepalm": dict(form="fan", h=20.0, r=0.2, wig=0.02, lean=3, fronds=(16, 22), frond=1.7, fan=2.3, elev=(70, -35), bark="bark_palm", leaf="fan_frond", bark_v=2.0),
+    "coconut": dict(form="palm", h=14.0, r=0.18, wig=0.05, lean=20, fronds=(16, 20), frond=4.4, elev=(60, -35), droop=0.4, fw=1.9, vshape=0.35, bark="bark_palm", leaf="coconut_frond", bark_v=2.0),
+    "treefern": dict(form="palm", h=4.0, r=0.19, wig=0.05, lean=6, fronds=(18, 22), frond=2.8, elev=(50, -20), droop=0.3, fw=2.0, vshape=0.12, bark="bark_treefern", leaf="fern_frond", bark_v=1.2),
+    "pandanus": dict(form="pandanus", h=6.0, r=0.15, wig=0.1, lean=10, bark="bark_pandanus", leaf="strap_leaf", bark_v=1.2),
 }
 VARIANTS = 2
 
@@ -68,7 +84,7 @@ class Tree:
         self.uvb = self.bm_bark.loops.layers.uv["UVMap"]
         self.uvl = self.bm_leaf.loops.layers.uv["UVMap"]
         self.tips = []           # (pos, dir, phase)
-        self.crown_c = Vector((0, 0, sp["h"] * (sp["crown"] + 1.0) * 0.5 + sp["h"] * 0.05))
+        self.crown_c = Vector((0, 0, sp["h"] * (sp.get("crown", 0.8) + 1.0) * 0.5 + sp["h"] * 0.05))
 
     # a tapered tube along a list of points
     def tube(self, pts, r0, r1, flex0, flex1, phase, sides):
@@ -89,7 +105,8 @@ class Tree:
             prev_side = side
             other = d.cross(side).normalized()
             rad = r0 + (r1 - r0) * t
-            if i == 0 and flex0 == 0.0: rad *= 1.35          # the flare at the foot
+            if i == 0 and flex0 == 0.0: rad *= self.sp.get("flare", 1.35)          # the flare at the foot
+            elif i == 1 and flex0 == 0.0 and self.sp.get("flare", 1.35) > 2.0: rad *= 1.3          # (a fig's buttresses)
             ring = []
             for k in range(sides):
                 a = 2 * math.pi * k / sides
@@ -180,6 +197,136 @@ class Tree:
                 self.leafcards(sub[len(sub) // 2], ds, ph, max(1, r.randint(*sp["cards"]) // 3))
             self.leafcards(limb[-1], d, ph, r.randint(*sp["cards"]))
 
+    # ---- ribbons: fronds and strap leaves (into the leaf mesh). V across: the edges a little below the rachis
+    def ribbon(self, pts, widths, ph, f0, f1, vshape):
+        bm = self.bm_leaf
+        rows = []
+        n = len(pts)
+        for i, p in enumerate(pts):
+            t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+            side = t.cross(Vector((0, 0, 1)))
+            side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+            up = side.cross(t).normalized()
+            w = widths[i]
+            fl = f0 + (f1 - f0) * i / (n - 1)
+            row = []
+            for u, off in ((0.0, -1.0), (0.5, 0.0), (1.0, 1.0)):
+                v = bm.verts.new(p + side * off * w * 0.5 - up * abs(off) * w * vshape)
+                v[self.cl] = (fl, ph, 0.0, 1.0)
+                row.append((v, u, i / (n - 1)))
+            rows.append(row)
+        for i in range(n - 1):
+            for k in range(2):
+                a, b, c, d = rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]
+                f = bm.faces.new((a[0], b[0], c[0], d[0]))
+                for lp, q in zip(f.loops, (a, b, c, d)):
+                    lp[self.uvl].uv = (q[1], q[2])
+
+    def fan(self, end, d, size, ph):
+        """a fan leaf at the end of its stalk: a cupped 4 x 4 card, the fan texture's base on the stalk"""
+        bm = self.bm_leaf
+        side = d.cross(Vector((0, 0, 1)))
+        side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+        up2 = (d * 0.55 + Vector((0, 0, 0.85))).normalized()
+        nrm = side.cross(up2).normalized()
+        g = []
+        for j in range(4):
+            row = []
+            for i in range(4):
+                gu, gv = i / 3, j / 3
+                x, y = (gu - 0.5) * size, (gv - 0.38) * size
+                cup = -((gu - 0.5) ** 2) * size * 0.5 + max(0.0, gv - 0.5) * size * 0.25
+                v = bm.verts.new(end + side * x + up2 * y + nrm * cup)
+                v[self.cl] = (0.6 + 0.4 * abs(gu - 0.5) * 2 * gv, ph, 0.0, 1.0)
+                row.append((v, gu, gv))
+            g.append(row)
+        for j in range(3):
+            for i in range(3):
+                q = (g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i])
+                f = bm.faces.new([x[0] for x in q])
+                for lp, x in zip(f.loops, q):
+                    lp[self.uvl].uv = (x[1], x[2])
+
+    def palm(self):
+        sp, r = self.sp, self.r
+        H = sp["h"] * r.uniform(0.85, 1.12)
+        lean = math.radians(sp["lean"]) * r.uniform(0.3, 1.0)
+        la = r.uniform(0, 2 * math.pi)
+        d0 = Vector((math.sin(lean) * math.cos(la), math.sin(lean) * math.sin(la), math.cos(lean)))
+        trunk = self.path(Vector((0, 0, -0.3)), d0, H, 12, sp["wig"], 0.9 if sp["lean"] > 12 else 0.3)
+        R0 = sp["r"] * r.uniform(0.9, 1.1)
+        self.tube(trunk, R0, R0 * 0.8, 0.0, 0.3, r.random(), 10)
+        top = trunk[-1]
+        self.crown_c = top + Vector((0, 0, 0.3))
+        n = r.randint(*sp["fronds"])
+        for i in range(n):
+            yaw = i * 2.39996 + r.uniform(-0.25, 0.25)
+            age = i / max(n - 1, 1)
+            e0, e1 = sp["elev"]
+            elev = math.radians(e0 + (e1 - e0) * age) + r.gauss(0, 0.08)
+            d = Vector((math.cos(elev) * math.cos(yaw), math.cos(elev) * math.sin(yaw), math.sin(elev)))
+            ph = r.random()
+            L = sp["frond"] * r.uniform(0.82, 1.15)
+            if sp["form"] == "fan":
+                stalk = [top + d * L * k / 4 + Vector((0, 0, -0.08 * (k / 4) ** 2 * L)) for k in range(5)]
+                self.tube(stalk, 0.035, 0.02, 0.3, 0.6, ph, 4)
+                self.fan(stalk[-1], d, sp["fan"] * r.uniform(0.85, 1.12), ph)
+            else:
+                m = 12
+                pts = []
+                for k in range(m + 1):
+                    t = k / m
+                    pts.append(top + d * L * t + Vector((0, 0, -sp["droop"] * (L * t) ** 2 / L * 1.2)))
+                ws = [sp["fw"] * (0.15 + 0.85 * math.sin(min(k / m * 1.6, 1.0) * math.pi / 2)) * (1.0 - 0.7 * max(0.0, k / m - 0.7) / 0.3) for k in range(m + 1)]
+                self.ribbon(pts, ws, ph, 0.4, 1.0, sp["vshape"])
+
+    def pandanus(self):
+        sp, r = self.sp, self.r
+        H0 = r.uniform(1.6, 2.6)
+        lean = math.radians(sp["lean"]) * r.uniform(0.3, 1.0)
+        la = r.uniform(0, 2 * math.pi)
+        d0 = Vector((math.sin(lean) * math.cos(la), math.sin(lean) * math.sin(la), math.cos(lean)))
+        trunk = self.path(Vector((0, 0, 0.0)), d0, H0, 5, 0.05, 0.4)
+        R0 = sp["r"] * r.uniform(0.9, 1.15)
+        self.tube(trunk, R0, R0 * 0.85, 0.0, 0.15, r.random(), 8)
+        # stilt roots down from the lower trunk
+        for k in range(r.randint(5, 8)):
+            a = k * 2 * math.pi / 7 + r.uniform(-0.3, 0.3)
+            hgt = r.uniform(0.7, 1.5)
+            p0 = trunk[0].lerp(trunk[-1], hgt / H0)
+            p1 = Vector((math.cos(a), math.sin(a), 0)) * r.uniform(0.6, 1.1) + Vector((0, 0, -0.2))
+            pts = [p0.lerp(p1, u) + Vector((0, 0, 0.15 * math.sin(u * math.pi))) for u in (0, 0.33, 0.66, 1.0)]
+            self.tube(pts, 0.045, 0.035, 0.0, 0.0, 0.0, 5)
+        self.crown_c = trunk[-1] + Vector((0, 0, 2.0))
+
+        def branch(p, d, depth, rad):
+            L = r.uniform(1.1, 1.9) * (0.85 ** depth)
+            pts = self.path(p, d, L, 4, 0.12, 0.6)
+            self.tube(pts, rad, rad * 0.85, 0.15 + 0.1 * depth, 0.3 + 0.1 * depth, r.random(), 6)
+            if depth < 2 and r.random() < 0.85:
+                for sgn in (-1, 1):
+                    yaw = math.atan2(d.y, d.x) + sgn * r.uniform(0.4, 0.9)
+                    el = math.radians(r.uniform(25, 55))
+                    nd = Vector((math.cos(el) * math.cos(yaw), math.cos(el) * math.sin(yaw), math.sin(el)))
+                    branch(pts[-1], nd, depth + 1, rad * 0.8)
+            else:
+                self.tuft(pts[-1], r.random())
+        for k in range(r.randint(2, 3)):
+            yaw = la + k * 2.4 + r.uniform(-0.4, 0.4)
+            el = math.radians(r.uniform(35, 60))
+            branch(trunk[-1], Vector((math.cos(el) * math.cos(yaw), math.cos(el) * math.sin(yaw), math.sin(el))), 0, R0 * 0.7)
+
+    def tuft(self, p, ph):
+        r = self.r
+        n = r.randint(30, 38)
+        for i in range(n):
+            yaw = i * 2.39996
+            elev = math.radians(70 - 115 * i / n) + r.gauss(0, 0.1)
+            d = Vector((math.cos(elev) * math.cos(yaw), math.cos(elev) * math.sin(yaw), math.sin(elev)))
+            L = r.uniform(1.0, 1.5)
+            pts = [p + d * L * t + Vector((0, 0, -0.35 * (L * t) ** 2)) for t in (k / 8 for k in range(9))]
+            self.ribbon(pts, [0.1] * 9, ph, 0.5, 1.0, 0.35)
+
     def build(self, name):
         objs = []
         for bm, mat, nm in ((self.bm_bark, material(name + "_bark", self.sp["bark"], False), "bark"),
@@ -223,10 +370,13 @@ def export(path):
 if __name__ == "__main__":
     for key, sp in SPECIES.items():
         if ONLY and key not in ONLY: continue
-        for v in range(VARIANTS):
+        for v in range(VARIANTS if key in ("spottedgum", "ghostgum", "redgum", "paperbark") else 1):
             clear()
             t = Tree(sp, zlib.crc32(("%s/%d" % (key, v)).encode()))       # (not hash(): it changes every run)
-            t.grow()
+            form = sp.get("form", "broad")
+            if form in ("palm", "fan"): t.palm()
+            elif form == "pandanus": t.pandanus()
+            else: t.grow()
             nb, nl = len(t.bm_bark.faces), len(t.bm_leaf.faces)
             objs = t.build(key)
             out = os.path.join(OUT, "%s_%d.glb" % (key, v))

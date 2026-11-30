@@ -38,7 +38,7 @@ def blade(x, y, ang, L, Wd, droop, c, dead=False):
 
 stalks = []
 for k in range(13):
-    bx = r.uniform(0.18, 0.82) * W * SS
+    bx = r.uniform(0.22, 0.78) * W * SS
     top = r.uniform(0.38, 0.62) * H * SS
     lean = r.uniform(-0.07, 0.07) * W * SS
     stalks.append((bx, top, lean))
@@ -65,23 +65,54 @@ for bx, top, lean in stalks:
         # the node ring, and the waxy band just above it
         dc.line([(p1[0] - wd * 0.55, p1[1]), (p1[0] + wd * 0.55, p1[1])], fill=tuple(int(v * 255 * 0.55) for v in cc) + (255,), width=max(3, int(wd * 0.18)))
         dc.line([(p1[0] - wd * 0.48, p1[1] - wd * 0.3), (p1[0] + wd * 0.48, p1[1] - wd * 0.3)], fill=tuple(min(255, int(v * 255 * 1.2)) for v in cc) + (255,), width=max(2, int(wd * 0.12)))
-# green blades from the upper stalk, arching up and over
+# green blades: 0.2.82 back to the old card's shape (the user liked it): thin, many, rising up and out from the upper
+# stalk then drooping over; drawn smooth now, and kept inside the card (0.2.80's ran off the sides and were cut square)
+def arc_blade(fx, fy, side, reach, rise, w0, c):
+    pts = []
+    for k in range(25):
+        t = k / 24.0
+        x = fx + side * reach * t
+        y = fy - rise * math.sin(t * math.pi * 0.72) / math.sin(math.pi * 0.72) * (1.0 - 0.5 * t * t)
+        pts.append((x, y))
+    left, right = [], []
+    for k, (x, y) in enumerate(pts):
+        t = k / 24.0
+        x2, y2 = pts[min(k + 1, 24)]; x1, y1 = pts[max(k - 1, 0)]
+        dx, dy = x2 - x1, y2 - y1
+        l = math.hypot(dx, dy) + 1e-6
+        nx, ny = -dy / l, dx / l
+        w = w0 * (1.0 - t) ** 0.8 + 1.0
+        left.append((x + nx * w / 2, y + ny * w / 2)); right.append((x - nx * w / 2, y - ny * w / 2))
+    dc.polygon(left + right[::-1], fill=c)
+    dh.polygon(left + right[::-1], fill=int(r.uniform(140, 230)))
+    rc = tuple(min(255, int(v * 1.22)) for v in c[:3]) + (255,)
+    dc.line(pts[:18], fill=rc, width=max(1, int(w0 * 0.15)))
+
+
+margin = 0.035 * W * SS
 for bx, top, lean in stalks:
-    for i in range(r.integers(14, 20)):
-        t = r.uniform(0.0, 0.45)                      # from the top part of the stalk
-        y = top + (H * SS - top) * t
-        x = bx + lean * (1 - t)
-        side = -1 if r.random() < 0.5 else 1
-        ang = -math.pi / 2 + side * r.uniform(0.15, 0.9)
-        g = np.array([0.24, 0.45, 0.13]) + (np.array([0.5, 0.62, 0.22]) - np.array([0.24, 0.45, 0.13])) * r.random()
-        if r.random() < 0.1: g = np.array([0.6, 0.6, 0.3])
-        c = tuple(int(v * 255) for v in np.clip(g * r.uniform(0.85, 1.1), 0, 1)) + (255,)
-        blade(x, y, ang, H * SS * r.uniform(0.28, 0.5), W * SS * r.uniform(0.016, 0.024), side * r.uniform(1.6, 2.8), c)
+    for i in range(r.integers(10, 15)):
+        t = r.uniform(0.0, 0.4)
+        fy = top + (H * SS - top) * t
+        fx = bx + lean * (1 - t)
+        side = -1.0 if r.random() < 0.5 else 1.0
+        reach = r.uniform(0.14, 0.36) * W * SS
+        # (stays inside the card: no blade cut off at the edge)
+        room = (fx - margin) if side < 0 else (W * SS - margin - fx)
+        reach = max(min(reach, room), 0.04 * W * SS)
+        rise = r.uniform(0.1, 0.34) * H * SS
+        g = np.array([0.2, 0.42, 0.1]) + (np.array([0.48, 0.62, 0.2]) - np.array([0.2, 0.42, 0.1])) * r.random()
+        if r.random() < 0.15: g = np.array([0.62, 0.55, 0.28])          # a dead one
+        c = tuple(int(v * 255) for v in np.clip(g, 0, 1)) + (255,)
+        arc_blade(fx, fy, side, reach, rise, W * SS * r.uniform(0.011, 0.016), c)
 
 col = col.resize((W, H), Image.LANCZOS)
 hgt = hgt.filter(ImageFilter.GaussianBlur(5)).resize((W, H), Image.LANCZOS)
 a = np.asarray(col).astype(np.float32) / 255.0
-rgb, al = a[..., :3], a[..., 3]
+rgb, al = a[..., :3], a[..., 3].copy()
+xs = np.arange(W, dtype=np.float32)
+edge = np.clip(np.minimum(xs, W - 1 - xs) / (0.03 * W), 0.0, 1.0)
+al *= edge[None, :]                      # never a hard vertical cut at the card's sides
 m = al > 0.5
 idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True)
 rgb = rgb[idx[0], idx[1]]

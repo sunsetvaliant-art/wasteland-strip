@@ -43,6 +43,18 @@ def save(name, rgb, a=None, nrm=None):
 
 
 # ---------------------------------------------------------------- leaves
+# 0.2.82: more leaf kinds. L = leaf length (fraction of the cell), WR = width / length, hang = how they sit (down: hang
+# from the twig; out: stand out at an angle; up: point up and out), n = leaves per twig, tw = twigs, col = base colour
+KINDS = {
+    "broad": dict(L=(0.11, 0.16), WR=(0.36, 0.46), hang="out", curve=0.15, n=18, tw=5, col=(0.30, 0.44, 0.20), seg=0.06),
+    "camphor": dict(L=(0.10, 0.14), WR=(0.4, 0.5), hang="out", curve=0.1, n=22, tw=5, col=(0.42, 0.56, 0.24), seg=0.06),
+    "fig": dict(L=(0.18, 0.26), WR=(0.38, 0.46), hang="out", curve=0.08, n=12, tw=4, col=(0.20, 0.33, 0.13), seg=0.07),
+    "brushbox": dict(L=(0.13, 0.19), WR=(0.3, 0.38), hang="out", curve=0.12, n=18, tw=5, col=(0.24, 0.36, 0.16), seg=0.06),
+    "banksia": dict(L=(0.11, 0.16), WR=(0.12, 0.16), hang="up", curve=0.1, n=26, tw=5, col=(0.30, 0.40, 0.24), seg=0.055),
+    "cottonwood": dict(L=(0.17, 0.22), WR=(0.85, 1.0), hang="out", curve=0.0, n=10, tw=4, col=(0.36, 0.48, 0.22), seg=0.07),
+}
+
+
 def spray(size, seed, kind):
     """one spray drawn at 4x: a twig from the top centre, leaves hanging off it. -> (rgba float, height)"""
     S = size * 4
@@ -50,8 +62,14 @@ def spray(size, seed, kind):
     col = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     hgt = Image.new("L", (S, S), 0)
     dc, dh = ImageDraw.Draw(col), ImageDraw.Draw(hgt)
-    for tw in range(4 if kind == "eucalypt" else 5):
-        _twig(dc, dh, r, S, kind, S * (0.5 + r.uniform(-0.08, 0.08)), S * 0.02, math.pi / 2 + (tw - 1.5) * 0.42 + r.uniform(-0.15, 0.15))
+    if kind == "needle":
+        _needles(dc, dh, r, S)
+    elif kind in ("pinnate", "poinciana", "jacaranda"):
+        _pinnate(dc, dh, r, S, kind)
+    else:
+        ntw = KINDS[kind]["tw"] if kind in KINDS else (4 if kind == "eucalypt" else 5)
+        for tw in range(ntw):
+            _twig(dc, dh, r, S, kind, S * (0.5 + r.uniform(-0.08, 0.08)), S * 0.02, math.pi / 2 + (tw - (ntw - 1) / 2) * 0.42 + r.uniform(-0.15, 0.15))
     col = col.resize((size, size), Image.LANCZOS)
     hgt = hgt.filter(ImageFilter.GaussianBlur(6)).resize((size, size), Image.LANCZOS)
     return np.asarray(col).astype(np.float32) / 255.0, np.asarray(hgt).astype(np.float32) / 255.0
@@ -60,7 +78,7 @@ def spray(size, seed, kind):
 def _twig(dc, dh, r, S, kind, x, y, ang):
     pts = []
     n_seg = 12
-    seg = S * (0.062 if kind == "eucalypt" else 0.06)
+    seg = S * (KINDS[kind]["seg"] if kind in KINDS else (0.062 if kind == "eucalypt" else 0.06))
     for i in range(n_seg):
         pts.append((x, y))
         ang += r.uniform(-0.12, 0.12)
@@ -71,7 +89,7 @@ def _twig(dc, dh, r, S, kind, x, y, ang):
         dc.line([pts[i], pts[i + 1]], fill=(92, 70, 52, 255), width=w)
         dh.line([pts[i], pts[i + 1]], fill=160, width=w)
     # leaves along it, both sides, hanging
-    nleaf = 16 if kind == "eucalypt" else 30
+    nleaf = KINDS[kind]["n"] if kind in KINDS else (16 if kind == "eucalypt" else 30)
     for i in range(nleaf):
         t = 0.08 + 0.9 * i / nleaf
         k = min(int(t * (len(pts) - 1)), len(pts) - 2)
@@ -79,7 +97,15 @@ def _twig(dc, dh, r, S, kind, x, y, ang):
         px = pts[k][0] * (1 - f) + pts[k + 1][0] * f
         py = pts[k][1] * (1 - f) + pts[k + 1][1] * f
         side = 1 if i % 2 else -1
-        if kind == "eucalypt":
+        if kind in KINDS:
+            K = KINDS[kind]
+            L = S * r.uniform(*K["L"])
+            W = L * r.uniform(*K["WR"])
+            if K["hang"] == "out": a = math.pi / 2 + side * r.uniform(0.6, 1.3)
+            elif K["hang"] == "up": a = -math.pi / 2 + side * r.uniform(0.3, 1.2) + (math.pi * 0.4 * side if r.random() < 0.3 else 0)
+            else: a = math.pi / 2 + side * r.uniform(0.15, 0.55)
+            curve = side * r.uniform(0.0, K["curve"])
+        elif kind == "eucalypt":
             L = S * r.uniform(0.17, 0.26)
             W = L * r.uniform(0.12, 0.17)
             a = math.pi / 2 + side * r.uniform(0.15, 0.55)          # hanging, a little out to the side
@@ -102,7 +128,11 @@ def _twig(dc, dh, r, S, kind, x, y, ang):
             left.append((cx + nx * w * 0.5, cy + ny * w * 0.5))
             right.append((cx - nx * w * 0.5, cy - ny * w * 0.5))
         poly = left + right[::-1]
-        if kind == "eucalypt":
+        if kind in KINDS:
+            base = np.array(KINDS[kind]["col"]) * r.uniform(0.85, 1.15) + r.normal(0, 0.02, 3)
+            if kind == "banksia" and r.random() < 0.3: base = np.array([0.62, 0.66, 0.6]) * r.uniform(0.9, 1.08)   # the silver backs
+            if kind == "camphor" and r.random() < 0.06: base = np.array([0.7, 0.32, 0.18])                       # a red old leaf
+        elif kind == "eucalypt":
             base = np.array([0.46, 0.51, 0.31]) * r.uniform(0.85, 1.12) + r.normal(0, 0.025, 3)
             if r.random() < 0.12: base = np.array([0.55, 0.42, 0.28]) * r.uniform(0.85, 1.05)      # an old reddish leaf
         else:
@@ -113,6 +143,71 @@ def _twig(dc, dh, r, S, kind, x, y, ang):
         # the midrib, lighter
         rib = [((left[j][0] + right[j][0]) / 2, (left[j][1] + right[j][1]) / 2) for j in range(m + 1)]
         dc.line(rib, fill=tuple(int(min(255, v * 255 * 1.25)) for v in base) + (255,), width=max(2, int(W * 0.08)))
+
+
+def _needles(dc, dh, r, S):
+    """casuarina: fine drooping jointed branchlets hanging from a few twigs"""
+    for tw in range(5):
+        x, y = S * (0.5 + r.uniform(-0.15, 0.15)), S * 0.02
+        ang = math.pi / 2 + (tw - 2) * 0.5 + r.uniform(-0.2, 0.2)
+        pts = []
+        for i in range(8):
+            pts.append((x, y)); ang += r.uniform(-0.1, 0.1)
+            x += math.cos(ang) * S * 0.05; y += math.sin(ang) * S * 0.035
+        for i in range(len(pts) - 1):
+            dc.line([pts[i], pts[i + 1]], fill=(88, 72, 58, 255), width=int(S * 0.008 + 2))
+        for i in range(120):
+            k = r.integers(0, len(pts))
+            px, py = pts[k]
+            px += r.uniform(-1, 1) * S * 0.03
+            L = S * r.uniform(0.25, 0.55)
+            sway = r.uniform(-0.25, 0.25)
+            c = np.array([0.40, 0.48, 0.32]) * r.uniform(0.85, 1.15)
+            cc = tuple(int(v * 255) for v in np.clip(c, 0, 1)) + (255,)
+            seg = []
+            for j in range(13):
+                u = j / 12
+                seg.append((px + sway * L * u * u, py + L * u))
+            dc.line(seg, fill=cc, width=max(3, int(S * 0.005)))
+            dh.line(seg, fill=int(r.uniform(140, 240)), width=max(3, int(S * 0.005)))
+            for j in range(2, 12, 2):            # the joints
+                q = seg[j]
+                dc.ellipse([q[0] - 2, q[1] - 2, q[0] + 2, q[1] + 2], fill=tuple(int(v * 200) for v in c) + (255,))
+
+
+def _pinnate(dc, dh, r, S, kind):
+    """compound leaves: a rachis with many small paired leaflets (poinciana, jacaranda); flowers for those two"""
+    for tw in range(4):
+        x, y = S * (0.5 + r.uniform(-0.1, 0.1)), S * 0.03
+        ang = math.pi / 2 + (tw - 1.5) * 0.55 + r.uniform(-0.2, 0.2)
+        for lf in range(5):
+            # each compound leaf from a point along the twig, out to the side
+            bx = x + math.cos(ang) * S * 0.12 * lf; by = y + math.sin(ang) * S * 0.12 * lf
+            la = ang + r.uniform(-1.1, 1.1)
+            L = S * r.uniform(0.22, 0.34)
+            rach = [(bx + math.cos(la) * L * j / 10, by + math.sin(la) * L * j / 10 + (L * 0.15) * (j / 10) ** 2) for j in range(11)]
+            dc.line(rach, fill=(80, 90, 50, 255), width=max(2, int(S * 0.004)))
+            col = np.array([0.34, 0.52, 0.2]) if kind != "jacaranda" else np.array([0.3, 0.48, 0.2])
+            for j in range(1, 11):
+                qx, qy = rach[j]
+                for sd in (-1, 1):
+                    pa = la + sd * 1.2
+                    ll = S * 0.035 * (1.0 - j / 14)
+                    c = tuple(int(v * 255) for v in np.clip(col * r.uniform(0.85, 1.15), 0, 1)) + (255,)
+                    ex, ey = qx + math.cos(pa) * ll, qy + math.sin(pa) * ll
+                    dc.line([(qx, qy), (ex, ey)], fill=c, width=max(3, int(S * 0.012)))
+                    dh.line([(qx, qy), (ex, ey)], fill=int(r.uniform(150, 240)), width=max(3, int(S * 0.012)))
+        if kind in ("poinciana", "jacaranda"):
+            fc = (np.array([0.82, 0.16, 0.08]) if kind == "poinciana" else np.array([0.52, 0.42, 0.78]))
+            for k in range(4 if kind == "poinciana" else 12):
+                fx = S * r.uniform(0.12, 0.88); fy = S * r.uniform(0.08, 0.7)
+                rad = S * r.uniform(0.018, 0.035)
+                for q in range(9):
+                    ox, oy = r.normal(0, rad * 0.6, 2)
+                    c = tuple(int(v * 255) for v in np.clip(fc * r.uniform(0.8, 1.2), 0, 1)) + (255,)
+                    rr = rad * r.uniform(0.3, 0.55)
+                    dc.ellipse([fx + ox - rr, fy + oy - rr, fx + ox + rr, fy + oy + rr], fill=c)
+                    dh.ellipse([fx + ox - rr, fy + oy - rr, fx + ox + rr, fy + oy + rr], fill=255)
 
 
 def leaf_atlas(name, kind, seed):
@@ -155,7 +250,120 @@ def bark(name, seed, base, blot_cols, blot_scale, streak, rough_h):
     save(name, rgb, None, normal_from_h(h, 3.0 + rough_h * 20))
 
 
+# ---------------------------------------------------------------- fronds and straps (one texture each, not an atlas)
+# drawn with the base at the bottom of the image and the tip at the top; the rachis down the middle (u = 0.5)
+def _finish(name, col, hgt, W, H, seed):
+    col = col.resize((W, H), Image.LANCZOS)
+    hgt = hgt.filter(ImageFilter.GaussianBlur(4)).resize((W, H), Image.LANCZOS)
+    a = np.asarray(col).astype(np.float32) / 255.0
+    rgb, al = a[..., :3], a[..., 3]
+    m = al > 0.5
+    if m.any():
+        idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True)
+        rgb = rgb[idx[0], idx[1]]
+    rgb = rgb * (0.88 + 0.24 * noise(al.shape, 3, seed, wrap=False)[..., None])
+    save(name, np.clip(rgb, 0, 1), al, normal_from_h(np.asarray(hgt).astype(np.float32) / 255.0, 5.0))
+
+
+def frond(name, kind, seed):
+    r = np.random.default_rng(seed)
+    if kind == "fan":
+        W = H = 1024
+    elif kind == "strap":
+        W, H = 128, 1024
+    else:
+        W, H = 512, 2048
+    SS = 2
+    col = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0)); hgt = Image.new("L", (W * SS, H * SS), 0)
+    dc, dh = ImageDraw.Draw(col), ImageDraw.Draw(hgt)
+    Wp, Hp = W * SS, H * SS
+    cx = Wp / 2
+    if kind in ("palm", "coconut"):
+        base = np.array([0.32, 0.46, 0.18]) if kind == "palm" else np.array([0.42, 0.5, 0.2])
+        dc.line([(cx, Hp), (cx, 0)], fill=(150, 150, 80, 255), width=int(Wp * 0.02))
+        n = 64
+        for i in range(n):
+            t = 0.12 + 0.86 * i / n
+            y0 = Hp * (1 - t)
+            for sd in (-1, 1):
+                L = Wp * 0.5 * (0.6 + 0.4 * math.sin(min(t * 1.4, 1.0) * math.pi / 2)) * (1.0 - 0.6 * max(0, t - 0.75) / 0.25) * r.uniform(0.9, 1.0)
+                droop = Hp * r.uniform(0.02, 0.05)
+                pts = [(cx + sd * L * u, y0 - Hp * 0.05 * u + droop * u * u) for u in np.linspace(0, 1, 10)]
+                c = tuple(int(v * 255) for v in np.clip(base * r.uniform(0.85, 1.15), 0, 1)) + (255,)
+                wl = Wp * 0.022
+                dc.line(pts, fill=c, width=int(wl)); dh.line(pts, fill=int(r.uniform(150, 240)), width=int(wl))
+    elif kind == "fern":
+        base = np.array([0.36, 0.52, 0.2])
+        dc.line([(cx, Hp), (cx, 0)], fill=(70, 55, 35, 255), width=int(Wp * 0.018))
+        n = 34
+        for i in range(n):
+            t = 0.08 + 0.9 * i / n
+            y0 = Hp * (1 - t)
+            for sd in (-1, 1):
+                L = Wp * 0.49 * math.sin(min(t, 0.999) * math.pi) ** 0.6
+                pa = math.pi / 2 - sd * 1.15
+                ex, ey = cx + math.cos(pa) * L * sd * sd * (1 if sd > 0 else -1) * 0 + sd * L * 0.92, y0 - L * 0.35
+                dc.line([(cx, y0), (ex, ey)], fill=(80, 90, 40, 255), width=max(2, int(Wp * 0.005)))
+                for j in range(1, 14):
+                    u = j / 14
+                    qx, qy = cx + (ex - cx) * u, y0 + (ey - y0) * u
+                    pl = Wp * 0.035 * (1 - u * 0.7)
+                    c = tuple(int(v * 255) for v in np.clip(base * r.uniform(0.85, 1.15), 0, 1)) + (255,)
+                    for s2 in (-1, 1):
+                        dc.line([(qx, qy), (qx + s2 * pl * 0.3, qy - s2 * pl * 0.95 * (-1))], fill=c, width=max(3, int(Wp * 0.011)))
+                        dh.line([(qx, qy), (qx + s2 * pl * 0.3, qy + s2 * pl * 0.95)], fill=int(r.uniform(140, 240)), width=max(3, int(Wp * 0.011)))
+    elif kind == "strap":
+        base = np.array([0.30, 0.44, 0.18])
+        pts_l, pts_r = [], []
+        for j in range(60):
+            t = j / 59
+            w = Wp * 0.46 * (1.0 - t ** 2.5)
+            y = Hp * (1 - t)
+            tooth = (Wp * 0.03) if (j % 3 == 0 and t > 0.1) else 0
+            pts_l.append((cx - w - tooth, y)); pts_r.append((cx + w + tooth, y))
+        c = tuple(int(v * 255) for v in base) + (255,)
+        dc.polygon(pts_l + pts_r[::-1], fill=c); dh.polygon(pts_l + pts_r[::-1], fill=180)
+        dc.line([(cx, Hp), (cx, Hp * 0.05)], fill=tuple(int(v * 255 * 0.75) for v in base) + (255,), width=int(Wp * 0.05))
+        for k in range(3):
+            xx = cx + (k - 1) * Wp * 0.22
+            dc.line([(xx, Hp), (cx + (xx - cx) * 0.1, Hp * 0.03)], fill=tuple(int(min(255, v * 255 * 1.15)) for v in base) + (255,), width=max(2, int(Wp * 0.02)))
+    elif kind == "fan":
+        base = np.array([0.30, 0.44, 0.2])
+        ox, oy = Wp / 2, Hp * 0.62
+        nseg = 48
+        for i in range(nseg):
+            a = math.pi * (-0.05 + 1.1 * i / (nseg - 1))
+            ang = math.pi + a
+            L = Wp * r.uniform(0.42, 0.49)
+            c = tuple(int(v * 255) for v in np.clip(base * r.uniform(0.85, 1.15), 0, 1)) + (255,)
+            pts = []
+            for u in np.linspace(0, 1, 14):
+                droop = (u > 0.62) * (u - 0.62) ** 2 * Hp * 0.9
+                pts.append((ox + math.cos(ang) * L * u, oy + math.sin(ang) * L * u + droop))
+            wseg = Wp * 0.045
+            dc.line(pts[:10], fill=c, width=int(wseg)); dh.line(pts[:10], fill=200, width=int(wseg))
+            dc.line(pts[9:], fill=c, width=int(wseg * 0.45)); dh.line(pts[9:], fill=170, width=int(wseg * 0.45))
+        dc.ellipse([ox - Wp * 0.03, oy - Wp * 0.03, ox + Wp * 0.03, oy + Wp * 0.03], fill=(110, 110, 60, 255))
+    _finish(name, col, hgt, W, H, seed)
+
+
+def bark_rings(name, seed, base, spacing, contrast):
+    """palm and pandanus trunks: the leaf-scar rings"""
+    W, H = 256, 1024
+    rgb = np.ones((H, W, 3), np.float32) * np.array(base, np.float32)
+    y = np.arange(H, dtype=np.float32)[:, None]
+    rings = 0.5 + 0.5 * np.sin(y / spacing * 2 * math.pi + noise((H, W), (2, 20), seed) * 3.0)
+    rings = rings ** 6
+    rgb *= (1.0 - contrast * rings[..., None])
+    rgb *= (0.9 + 0.2 * noise((H, W), (6, 3), seed + 1)[..., None])
+    h = 1.0 - rings + noise((H, W), (1, 1), seed + 2) * 0.2
+    save(name, rgb, None, normal_from_h(h, 4.0))
+
+
 if __name__ == "__main__":
+    import sys as _s
+    if "--new" in _s.argv:
+        pass
     leaf_atlas("eucalypt_leaf", "eucalypt", 3)
     leaf_atlas("paperbark_leaf", "paperbark", 41)
     bark("bark_spotted", 11, (0.80, 0.77, 0.70), [((0.62, 0.62, 0.60), 0.55), ((0.74, 0.62, 0.56), 0.62), ((0.55, 0.57, 0.45), 0.7)], 9, 0.25, 0.15)
@@ -163,3 +371,29 @@ if __name__ == "__main__":
     bark("bark_redgum", 31, (0.60, 0.58, 0.54), [((0.45, 0.42, 0.38), 0.5), ((0.70, 0.66, 0.60), 0.63)], 7, 0.35, 0.3)
     bark("bark_paper", 51, (0.82, 0.78, 0.68), [((0.66, 0.6, 0.5), 0.5), ((0.9, 0.87, 0.8), 0.6), ((0.5, 0.45, 0.38), 0.72)], 4, 0.6, 0.6)
     print("tree textures ->", OUT)
+    # 0.2.82
+    leaf_atlas("broad_leaf", "broad", 61)
+    leaf_atlas("camphor_leaf", "camphor", 63)
+    leaf_atlas("fig_leaf", "fig", 67)
+    leaf_atlas("brushbox_leaf", "brushbox", 69)
+    leaf_atlas("banksia_leaf", "banksia", 71)
+    leaf_atlas("cottonwood_leaf", "cottonwood", 73)
+    leaf_atlas("needle_leaf", "needle", 75)
+    leaf_atlas("poinciana_leaf", "poinciana", 77)
+    leaf_atlas("jacaranda_leaf", "jacaranda", 79)
+    frond("palm_frond", "palm", 81)
+    frond("coconut_frond", "coconut", 83)
+    frond("fern_frond", "fern", 85)
+    frond("strap_leaf", "strap", 87)
+    frond("fan_frond", "fan", 89)
+    bark("bark_tallow", 91, (0.46, 0.37, 0.29), [((0.36, 0.29, 0.22), 0.5), ((0.55, 0.47, 0.38), 0.62)], 3, 0.7, 0.5)
+    bark("bark_brushbox", 93, (0.70, 0.50, 0.38), [((0.60, 0.42, 0.32), 0.55), ((0.78, 0.6, 0.46), 0.62)], 10, 0.2, 0.1)
+    bark("bark_camphor", 95, (0.44, 0.41, 0.37), [((0.34, 0.31, 0.28), 0.5)], 3, 0.8, 0.5)
+    bark("bark_fig", 97, (0.60, 0.59, 0.55), [((0.52, 0.52, 0.48), 0.55), ((0.68, 0.66, 0.6), 0.65)], 14, 0.1, 0.08)
+    bark("bark_treefern", 99, (0.36, 0.28, 0.2), [((0.44, 0.34, 0.24), 0.5)], 2, 0.6, 0.7)
+    bark("bark_banksia", 101, (0.50, 0.47, 0.43), [((0.40, 0.38, 0.35), 0.5)], 3, 0.5, 0.5)
+    bark("bark_casuarina", 103, (0.36, 0.33, 0.30), [((0.28, 0.26, 0.24), 0.5)], 3, 0.7, 0.45)
+    bark("bark_poinciana", 105, (0.56, 0.53, 0.47), [((0.48, 0.46, 0.42), 0.55)], 9, 0.15, 0.1)
+    bark_rings("bark_palm", 107, (0.62, 0.61, 0.57), 26.0, 0.35)
+    bark_rings("bark_pandanus", 109, (0.60, 0.57, 0.52), 14.0, 0.3)
+    print("0.2.82 textures done")

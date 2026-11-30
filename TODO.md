@@ -2,7 +2,27 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0081, 2026-11-30.
+Newest requests at the top of each section. Last updated: patch 0082, 2026-11-30.
+
+## Our own trees, grass and map 2026-11-30 (0082)
+User: "More generated tree types please. The older cane texture was good, the new texture has hard vertical cuts at the
+sides of the billboards. Maybe use some reference photos to make them. ... Maybe it's time to get rid of any 3d tree
+model we've had to import and just generate our own trees. ... Can you generate grass? ... Next big call. The map. ...
+Our biggest issue is the frame rates and stuttering from all of the buildings. ... We must either make our own terrain
+or erase all house placements and roads on the TV map we currently have and draw our own ones on."
+- [x] 0082 Cane: the hard vertical cuts at the card sides are gone (blades kept inside the card, edges fade out); the
+      blades are back to the old card's long arching shape, on the new jointed stalks
+- [x] 0082 14 more generated species: tallowwood, brushbox, camphor laurel, strangler fig, poinciana, jacaranda, coast
+      banksia, she-oak (casuarina), cottonwood (beach hibiscus), Bangalow palm, cabbage-tree palm, coconut palm, tree
+      fern, pandanus. Same wind/backlight shader and shared textures as the gums
+- [x] 0082 Imported tree models retired from the world (jungle tree, island tree, rubber fig, tree2, coconut, palms,
+      jacaranda, ghost gum); banana and bamboo still imported
+- [ ] Generate the rest: hoop pine, lilly pilly, flame tree, scribbly gum, ironbark, blackbutt, swamp mahogany, grass
+      tree, burrawang, lantana, mango, frangipani, bottlebrush, macadamia rows, banana, bamboo
+- [ ] Generated grass: tussock, kikuyu clumps, spinifex on the dunes, lomandra, blady grass, on the wind shader
+- [ ] THE MAP (waiting on the user's call): proposed to keep the real terrain, clear every house and the local street
+      grid, keep highways and main roads, and build a few towns, villages and farmhouses of our own (2-4k buildings
+      instead of ~33k) from an instanced kit, with a page to draw roads and zones on
 
 ## Graphics overhaul: Australian flora, ground textures 2026-11-29 (0078)
 User: "Whats up with the square edges of the water on the beach?" / "make the game have AAA graphics. Australian/tropical
@@ -17,7 +37,7 @@ game lead artist, and make changes till its right."
       as one soft crown (the rubber fig and a palm were near black), soft leaf edges
 - [x] 0079 Ground textures from 2K photo scans: kikuyu lawn, rough paddock, rainforest leaf litter, pale beach sand, damp
       sand, the red volcanic soil of the Cudgen plateau, river and wet mud, seaside rock
-- [ ] More of the coast and gardens: pandanus, coastal she-oak (casuarina), banksia, spinifex on the dunes, Bangalow
+- [x] 0082 (most of it; frangipani, hibiscus, bottlebrush, spinifex still to come) More of the coast and gardens: pandanus, coastal she-oak (casuarina), banksia, spinifex on the dunes, Bangalow
       palms, poincianas, frangipani, hibiscus, bottlebrush (Sketchfab candidates found: PlantCatalog's Alexander palm,
       royal poinciana, frangipani, bottlebrush, hibiscus; all CC-BY, need cutting down to game budget)
 - [x] 0080 Sugar cane: drawn properly (jointed stalks, narrow arching blades with a midrib, dead trash lower down),

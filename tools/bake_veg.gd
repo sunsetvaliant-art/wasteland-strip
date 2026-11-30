@@ -16,11 +16,22 @@ const PH := {"pachira": ["pachira_aquatica_01", 3.2], "calathea": ["calathea_orb
 const GEN := {"spottedgum0": ["spottedgum_0", 26.0], "spottedgum1": ["spottedgum_1", 23.0],
 	"ghostgum0": ["ghostgum_0", 16.0], "ghostgum1": ["ghostgum_1", 14.5],
 	"redgum0": ["redgum_0", 22.0], "redgum1": ["redgum_1", 20.0],
-	"paperbark0": ["paperbark_0", 12.0], "paperbark1": ["paperbark_1", 10.5]}
+	"paperbark0": ["paperbark_0", 12.0], "paperbark1": ["paperbark_1", 10.5],
+	# 0.2.82 (one of each: every kind costs draw calls)
+	"tallowwood0": ["tallowwood_0", 30.0], "brushbox0": ["brushbox_0", 22.0], "camphor0": ["camphor_0", 16.0],
+	"fig0": ["fig_0", 20.0], "poinciana0": ["poinciana_0", 9.0], "jacaranda0": ["jacaranda_0", 12.0],
+	"banksia0": ["banksia_0", 9.0], "casuarina0": ["casuarina_0", 14.0], "cottonwood0": ["cottonwood_0", 8.0],
+	"bangalow0": ["bangalow_0", 16.0], "cabbagepalm0": ["cabbagepalm_0", 20.0], "coconut0": ["coconut_0", 14.0],
+	"treefern0": ["treefern_0", 4.0], "pandanus0": ["pandanus_0", 6.0]}
 
 # the generated trees' textures, shared by all of them (the glbs' own copies are dropped once baked)
 const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": ["bark_ghost", "eucalypt_leaf"],
-	"redgum": ["bark_redgum", "eucalypt_leaf"], "paperbark": ["bark_paper", "paperbark_leaf"]}
+	"redgum": ["bark_redgum", "eucalypt_leaf"], "paperbark": ["bark_paper", "paperbark_leaf"],
+	"tallowwood": ["bark_tallow", "eucalypt_leaf"], "brushbox": ["bark_brushbox", "brushbox_leaf"], "camphor": ["bark_camphor", "camphor_leaf"],
+	"fig": ["bark_fig", "fig_leaf"], "poinciana": ["bark_poinciana", "poinciana_leaf"], "jacaranda": ["bark_poinciana", "jacaranda_leaf"],
+	"banksia": ["bark_banksia", "banksia_leaf"], "casuarina": ["bark_casuarina", "needle_leaf"], "cottonwood": ["bark_banksia", "cottonwood_leaf"],
+	"bangalow": ["bark_palm", "palm_frond"], "cabbagepalm": ["bark_palm", "fan_frond"], "coconut": ["bark_palm", "coconut_frond"],
+	"treefern": ["bark_treefern", "fern_frond"], "pandanus": ["bark_pandanus", "strap_leaf"]}
 
 ## 0.2.78: every plant on the foliage shader (wind, translucent leaves, soft alpha edges)
 func _foliage(m3: BaseMaterial3D, height: float, has_cols: bool) -> ShaderMaterial:

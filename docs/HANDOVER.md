@@ -412,3 +412,9 @@ From the user's lists and the docs:
   to ~3.5k vertices. Garment bits are global (GBIT): 0-22 in the vertex colour, 23 underwear, 24+ in a second UV map
   "hide2" (u, v = 11 bits each as k/2048) -> mh_cloth.gdshader worn2. outfit._bits() merges every person's list.
   post_people.py chokes on some PNGs (PIL can't read them): re-encode with ffmpeg first.
+- 0082: gen_trees.py has forms "broad" (default), "palm" (ribbon fronds), "fan" (cabbage palm), "pandanus" (strap
+  tufts, stilt roots); per-species keys flare/crown/limbs/card. New species get 1 variant (the first four keep 2); seeds
+  are zlib.crc32 (Python hash() is salted per run). Each new species needs: SPECIES in gen_trees.py, a leaf/bark kind in
+  make_tree_tex.py, GEN + GEN_TEX in bake_veg.gd, DEF weights + TREES in veg.gd. Imported trees are retired by setting
+  their DEF entry to {} (the .res stays so old saves don't break). Cane card: blades kept 3.5% inside the card and alpha
+  faded to 0 in the outer 3% (the hard side cuts were blades running off the card).
