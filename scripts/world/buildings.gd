@@ -579,7 +579,70 @@ func _level_malls() -> void:
 
 func _plan(i: int) -> Dictionary:
 	var l: Array = lots[i]
-	return BuildGen.plan(str(l[0]), float(l[4]), float(l[5]), int(l[6]), str(l[7]) if l.size() > 7 else "")
+	# 0.2.83: a Forge building carries its choices (levels, rooms, cladding, roof...) as a ninth field
+	return BuildGen.plan(str(l[0]), float(l[4]), float(l[5]), int(l[6]), str(l[7]) if l.size() > 7 else "", l[8] if l.size() > 8 and l[8] is Dictionary else {})
+
+# ------------------------------------------------------------------ 0.2.83: buildings added and taken away in the Forge
+## Puts a lot on the map now: [kind, x, z, yaw, w, d, seed, sub, opts]. Built in full straight away if you're near.
+func add_lot(l: Array) -> int:
+	var i := lots.size()
+	lots.append(l)
+	_index_lot(i)
+	_dirty[_cell_of(i)] = true
+	_floor.erase(i)
+	if _lot_dist(i, _focus()) < FULL_R + 40.0:
+		_build_full(i)
+	return i
+
+## Takes a lot off the map (its slot stays, emptied, so every other lot keeps its number for the saves)
+func remove_lot(i: int) -> void:
+	if i < 0 or i >= lots.size() or str(lots[i][0]) == "gone": return
+	if full.has(i): _drop_full(i)
+	_want_full.erase(i)
+	if _boxes.has(i):
+		if is_instance_valid(_boxes[i]): (_boxes[i] as Node).queue_free()
+		_boxes.erase(i)
+	if _occ.has(i):
+		if is_instance_valid(_occ[i]): (_occ[i] as Node).queue_free()
+		_occ.erase(i)
+	var c := _cell_of(i)
+	(cells.get(c, []) as Array).erase(i)
+	for k in _q:
+		(_q[k] as Array).erase(i)
+	_dirty[c] = true
+	if lod.has(c) and (cells.get(c, []) as Array).is_empty():
+		if lod[c]: (lod[c] as Node).queue_free()
+		lod.erase(c)
+		_dirty.erase(c)
+	var l: Array = lots[i]
+	lots[i] = ["gone", l[1], l[2], 0.0, 0.0, 0.0, 0]
+
+func _index_lot(i: int) -> void:
+	var l: Array = lots[i]
+	var c := _cell_of(i)
+	if not cells.has(c): cells[c] = []
+	cells[c].append(i)
+	var r := sqrt(float(l[4]) * float(l[4]) + float(l[5]) * float(l[5])) * 0.5 + 6.0
+	for gx in range(floori((float(l[1]) - r) / 50.0), floori((float(l[1]) + r) / 50.0) + 1):
+		for gz in range(floori((float(l[2]) - r) / 50.0), floori((float(l[2]) + r) / 50.0) + 1):
+			var k := Vector2i(gx, gz)
+			if not _q.has(k): _q[k] = []
+			_q[k].append(i)
+
+## The lot whose walls (plus pad) take in (x, z), built or not; -1 if none
+func lot_under(pt: Vector3, pad := 0.5) -> int:
+	return lot_at(pt, pad, true)
+
+## Every lot (map or Forge) within r of p
+func lots_near(p: Vector3, r: float) -> Array:
+	var out := []
+	var c0 := Vector2i(floori((p.x - r) / CELL), floori((p.z - r) / CELL))
+	var c1 := Vector2i(floori((p.x + r) / CELL), floori((p.z + r) / CELL))
+	for gx in range(c0.x, c1.x + 1):
+		for gz in range(c0.y, c1.y + 1):
+			for i in cells.get(Vector2i(gx, gz), []):
+				if Vector2(float(lots[i][1]) - p.x, float(lots[i][2]) - p.z).length() < r: out.append(i)
+	return out
 
 func _xf(i: int, p: Dictionary) -> Transform3D:
 	var l: Array = lots[i]

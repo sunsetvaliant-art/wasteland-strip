@@ -250,7 +250,7 @@ class Geo:
 
 # ------------------------------------------------------------------------------------------------ plans
 ## A plan for one building of `kind` on a w x d footprint (metres, before verandahs)
-static func plan(kind: String, w: float, d: float, seed: int, sub := "") -> Dictionary:
+static func plan(kind: String, w: float, d: float, seed: int, sub := "", opts := {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var p := {"kind": kind, "w": w, "d": d, "seed": seed, "floors": [], "verandah": null, "roof": {}, "raised": 0.3,
@@ -391,6 +391,8 @@ static func plan(kind: String, w: float, d: float, seed: int, sub := "") -> Dict
 			ShopGen.plan_into(p, w, d, rng, sub)
 		"mall":
 			MallGen.plan_into(p, w, d, rng, sub)
+	if not opts.is_empty():
+		_apply_opts(p, opts, rng)
 	var fi := 0
 	for f in p.floors:
 		var i := 0
@@ -409,6 +411,117 @@ static func plan(kind: String, w: float, d: float, seed: int, sub := "") -> Dict
 	_ext_doors(p, rng)
 	_windows(p, rng)
 	return p
+
+# ------------------------------------------------------------------------------------------------ Forge choices (0.2.83)
+const HOUSES := ["qlder", "cottage", "brick", "two_storey"]
+## The Forge's building generator: what was picked for this one over what the kind would have rolled.
+##   levels 1-3, beds 1-8, baths 1-4 (houses), clad "weatherboard" / "fibro" / "brick" / "plaster" / "tin",
+##   colour (a TINTS key), roof "hip" / "gable" / "skillion", roof_mat "tin" / "tin_rust" / "roof_tile",
+##   verandah true / false, base "slab" / "low" / "high" (on a slab, low stumps, high-set with room under)
+static func _apply_opts(p: Dictionary, o: Dictionary, rng: RandomNumberGenerator) -> void:
+	var house: bool = p.kind in HOUSES
+	if o.has("base") and house:
+		match str(o.base):
+			"slab": p.raised = 0.3; p.stumps = false; p.under = false
+			"low": p.raised = rng.randf_range(0.6, 0.9); p.stumps = true; p.under = false
+			"high": p.raised = rng.randf_range(2.3, 2.6); p.stumps = true; p.under = true
+	if o.has("clad") and str(o.clad) != "" and p.has("clad"):
+		var col := str(o.get("colour", ""))
+		var c := str(o.clad)
+		if c == "brick": p.clad = "brick" + (":" + col if col in ["brick_tan", "brick_dark"] else "")
+		else: p.clad = c + (":" + col if col != "" and TINTS.has(col) else "")
+	elif o.has("colour") and str(o.colour) != "" and p.has("clad") and str(p.clad).contains(":"):
+		p.clad = str(p.clad).get_slice(":", 0) + ":" + str(o.colour)
+	if p.roof is Dictionary and not (p.roof as Dictionary).is_empty() and str(p.roof.get("type", "")) in ["hip", "gable", "skillion"]:
+		if o.has("roof") and str(o.roof) in ["hip", "gable", "skillion"]:
+			p.roof.type = str(o.roof)
+			if p.roof.type == "skillion": p.roof.pitch = minf(float(p.roof.get("pitch", 0.3)), deg_to_rad(12))
+		if o.has("roof_mat") and str(o.roof_mat) in ["tin", "tin_rust", "roof_tile"]:
+			p.roof.mat = str(o.roof_mat)
+	if o.has("verandah") and house:
+		if bool(o.verandah):
+			if p.verandah == null: p.verandah = {"depth": rng.randf_range(1.8, 2.4), "sides": false}
+		else:
+			p.verandah = null
+	if house and (o.has("levels") or o.has("beds") or o.has("baths")):
+		_custom_house(p, o, rng)
+
+## A house laid out to order: a hall front to back with rooms down both sides, stairs in the hall for each storey up
+## (one storey: a 1.2 m hall; two: 2.2 m with the stair beside the passage; three: 3.2 m, the second flight beside the
+## first, so the stairwell from below and the stair going on up don't sit in the same place). Bedrooms go upstairs
+## first, a bathroom with them on each floor; the living rooms downstairs.
+static func _custom_house(p: Dictionary, o: Dictionary, rng: RandomNumberGenerator) -> void:
+	var w: float = p.w
+	var d: float = p.d
+	var levels := clampi(int(o.get("levels", p.floors.size())), 1, 3)
+	while levels > 1 and (w < 5.4 + 1.2 + (levels - 1) * 1.0 or d < 7.2):
+		levels -= 1                            # too small for the stairs: one storey less
+	var beds := clampi(int(o.get("beds", 3)), 1, 8)
+	var baths := clampi(int(o.get("baths", 1)), 1, 4)
+	var fh: float = float(p.get("h", 2.7))
+	if levels > 1: fh = maxf(fh, 2.6)
+	var gap := fh + 0.3
+	p.stair_rise = gap
+	var cap := 2 * maxi(1, int(d / 2.5))          # rooms a floor: two strips, none shorter than 2.5 m
+	var per_floor: Array = []
+	for k in levels: per_floor.append([])
+	var living := ["lounge", "kitchen"]
+	if d >= 10.0: living.append("dining")
+	living.append("laundry")
+	per_floor[0].append_array(living)
+	var bl := beds; var tl := baths
+	if levels > 1:
+		for k in range(1, levels):
+			var room_here := cap
+			if tl > 0:
+				per_floor[k].append("bath"); tl -= 1; room_here -= 1
+			var nb := mini(bl, maxi(0, room_here))
+			if k < levels - 1: nb = mini(nb, int(ceil(float(bl) / float(levels - k))))
+			for _b in nb: per_floor[k].append("bed")
+			bl -= nb
+	for _b in bl: per_floor[0].append("bed")
+	for _t in tl: per_floor[0].append("bath")
+	# downstairs too full: lose the dining room, then the laundry, then what won't fit
+	for drop in ["dining", "laundry"]:
+		if per_floor[0].size() > cap and drop in per_floor[0]: per_floor[0].erase(drop)
+	while per_floor[0].size() > cap: per_floor[0].pop_back()
+	var hw := 1.2 + (levels - 1) * 1.0
+	var off := rng.randf_range(-0.6, 0.6)
+	var hx0: float = clampf(off - hw / 2, -w / 2 + 2.6, w / 2 - 2.6 - hw)
+	var half: float = (ceilf(gap / RISE) * GOING) / 2.0
+	half = minf(half, d / 2 - 1.1)
+	var flip := rng.randf() < 0.5
+	p.floors.clear()
+	for k in levels:
+		var seq: Array = per_floor[k]
+		var left: Array = []; var right: Array = []
+		for t in seq:
+			if t in ["lounge", "kitchen", "dining", "laundry"]: left.append(t)
+			else: right.append(t)
+		while left.size() > right.size() + 1: right.push_front(left.pop_back())
+		while right.size() > left.size() + 1: left.append(right.pop_front())
+		if left.is_empty(): left.append("study" if k > 0 else "lounge")
+		if right.is_empty(): right.append("study" if k > 0 else "bed")
+		if flip:
+			var tmp := left; left = right; right = tmp
+		var rooms: Array = []
+		rooms.append_array(_strip(-w / 2, hx0, d, left, rng))
+		rooms.append_array(_strip(hx0 + hw, w / 2, d, right, rng))
+		rooms.append({"x0": hx0, "z0": -d / 2, "x1": hx0 + 1.2, "z1": d / 2, "type": "hall", "hub": true})
+		var up_col := -1 if k == levels - 1 else k % 2
+		var down_col := -1 if k == 0 else (k - 1) % 2
+		for c in levels - 1:
+			var cx0 := hx0 + 1.2 + c * 1.0
+			var cx1 := cx0 + 1.0
+			if c == up_col or c == down_col:
+				rooms.append({"x0": cx0, "z0": half, "x1": cx1, "z1": d / 2, "type": "hall"})
+				rooms.append({"x0": cx0, "z0": -half, "x1": cx1, "z1": half, "type": "stair" if c == up_col else "void"})
+				rooms.append({"x0": cx0, "z0": -d / 2, "x1": cx1, "z1": -half, "type": "hall"})
+			else:
+				rooms.append({"x0": cx0, "z0": -d / 2, "x1": cx1, "z1": d / 2, "type": "hall"})
+		p.floors.append({"y": k * gap, "h": fh, "rooms": rooms})
+	p.h = fh
+	p["levels"] = levels
 
 ## Rooms either side of a hall running front to back. With stairs (two storeys), the hall is 2.2 wide: a 1.2 passage
 ## beside a 1.0 stair (ground) or stairwell (upstairs) in the middle of the run.

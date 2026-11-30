@@ -2,7 +2,37 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0082, 2026-11-30.
+Newest requests at the top of each section. Last updated: patch 0083, 2026-11-30.
+
+## Forge: draw your own world 2026-11-30 (0083)
+User: "In forge mode, I want a building generator where I select the 4 corners of a building footprint on the ground,
+then select what kind of building it is, room counts, levels, and other variations. I also want a road node painter
+where I can select point to point, then choose the gutter type, the lane count. I also want a bridge placer too that
+uses the bridge generator. Also, the painter terrain that we have has random splotches of grey through it everywhere.
+Please fix that. Also fix the entire coast, and can you grab the lidar of Queensland too?"
+- [x] 0083 Building generator (Forge key 5): click the four corners (the first two are the front); kind (23: houses,
+      Queenslander, shack, estate brick, two-storey, 70s units, sheds, dairy, workshop, warehouse, shop, tower, pub,
+      school, church, hospital, police, fire, post office, motel, club), storeys (houses 1-3 with real stairs, shops
+      1-2, towers 5-14), bedrooms, bathrooms, walls, colour, roof, roof sheeting, verandah, slab / low stumps / high-set,
+      a name for the sign. Built like the map's own: rooms, doors, windows, furniture, loot. "Rebuild the last one"
+- [x] 0083 Road painter (key 6): click node to node, Enter lays it; 1-6 lanes (lane lines for 3-6), barrier kerb,
+      roll-top kerb, kerb and paved footpath, gravel shoulders or none; bitumen, gravel or dirt; grades the ground
+- [x] 0083 Bridge placer (key 7): click both ends; the bridge kit (deck, barriers, girders, piers, wing walls, the
+      ground shaped to meet it); lanes, a hump in the middle
+- [x] 0083 Delete (3) takes away buildings, roads and bridges, yours and the map's; "Erase buildings round me" and
+      "Erase local streets round me" (highways and main roads stay) in the Builder tab; it's all saved with Ctrl+S
+- [x] 0083 The grey splotches: the ground read off the aerial photos had every pale paddock, verge and yard as concrete
+      and the steep hills as grey sea rock. Paddocks are bare ploughed soil now, verges grass, the hills earth and
+      stones, the grey rock only by the sea (tools/ground_fix.py)
+- [x] 0083 Queensland LiDAR for the border strip (the Queensland Government's DEM, tools/qld_lidar.py): bare earth now
+      where 40% of it was public satellite heights (roofs and treetops)
+- [x] 0083 The coast: the border strip's beaches (Kirra, Coolangatta, Greenmount, Point Danger) get the same smooth
+      shoreline, sand and shelving bed as the rest; no more trees standing in the surf there (the old plant map had the
+      old shoreline); the fake beaches round the Terranora broadwater are gone
+- [ ] THE MAP (still the user's call): the Forge can now clear the map's buildings and streets and draw new ones; the
+      proposal stands to clear every house and local street map-wide and keep highways and main roads
+- [ ] Forge buildings on any 4-sided shape (they're squared up to the best rectangle for now)
+- [ ] Junctions where Forge roads meet (they overlap cleanly but there's no kerb return round the corner)
 
 ## Our own trees, grass and map 2026-11-30 (0082)
 User: "More generated tree types please. The older cane texture was good, the new texture has hard vertical cuts at the

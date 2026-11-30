@@ -379,6 +379,94 @@ func _index_segments(lines: Dictionary) -> void:
 						if not _seg.has(k): _seg[k] = PackedFloat32Array()
 						_seg[k].append_array(PackedFloat32Array([ax, az, bx, bz, hs]))
 
+# ------------------------------------------------------------------ 0.2.83: roads drawn and taken away in the Forge
+func tile_key(x: float, z: float) -> Vector2i:
+	return Vector2i(floori((x - X0) / 1024.0), floori((z - Z0) / 1024.0))
+
+## Lays a road piece ({hs, surf, mark, wild, pts: x, z, along, end fade, curve per point}) into the tile its middle is
+## in, paints it, and tells the tyres it's there. paint false: only the tyres (a bridge deck: nothing painted under it)
+func add_piece(pc: Dictionary, paint := true) -> Vector2i:
+	var pts: PackedFloat32Array = pc.pts
+	var m := (pts.size() / 5) / 2
+	var key := tile_key(pts[m * 5], pts[m * 5 + 1])
+	_seg_add(pc)
+	if not paint: return key
+	var td: Dictionary = _by_key.get(key, {})
+	if td.is_empty():
+		td = {"pos": Vector3(X0 + key.x * 1024.0 + 512.0, 0, Z0 + key.y * 1024.0 + 512.0), "mi": null, "mesh": null, "body": null, "names": [], "lines": [], "flush": null}
+		tiles.append(td)
+		_by_key[key] = td
+	(td.lines as Array).append(pc)
+	_retile(key)
+	return key
+
+func remove_piece(key: Vector2i, pc: Dictionary, painted := true) -> void:
+	_seg_remove(pc)
+	if not painted: return
+	var td: Dictionary = _by_key.get(key, {})
+	if td.is_empty(): return
+	(td.lines as Array).erase(pc)
+	_retile(key)
+
+## The painted pieces near p: [[tile key, piece, metres from p to its seal edge]], nearest first
+func pieces_near(p: Vector3, r: float) -> Array:
+	var out := []
+	var k0 := tile_key(p.x - r, p.z - r); var k1 := tile_key(p.x + r, p.z + r)
+	for kx in range(k0.x, k1.x + 1):
+		for kz in range(k0.y, k1.y + 1):
+			var td: Dictionary = _by_key.get(Vector2i(kx, kz), {})
+			if td.is_empty(): continue
+			for pc in td.lines:
+				var pts: PackedFloat32Array = pc.pts
+				var best := INF
+				for i in pts.size() / 5 - 1:
+					var a := Vector2(pts[i * 5], pts[i * 5 + 1]); var b := Vector2(pts[i * 5 + 5], pts[i * 5 + 6])
+					var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b)
+					best = minf(best, q.distance_to(Vector2(p.x, p.z)))
+				if best - float(pc.hs) < r: out.append([Vector2i(kx, kz), pc, best - float(pc.hs)])
+	out.sort_custom(func(a, b): return a[2] < b[2])
+	return out
+
+func _retile(key: Vector2i) -> void:
+	var td: Dictionary = _by_key.get(key, {})
+	if td.is_empty(): return
+	if td.flush != null:
+		(td.flush as Node).queue_free()
+		td.flush = null
+	for c in _cascades: c.dirty = true
+	_ft = 0.0
+
+func _seg_cells(ax: float, az: float, bx: float, bz: float, hs: float) -> Array:
+	var out := []
+	for gx in range(floori((minf(ax, bx) - hs) / 32.0), floori((maxf(ax, bx) + hs) / 32.0) + 1):
+		for gz in range(floori((minf(az, bz) - hs) / 32.0), floori((maxf(az, bz) + hs) / 32.0) + 1):
+			out.append(Vector2i(gx, gz))
+	return out
+
+func _seg_add(pc: Dictionary) -> void:
+	var pts: PackedFloat32Array = pc.pts
+	var hs: float = pc.hs
+	for i in pts.size() / 5 - 1:
+		var s5 := PackedFloat32Array([pts[i * 5], pts[i * 5 + 1], pts[i * 5 + 5], pts[i * 5 + 6], hs])
+		for k in _seg_cells(s5[0], s5[1], s5[2], s5[3], hs):
+			if not _seg.has(k): _seg[k] = PackedFloat32Array()
+			_seg[k].append_array(s5)
+
+func _seg_remove(pc: Dictionary) -> void:
+	var pts: PackedFloat32Array = pc.pts
+	var hs: float = pc.hs
+	for i in pts.size() / 5 - 1:
+		var ax := pts[i * 5]; var az := pts[i * 5 + 1]; var bx := pts[i * 5 + 5]; var bz := pts[i * 5 + 6]
+		for k in _seg_cells(ax, az, bx, bz, hs):
+			var a: PackedFloat32Array = _seg.get(k, PackedFloat32Array())
+			var j := 0
+			while j < a.size():
+				if a[j] == ax and a[j + 1] == az and a[j + 2] == bx and a[j + 3] == bz and a[j + 4] == hs:
+					for _r in 5: a.remove_at(j)
+				else:
+					j += 5
+			_seg[k] = a
+
 ## Metres from (x, z) to the nearest road's seal edge (negative on the road); 30 if none near
 ## min_hs: ignore roads narrower than this half width (driveways, farm tracks), for placing real buildings
 func edge_dist(x: float, z: float, min_hs := 0.0) -> float:

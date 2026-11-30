@@ -7,9 +7,12 @@ class_name CoastFix
 const PATH := "res://assets/world/coast_fix.bin"
 ## 0.2.74: muddy river beds and banks (tools/river_fix.py): textures only, laid down before the coast's
 const RIVERS := "res://assets/world/river_fix.bin"
+## 0.2.83: the grey splotches (tools/ground_fix.py): thin "concrete" verges to grass, the rock by the sea to slot 11
+const GROUND := "res://assets/world/ground_fix.bin"
 
 static func apply(terrain: Terrain3D) -> void:
 	if terrain == null or terrain.data == null: return
+	_ctl_patch(terrain, GROUND, "GFX1", "GROUND fix")
 	_rivers(terrain)
 	if not FileAccess.file_exists(PATH): return
 	var t0 := Time.get_ticks_msec()
@@ -47,10 +50,16 @@ static func apply(terrain: Terrain3D) -> void:
 	print("COAST fix: %d points in %d ms" % [n_all, Time.get_ticks_msec() - t0])
 
 static func _rivers(terrain: Terrain3D) -> void:
-	if not FileAccess.file_exists(RIVERS) or OS.get_environment("RIVER_OFF") != "": return
+	if OS.get_environment("RIVER_OFF") != "": return
+	_ctl_patch(terrain, RIVERS, "RFX1", "RIVER fix", true)
+
+## control-map points from a file: "<tag>", then per region [rx, rz, n], n indices, n control words
+## skip_north: leave the border strip alone (the river fix was worked out before the strip had its own ground)
+static func _ctl_patch(terrain: Terrain3D, path: String, tag: String, what: String, skip_north := false) -> void:
+	if not FileAccess.file_exists(path): return
 	var t0 := Time.get_ticks_msec()
-	var f := FileAccess.open(RIVERS, FileAccess.READ)
-	if f.get_buffer(4).get_string_from_ascii() != "RFX1": return
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f.get_buffer(4).get_string_from_ascii() != tag: return
 	var n_all := 0
 	while f.get_position() < f.get_length():
 		var rx := f.get_32(); var rz := f.get_32(); var n := f.get_32()
@@ -63,10 +72,13 @@ static func _rivers(terrain: Terrain3D) -> void:
 		var cm: Image = reg.get_control_map()
 		if cm == null: continue
 		var cd := cm.get_data().to_int32_array()
+		var row_n := -1          # rows of this region north of the old map edge (z = -16960)
+		if skip_north: row_n = clampi(int((-16960.0 - rz * 5120.0) / 5.0), 0, 1024)
 		for i in n:
 			var k: int = idx[i]
+			if k < row_n * 1024: continue
 			if k < cd.size(): cd[k] = cc[i]
 		cm.set_data(cm.get_width(), cm.get_height(), false, cm.get_format(), cd.to_byte_array())
 		reg.set_control_map(cm)
 		n_all += n
-	print("RIVER fix: %d points in %d ms" % [n_all, Time.get_ticks_msec() - t0])
+	print("%s: %d points in %d ms" % [what, n_all, Time.get_ticks_msec() - t0])

@@ -25,9 +25,14 @@ PICK = {
     "farm_soil": ("ph", "red_dirt_mud_01", (0.74, 0.67, 0.68), 0.0),
     "river_mud": ("ph", "brown_mud_02", (1.0, 1.0, 1.0), -0.05),
     "wet_mud": ("ph", "brown_mud_03", (0.9, 0.9, 0.9), -0.2),
-    "mossy_rock": ("ph", "seaside_rock", (1.0, 1.0, 1.0), 0.0),
+    "mossy_rock": ("ph", "seaside_rock", (1.0, 1.0, 1.0), 0.0),     # slot 11 since 0.2.83: rock by the sea only
+    # 0.2.83: the grey splotches (tools/ground_fix.py): slot 5 inland is earth and stones on the steep hillsides, slot 6
+    # (was concrete, read off the photos for every pale paddock) bare ploughed paddock soil
+    "hill_earth": ("ph", "forest_ground_04", (0.95, 0.92, 0.86), 0.0),
+    "paddock_soil": ("ph", "farm_soil", (1.12, 1.1, 1.08), 0.0),
 }
 KEEP = ["cane_mud", "concrete"]
+SAT = {"paddock_soil": 0.5, "hill_earth": 0.8}
 
 
 def get(u):
@@ -74,6 +79,9 @@ def build(slot, src, aid, mul, rough_add):
     m = fetch(src, aid)
     alb = np.asarray(arr(m["albedo"], "RGB")).astype(np.float32) / 255.0
     alb = np.clip(alb * np.array(mul, np.float32), 0, 1)
+    if slot in SAT:          # 0.2.83: some scans are far redder than the Tweed's ground: take some colour out
+        lum = (alb @ np.array([0.3, 0.59, 0.11], np.float32))[..., None]
+        alb = np.clip(lum + (alb - lum) * SAT[slot], 0, 1)
     h = np.asarray(arr(m["height"], "L")).astype(np.float32) / 255.0 if "height" in m else np.full((N, N), 0.5, np.float32)
     nrm = np.asarray(arr(m["normal"], "RGB")).astype(np.float32) / 255.0
     r = np.asarray(arr(m["rough"], "L")).astype(np.float32) / 255.0 if "rough" in m else np.full((N, N), 0.85, np.float32)

@@ -101,14 +101,15 @@ static func _end(b: Dictionary, e: int) -> Array:
 	return [P[i], -t if e == 0 else t]
 
 # ------------------------------------------------------------------ the ground at the ends
-static func conform(data: Terrain3DData) -> int:
+static func conform(data: Terrain3DData, only: Array = []) -> int:
 	if data == null: return 0
+	var list: Array = only if not only.is_empty() else bridges
 	# two passes over every bridge: first the ground each approach wants (embankment or cutting, with a weight that
 	# falls off to the sides), then caps that keep it clear under each deck's own footprint. Twin bridges side by
 	# side would otherwise dig out each other's approaches.
 	var fill := {}     # Vector2i -> [target, weight]
 	var cap := {}      # Vector2i -> max height
-	for b in bridges:
+	for b in list:
 		var hw: float = b.hw
 		for e in 2:
 			var en := _end(b, e)
@@ -208,6 +209,31 @@ class Acc:
 		return arr
 
 ## Builds every bridge, grouped by road tile. Returns {Vector2i tile: ArrayMesh} with vertices relative to org(tile).
+## 0.2.83: one bridge from the Forge's bridge placer: deck from a to b (ends at those heights, rise m higher in the
+## middle), hw half the road width. Returns the bridge dict (P, hw, mark, wild, L) for conform() and one_mesh()
+static func make(a: Vector3, b: Vector3, hw: float, rise := 0.0, mark := 0.25) -> Dictionary:
+	var raw := PackedVector3Array()
+	var n := maxi(2, ceili(Vector2(b.x - a.x, b.z - a.z).length() / STEP))
+	for k in n + 1:
+		var t := float(k) / n
+		var p := a.lerp(b, t)
+		p.y += rise * sin(PI * t)
+		raw.append(p)
+	var P := _smooth_profile(raw)
+	return {"P": P, "hw": hw, "mark": mark, "wild": 0.45, "L": _length(P)}
+
+## One bridge's mesh (seal, concrete, steel surfaces), its vertices relative to org
+static func one_mesh(b: Dictionary, data: Terrain3DData, mats: Array, org: Vector3) -> ArrayMesh:
+	var seal := Acc.new(); var conc := Acc.new(); var steel := Acc.new()
+	_bridge(b, data, org, seal, conc, steel)
+	var am := ArrayMesh.new()
+	for pair in [[seal, mats[0]], [conc, mats[1]], [steel, mats[2]]]:
+		var acc: Acc = pair[0]
+		if acc.v.is_empty(): continue
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, acc.arrays())
+		am.surface_set_material(am.get_surface_count() - 1, pair[1])
+	return am
+
 static func build(data: Terrain3DData, mats: Array, x0: float, z0: float) -> Dictionary:
 	var groups := {}
 	for b in bridges:

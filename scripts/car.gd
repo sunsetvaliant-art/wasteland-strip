@@ -1159,12 +1159,13 @@ const TERRAIN_SURF := [
 	[0.74, 0.78, 0.08, "dirt"],    # cane trash
 	[0.76, 0.8, 0.09, "dirt"],     # farm soil
 	[0.6, 0.82, 0.13, "sand"],     # sand
-	[0.7, 0.72, 0.02, "rock"],     # mossy rock
-	[0.88, 0.76, 0.013, "seal"],   # concrete
+	[0.76, 0.78, 0.07, "dirt"],    # hillside earth and stones (0.2.83, was rock)
+	[0.74, 0.78, 0.095, "dirt"],   # ploughed paddock soil (0.2.83, was concrete read off the photos)
 	[0.45, 0.68, 0.14, "mud"],     # river mud
 	[0.78, 0.8, 0.08, "grass"],    # rough grass
 	[0.75, 0.75, 0.02, "sand"],    # wet sand
 	[0.45, 0.68, 0.14, "mud"],     # wet mud
+	[0.7, 0.72, 0.02, "rock"],     # seaside rock (0.2.83)
 ]
 ## 0.2.74: terrain textures that give like SoftGround's kinds (without its ruts): the tyre sinks as far as its pressure
 ## and load say, and gets the kind's grip and drag. Cane ground and river mud are mud; beach sand is soft above the

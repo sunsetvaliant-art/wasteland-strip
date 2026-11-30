@@ -6,14 +6,17 @@ const PUB := Vector3(4.4, 0, 3.3)
 ## 0.2.74: slot 2 is still the ground under the cane, but now it's mud with the trash lying on it (cane_mud); 9 is the
 ## wet sand the swash reaches, 10 wet mud (river beds and wallows). Car reads 2, 7 and 10 as mud, 4 as soft sand and
 ## 9 as firm wet sand (SoftGround's kinds, without the ruts).
-const GROUND := ["pasture", "forest_floor", "cane_mud", "farm_soil", "sand", "mossy_rock", "concrete", "river_mud", "rough_grass", "wet_sand", "wet_mud"]
+## 0.2.83: the grey splotches: slot 5 (rock on steep ground, the grey seaside rock since 0.2.79) is earth and stones now,
+## slot 6 (concrete, read off the aerial photos for every pale paddock and verge) bare ploughed paddock soil, and the
+## seaside rock moved to 11, by the water only (tools/ground_fix.py turns the thin verges to grass, the coast's rock to 11)
+const GROUND := ["pasture", "forest_floor", "cane_mud", "farm_soil", "sand", "hill_earth", "paddock_soil", "river_mud", "rough_grass", "wet_sand", "wet_mud", "mossy_rock"]
 # 0.2.78: 2K photo scans (tools/fetch_ground.py): ambientCG Grass004 lawn, Ground037 rough paddock, Poly Haven leaf
 # litter, coast sand, damp sand, red volcanic soil, river and wet mud, seaside rock; cane_mud and concrete kept. The tints
 # only nudge them into one family under the game's light
-const TINT := [Color(0.97, 1.0, 0.95), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1, 1, 1), Color(1.0, 1.0, 1.0), Color(0.92, 1.0, 0.86), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0)]
+const TINT := [Color(0.97, 1.0, 0.95), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1, 1, 1), Color(1.0, 1.0, 1.0), Color(0.92, 1.0, 0.86), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0)]
 # texture repeats per metre = 1 / the scan's real size (lawn 2.5 m, litter 2 m, cane 2 m, soil 2.5 m, sand 2 m, rock 3 m,
 # concrete 3 m, river mud 2 m, paddock 2.5 m, damp sand 2 m, wet mud 2 m)
-const UV_SCALE := [0.4, 0.5, 0.5, 0.4, 0.5, 0.333, 0.333, 0.5, 0.4, 0.5, 0.5]
+const UV_SCALE := [0.4, 0.5, 0.5, 0.4, 0.5, 0.4, 0.4, 0.5, 0.4, 0.5, 0.5, 0.333]
 
 var terrain: Terrain3D
 var player: Player
@@ -86,8 +89,9 @@ func _ready() -> void:
 	add_child(sky)
 	sky.setup(self)
 	_build_terrain()
-	if OS.get_environment("COAST_OFF") == "": CoastFix.apply(terrain)        # 0.2.73: the beaches
+	# 0.2.83: the border strip first, then the coast (its beaches are worked out with the strip in place now)
 	_extend_north()
+	if OS.get_environment("COAST_OFF") == "": CoastFix.apply(terrain)        # 0.2.73: the beaches
 	if OS.get_environment("WATER_OFF") == "":
 		_build_water()
 	_build_backdrop()

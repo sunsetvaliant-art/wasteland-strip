@@ -418,3 +418,16 @@ From the user's lists and the docs:
   make_tree_tex.py, GEN + GEN_TEX in bake_veg.gd, DEF weights + TREES in veg.gd. Imported trees are retired by setting
   their DEF entry to {} (the .res stays so old saves don't break). Cane card: blades kept 3.5% inside the card and alpha
   faded to 0 in the outer 3% (the hard side cuts were blades running off the card).
+- 0083: Forge world tools: scripts/world/forge_world.gd (ForgeWorld, child of Forge, the Builder tab), tools 4-6
+  (keys 5-7). Buildings go in as lots through Buildings.add_lot / remove_lot ([kind, x, z, yaw, w, d, seed, sub, opts];
+  a removed lot stays as "gone" so every index keeps its number); opts go to BuildGen.plan -> _apply_opts /
+  _custom_house (levels, beds, baths, clad, colour, roof, roof_mat, verandah, base). Roads through Roads.add_piece /
+  remove_piece / pieces_near (painted like the map's, _seg index kept right); road.gdshader style 0.6 + lanes * 0.04 =
+  lane lines for 3-6 lanes. Bridges: BridgeKit.make / one_mesh / conform(data, [bridge]). Saved to
+  user://forge/world.json (lots, map lots removed (by lots_ver), roads, bridges, map road pieces removed by signature).
+  Test: tools/_forgetest.gd (FT_PHASE= / 2 / shot, as an autoload like shot.gd).
+  Ground: GROUND slots 5 hill_earth, 6 paddock_soil, 11 mossy_rock (seaside); tools/ground_fix.py -> ground_fix.bin
+  (GFX1, control words, CoastFix applies it before rivers and coast). Border strip: tools/qld_lidar.py patches
+  north_h.bin from the QLD ImageServer (Web Mercator tiles, cached in /home/claude/qld). main.gd now runs
+  _extend_north BEFORE CoastFix; tools/merge_north.py makes /tmp/tdn (the dump with the strip as the game lays it) and
+  coast_fix.py / ground_fix.py run on that. River fix skips the strip (worked out before it existed).

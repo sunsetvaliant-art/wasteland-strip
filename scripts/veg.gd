@@ -382,6 +382,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 			var h := _height(x, z)
 			if is_nan(h):
 				continue
+			# 0.2.83: nothing grows at sea level (the border strip's plant map still had the old shoreline, 100-300 m out
+			# in the surf where the satellite heights stood up out of the sea)
+			if h < 0.4:
+				continue
 			var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc)
 			if layer == "grass" or layer == "scan":
 				basis = basis.rotated(Vector3(rng.randf() - 0.5, 0, rng.randf() - 0.5).normalized(), rng.randf() * 0.15)
@@ -403,7 +407,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				if road_clearance(cx, cz) < (4.5 if layer == "tree" else 1.5) or Buildings.blocked(cx, cz, 3.0 if layer == "tree" else 0.8): continue
 				if layer == "tree" and felled.has(Vector3i(roundi(cx * 2.0), 0, roundi(cz * 2.0))): continue
 				var ch := _height(cx, cz)
-				if is_nan(ch): continue
+				if is_nan(ch) or ch < 0.4: continue
 				per[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc * rng.randf_range(0.7, 1.15)), Vector3(cx, ch - 0.05, cz)))
 	var node := Node3D.new()
 	for kind in per:

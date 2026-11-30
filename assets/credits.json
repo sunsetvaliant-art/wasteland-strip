@@ -150,7 +150,7 @@
   "url": "https://www.blendkit.com/asset-gallery-detail/d9bb4c54-f406-484f-90e1-78179b301687/"
  },
  "ground_scans": {
-  "title": "Ground textures: Grass004, Ground037 (ambientCG); forest_leaves_03, coast_sand_01, damp_beach_sand_02, red_dirt_mud_01, brown_mud_02, brown_mud_03, seaside_rock (Poly Haven)",
+  "title": "Ground textures: Grass004, Ground037 (ambientCG); forest_leaves_03, coast_sand_01, damp_beach_sand_02, red_dirt_mud_01, brown_mud_02, brown_mud_03, seaside_rock, forest_ground_04, farm_soil (Poly Haven)",
   "author": "ambientCG / Poly Haven",
   "license": "CC0",
   "url": "https://ambientcg.com/ , https://polyhaven.com/"
@@ -346,5 +346,11 @@
   "author": "Elvaerwyn, DredNicolson, punkduck, Mindfront, Namuhekam, MRT, cortu",
   "license": "CC Attribution 4.0 (CC0 where noted)",
   "url": "http://www.makehumancommunity.org/"
+ },
+ "qld_dem": {
+  "title": "Queensland Digital Elevation Model (LiDAR), the border strip's ground (0.2.83)",
+  "author": "State of Queensland (Department of Resources)",
+  "license": "CC Attribution 4.0",
+  "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
  }
 }

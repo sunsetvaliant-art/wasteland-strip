@@ -81,6 +81,21 @@ void fragment() {
 			paint = max(paint, band(off, 0.0, 0.1, aa) * c);
 		} else if (style < 0.6) {                        // motorway carriageway: lane line
 			paint = max(paint, band(off, 0.0, 0.1, aa) * dash);
+		} else {
+			// 0.2.83, Forge roads of 3 to 6 lanes: style = 0.6 + lanes * 0.04. Dashed lines between the lanes, a double
+			// line down the middle where the traffic splits (an even count)
+			float nl = floor((style - 0.6) / 0.04 + 0.5);
+			float inner = hs - 0.35;
+			float lw = 2.0 * inner / max(nl, 1.0);
+			for (int i = 1; i < 6; i++) {
+				if (float(i) >= nl) break;
+				float pos = -inner + float(i) * lw;
+				if (abs(pos) < 0.05) {
+					paint = max(paint, max(band(off, -0.15, 0.1, aa), band(off, 0.15, 0.1, aa)));
+				} else {
+					paint = max(paint, band(off, pos, 0.1, aa) * dash);
+				}
+			}
 		}
 	}
 	float fade = 0.35 + 0.55 * fbm(vec2(along * 0.08, off * 0.5) + 5.0);   // sun-faded, worn through in patches

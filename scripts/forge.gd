@@ -8,6 +8,9 @@ extends Node3D
 ##   Phys gun: hold LMB to grab (it turns with you, like GMod) · wheel pull / push · hold E + mouse rotate (Shift snaps 45°)
 ##             · RMB freeze where it is · R unfreeze what you aim at
 ##   Terrain:  LMB raise · RMB lower · Shift+LMB smooth · Ctrl+LMB flatten · wheel brush size · [ ] strength
+##   0.2.83 (ForgeWorld, the Builder tab): 5 Building (click 4 corners) · 6 Road (click nodes, Enter lays it)
+##             · 7 Bridge (click both ends) · Backspace / RMB takes the last click back · Delete takes buildings, roads
+##             and bridges too
 ##   Ctrl+S save layout (and terrain) · Ctrl+Z undo · Esc closes the palette, then the pause menu
 
 const LAYOUT := "user://forge/layout.json"
@@ -16,7 +19,7 @@ const SHIPPED := "res://forge/layout.json"
 const WALK_IN := ["village_hq", "servo_canopy"]
 const BIG_PROPS := ["village_hq", "servo_canopy", "hut", "quonset", "boxes", "cont1", "bridge", "cliff1", "cliff2", "bould1", "bould2", "bould3", "rface1", "rface2", "trunk2", "bench"]
 const MARKERS := {"scav": Color(0.9, 0.35, 0.2), "zombie": Color(0.45, 0.75, 0.3), "loot": Color(0.95, 0.8, 0.25), "player_spawn": Color(0.3, 0.6, 1.0), "vehicle_spawn": Color(0.7, 0.4, 0.95)}
-const TOOLS := ["Place", "Phys gun", "Delete", "Terrain"]
+const TOOLS := ["Place", "Phys gun", "Delete", "Terrain", "Building", "Road", "Bridge"]
 
 var main
 var active := false
@@ -54,6 +57,7 @@ var xhair: Label
 var palette: PanelContainer
 var inspector: PanelContainer
 var inspect_target: Node3D
+var fw: ForgeWorld            # 0.2.83: buildings, roads and bridges
 
 func setup(m) -> void:
 	main = m
@@ -76,6 +80,10 @@ func setup(m) -> void:
 	beam.material_override = bm
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beam)
+	fw = ForgeWorld.new()
+	fw.name = "World"
+	add_child(fw)
+	fw.setup(self)
 	_build_ui()
 	load_layout()
 
@@ -95,6 +103,7 @@ func toggle() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		_release()
+		fw.cancel()
 		_set_palette(false)
 		inspector.visible = false
 		if ghost: ghost.queue_free(); ghost = null
@@ -156,8 +165,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			pitch = clamp(pitch - e.relative.y * sens, -1.5, 1.5)
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: Key = e.physical_keycode
-		if k >= KEY_1 and k <= KEY_4:
+		if k >= KEY_1 and k <= KEY_7:
 			_set_tool(k - KEY_1)
+		elif k == KEY_BACKSPACE and tool >= 4: fw.back(tool)
+		elif (k == KEY_ENTER or k == KEY_KP_ENTER) and tool >= 4: fw.enter(tool)
 		elif k == KEY_MINUS: speed = max(2.0, speed / 1.5)
 		elif k == KEY_EQUAL: speed = min(2000.0, speed * 1.5)
 		elif k == KEY_S and e.ctrl_pressed: save_layout()
@@ -186,8 +197,13 @@ func _unhandled_input(e: InputEvent) -> void:
 				elif tool == 1: _grab()
 				elif tool == 2: _delete_aimed()
 				elif tool == 3: flatten_h = _aim_point().y if _aim() else 0.0
+				elif tool >= 4:
+					var gp := ground_aim()
+					if gp == Vector3.INF: _toast("Aim at the ground")
+					else: fw.click(tool, gp)
 			MOUSE_BUTTON_RIGHT:
 				if tool == 1 and held: _freeze_held()
+				elif tool >= 4: fw.back(tool)
 	if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and tool == 1:
 		_release()
 
@@ -210,6 +226,11 @@ func _process(dt: float) -> void:
 		cam.global_position.y = max(cam.global_position.y, gh + 0.6)
 	_update_ghost()
 	_update_beam()
+	if tool >= 4 and not palette_open:
+		var gp := ground_aim()
+		fw.draw(tool, gp, gp != Vector3.INF)
+	else:
+		fw.draw(-1, Vector3.ZERO, false)
 	if tool == 3 and not palette_open and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		edit_t += dt
 		if edit_t > 0.05 and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
@@ -224,7 +245,8 @@ func _process(dt: float) -> void:
 		0: tool_txt += "  ·  " + (selected.get("name", "pick something with Tab")) + ("  ·  snap" if snap_ground else "")
 		1: tool_txt += ("  ·  holding %s %.0f m" % [_label(held), held_dist]) if held else ""
 		3: tool_txt += "  ·  brush %.0f m  ·  strength %.1f" % [brush, strength]
-	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Ctrl+Z undo  ·  Z back to human" % [tool_txt, speed, aim_txt]
+		4, 5, 6: tool_txt += "  ·  " + fw.hud_text(tool)
+	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  5 Building  6 Road  7 Bridge  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Ctrl+Z undo  ·  Z back to human" % [tool_txt, speed, aim_txt]
 
 func _physics_process(_dt: float) -> void:
 	if not active or held == null:
@@ -267,6 +289,21 @@ func _aim() -> Dictionary:
 	var ex := []
 	if held and held is CollisionObject3D: ex.append((held as CollisionObject3D).get_rid())
 	return _ray(cam.global_position, -cam.global_transform.basis.z, 3000.0, ex)
+
+## Where the crosshair meets the ground (or anything solid), however far: the terrain only has collision near the
+## camera, so past that walk the line of sight down the height map. INF if it never comes down.
+func ground_aim() -> Vector3:
+	var r := _aim()
+	if r: return r.position
+	var o := cam.global_position
+	var d := -cam.global_transform.basis.z
+	var t := 2.0
+	while t < 6000.0:
+		var q := o + d * t
+		var h: float = main.height_at(q.x, q.z)
+		if q.y <= h: return Vector3(q.x, h, q.z)
+		t += maxf(1.0, t * 0.01)
+	return Vector3.INF
 
 func _aim_point() -> Vector3:
 	var r := _aim()
@@ -605,10 +642,13 @@ func _update_beam() -> void:
 # ---------------------------------------------------------------- delete / inspect / player
 func _delete_aimed() -> void:
 	var r := _aim()
-	if not r or r.collider == null:
+	var o: Node3D = _owner(r.collider) if r and r.collider else null
+	if o == null:
+		# 0.2.83: a building, road or bridge (yours or the map's)
+		var gp := ground_aim()
+		if gp != Vector3.INF: fw.delete_at(gp)
 		return
-	var o := _owner(r.collider)
-	if o == null or o == main.player:
+	if o == main.player:
 		return
 	if o is Car and (o as Car).driver:
 		return
@@ -645,6 +685,8 @@ func _undo() -> void:
 		return
 	var u: Dictionary = undo.pop_back()
 	match u.op:
+		"world":
+			(u.fn as Callable).call()
 		"add":
 			if is_instance_valid(u.node):
 				objects.erase(u.node)
@@ -794,6 +836,7 @@ func save_layout() -> void:
 	var f := FileAccess.open(LAYOUT, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": 1, "objects": out}, " "))
 	f.close()
+	fw.save_world()
 	var msg := "Saved %d objects" % out.size()
 	if terrain_dirty:
 		DirAccess.make_dir_recursive_absolute("user://terrain")
@@ -952,9 +995,11 @@ func _build_ui() -> void:
 	_palette_page(tabs, "NPCs & spawns", mk)
 	_world_page(tabs)
 	_map_page(tabs)
+	fw.page(tabs)
 	# open on the World tab (time, weather), where people look first
 	tabs.move_child(tabs.get_node("Time & Weather"), 0)
 	tabs.move_child(tabs.get_node("Map"), 1)
+	tabs.move_child(tabs.get_node("Builder"), 2)
 	tabs.current_tab = 0
 	inspector = PanelContainer.new()
 	inspector.theme = theme
