@@ -4,7 +4,7 @@ shader_type spatial;
 // phase), the older models take it from their height. Leaves: alpha-tested with soft edges where MSAA allows, lit
 // through from behind (translucency), and kept facing out of the crown (the generated trees' normals) so a crown reads
 // as one soft mass rather than a pile of flat cards.
-render_mode cull_disabled, depth_prepass_alpha;
+render_mode cull_disabled;   // 0.2.84: opaque pass (alpha-tested), was depth_prepass_alpha: that put every tree in the transparent pass, sorted by whole chunks against the cane and grass cards, so cards behind showed through the leaves
 
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;

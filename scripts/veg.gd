@@ -210,6 +210,16 @@ func sample2(x: float, z: float) -> Color:
 func _north(img: Image, x: float, z: float) -> Color:
 	var px := int((x - XN) / MPX)
 	var pz := int((z - ZN) / MPX)
+	# 0.2.84: west of the strip (the Queensland ground north of the old map, tools/qld_main.py EXT): the old map's own
+	# plants mirrored across its edge, the bush and the open country, without the towns, the cane or the rivers
+	if px < 0 and x >= X0 and z >= ZN:
+		var mz := clampi(int((Z0 + (Z0 - z) + 5.0 - Z0) / MPX), 0, mask.get_height() - 1)
+		var mx := clampi(int((x - X0) / MPX), 0, mask.get_width() - 1)
+		if img == mask_n:
+			var m := mask.get_pixel(mx, mz)
+			return Color(m.r, 0.0, 0.0, m.a * 0.5)
+		var m2 := mask2.get_pixel(mx, mz)
+		return Color(m2.r, 0.0, 0.0, m2.a)
 	if px < 0 or px >= img.get_width() or pz < 0:
 		return Color(0, 0, 0, 0) if img == mask_n else Color(0, 0, 1, 1)       # off the strip: nothing grows (water)
 	return img.get_pixel(px, mini(pz, img.get_height() - 1))
@@ -218,6 +228,8 @@ func _north(img: Image, x: float, z: float) -> Color:
 func road_clearance(x: float, z: float) -> float:
 	if roadmask == null:
 		return 15.0
+	if z < Z0 and x < XN:
+		return 15.0          # 0.2.84: the Queensland ground west of the strip has no roads (the mask would repeat its edge)
 	var fx := (x - X0) / 5.0
 	var fz := (z - Z0) / 5.0
 	var ix := clampi(int(fx), 0, roadmask.get_width() - 2)

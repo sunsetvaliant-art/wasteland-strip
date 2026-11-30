@@ -71,6 +71,9 @@ var removed_lots: Array = []   # map lots taken away
 var roads: Array = []          # [{nodes: [[x, z]], lanes, gutter, surface, piece, piece2, key, node}]
 var bridges: Array = []        # [{a: [x,y,z], b: [x,y,z], lanes, rise, node, piece}]
 var removed_roads: Array = []  # [[tile x, tile z, x0, z0, x1, z1, points]] map road pieces taken away
+var wiped_all := false         # 0.2.84: every one of the map's buildings taken away
+var streets_wiped := false     # 0.2.84: every local street (and the town kerbs and footpaths) taken away
+const LAYOUTS := "user://forge/layouts"
 # tools in progress
 var corners: Array = []        # Vector3
 var nodes: Array = []          # Vector3
@@ -80,6 +83,9 @@ var lines_mesh: ImmediateMesh
 var lines: MeshInstance3D
 var _steel: StandardMaterial3D
 var _lots_ver := ""
+var panel: PanelContainer      # 0.2.84: what's set, on screen while a build tool is in hand
+var panel_lbl: Label
+var ctl := {}                  # the Builder tab's controls, to keep them in step with [ ] changes
 
 func setup(f) -> void:
 	forge = f
@@ -104,6 +110,7 @@ func setup(f) -> void:
 # ------------------------------------------------------------------ per frame: the guide lines
 func draw(tool: int, aim: Vector3, have_aim: bool) -> void:
 	lines_mesh.clear_surfaces()
+	_panel(tool)
 	if not forge.active: return
 	var pts: Array = []
 	var col := Color(1.0, 0.85, 0.2)
@@ -148,6 +155,75 @@ func draw(tool: int, aim: Vector3, have_aim: bool) -> void:
 		_seg(p, p + Vector3(0, 4, 0), col, 0.0)
 		if i > 0: _seg(pts[i - 1], p, col, 0.25)
 	if closed and pts.size() == 4: _seg(pts[3], pts[0], col, 0.25)
+
+## The panel on the right while building: what the next click will make
+func _panel(tool: int) -> void:
+	if panel == null:
+		if forge.ui == null: return
+		panel = PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.05, 0.07, 0.09, 0.78)
+		sb.set_corner_radius_all(6)
+		sb.content_margin_left = 14; sb.content_margin_right = 14; sb.content_margin_top = 10; sb.content_margin_bottom = 10
+		panel.add_theme_stylebox_override("panel", sb)
+		panel.position = Vector2(-380, 130)
+		panel.custom_minimum_size = Vector2(360, 0)
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel_lbl = Label.new()
+		panel_lbl.add_theme_font_size_override("font_size", 17)
+		panel.add_child(panel_lbl)
+		forge.ui.add_child(panel)
+	var show: bool = forge.active and tool >= 4 and not forge.palette_open
+	panel.visible = show
+	if not show: return
+	panel.position = Vector2(forge.get_viewport().get_visible_rect().size.x - 380.0, 130.0)
+	var t := ""
+	match tool:
+		4:
+			var k: Array = KINDS[b_kind]
+			t = "BUILDING   (Tab: all the options)\n%s   [ ] change kind\n" % k[0]
+			if k[3]: t += "Storeys %d  ·  Bedrooms %d  ·  Bathrooms %d   Shift+[ ] storeys\n" % [b_levels, b_beds, b_baths]
+			elif k[1] in ["shop", "tower"]: t += "Storeys %d   Shift+[ ] storeys\n" % b_levels
+			t += "Walls: %s  ·  Colour: %s\n" % [CLADS[b_clad][0], COLOURS[b_colour].replace("_", " ") if COLOURS[b_colour] != "" else "(the kind's own)"]
+			t += "Roof: %s  ·  %s\n" % [ROOFS[b_roof][0], ROOF_MATS[b_roof_mat][0]]
+			if k[3]: t += "Stands on: %s  ·  Verandah: %s\n" % [BASES[b_base][0], ["none", "(the kind's own)", "yes"][b_verandah]]
+			t += "Corner %d of 4  (the first two are the front)" % (corners.size() + 1)
+		5:
+			t = "ROAD   (Tab: all the options)\n%d lanes   [ ] lanes\n%s   Shift+[ ] kerb\n%s\n%d nodes  ·  Enter lays it" % [r_lanes, GUTTERS[r_gutter][0], SURFACES[r_surface][0], nodes.size()]
+		6:
+			t = "BRIDGE   (Tab: all the options)\n%d lanes   [ ] lanes\nHump %.1f m   Shift+[ ] hump\n%s" % [br_lanes, br_rise, "click the first end" if bpts.is_empty() else "click the other end"]
+	if panel_lbl.text != t: panel_lbl.text = t
+
+## [ and ] (Shift for the second setting) while a build tool is in hand
+func quick(tool: int, d: int, shift: bool) -> void:
+	match tool:
+		4:
+			if shift:
+				b_levels = clampi(b_levels + d, 1, 14)
+				_ctl_set("levels", b_levels)
+			else:
+				b_kind = posmod(b_kind + d, KINDS.size())
+				_ctl_set("kind", b_kind)
+		5:
+			if shift:
+				r_gutter = posmod(r_gutter + d, GUTTERS.size())
+				_ctl_set("gutter", r_gutter)
+			else:
+				r_lanes = clampi(r_lanes + d, 1, 6)
+				_ctl_set("lanes", r_lanes)
+		6:
+			if shift:
+				br_rise = clampf(br_rise + d * 0.5, 0.0, 8.0)
+				_ctl_set("rise", br_rise)
+			else:
+				br_lanes = clampi(br_lanes + d, 1, 4)
+				_ctl_set("blanes", br_lanes)
+
+func _ctl_set(key: String, v) -> void:
+	var c = ctl.get(key)
+	if c == null or not is_instance_valid(c): return
+	if c is OptionButton: (c as OptionButton).selected = int(v)
+	elif c is SpinBox: (c as SpinBox).set_value_no_signal(float(v))
 
 func _seg(a: Vector3, b: Vector3, c: Color, lift: float) -> void:
 	lines_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
@@ -654,6 +730,102 @@ func delete_at(p: Vector3) -> bool:
 			return true
 	return false
 
+# ------------------------------------------------------------------ 0.2.84: wiping the map, layouts
+## Every one of the map's buildings off (and yours too if mine), at once. Saved straight away.
+func wipe_buildings(mine := false) -> int:
+	var b = main.buildings
+	if b == null: return 0
+	if mine:
+		my_lots.clear()
+		last_lot = -1
+	var n: int = b.wipe_all(my_lots)
+	wiped_all = true
+	removed_lots.clear()
+	save_world()
+	return n
+
+## Every local street (sealed or not, under ~7 m across) off the map, and the town kerbs, footpaths and driveways
+## with them; highways and main roads stay. Saved straight away.
+func wipe_streets() -> int:
+	var rd = main.roads
+	if rd == null: return 0
+	var n := _strip_streets()
+	if main.streets: main.streets.off()
+	streets_wiped = true
+	save_world()
+	return n
+
+func _strip_streets() -> int:
+	var rd = main.roads
+	var n := 0
+	for td in rd.tiles:
+		var keep := []
+		for pc in td.lines:
+			if pc.has("forge") or float(pc.hs) > 3.4: keep.append(pc)
+			else: n += 1
+		if keep.size() != (td.lines as Array).size():
+			td.lines = keep
+			if td.flush != null:
+				(td.flush as Node).queue_free()
+				td.flush = null
+	# the tyres' road index again from what's left
+	rd._seg.clear()
+	for td in rd.tiles:
+		for pc in td.lines: rd._seg_add(pc)
+	for e in bridges:
+		if e.has("piece"): rd._seg_add(e.piece)
+	for c in rd._cascades: c.dirty = true
+	return n
+
+## Saves what's on the map now (the map's own as you've left it, and everything you've built and placed in the
+## Forge) under a name, to load again later
+func save_layout(name: String) -> String:
+	name = name.strip_edges().replace("/", "-").replace("\\", "-").replace(":", "-")
+	if name == "": name = Time.get_datetime_string_from_system().replace(":", "-")
+	forge.save_layout()          # writes world.json and the placed objects
+	DirAccess.make_dir_recursive_absolute(LAYOUTS)
+	var d := {"name": name, "date": Time.get_datetime_string_from_system(), "world": JSON.parse_string(FileAccess.get_file_as_string(SAVE)),
+		"objects": JSON.parse_string(FileAccess.get_file_as_string(forge.LAYOUT)) if FileAccess.file_exists(forge.LAYOUT) else null}
+	var f := FileAccess.open(LAYOUTS + "/" + name + ".json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	return name
+
+static func layouts() -> Array:
+	var out := []
+	var da := DirAccess.open(LAYOUTS)
+	if da == null: return out
+	for f in da.get_files():
+		if f.ends_with(".json"): out.append(f.trim_suffix(".json"))
+	out.sort()
+	return out
+
+## Puts a saved layout back: written as the current Forge files, then the world starts again from them
+func load_layout(name: String) -> bool:
+	var p := LAYOUTS + "/" + name + ".json"
+	if not FileAccess.file_exists(p): return false
+	var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if typeof(d) != TYPE_DICTIONARY: return false
+	_write_json(SAVE, d.get("world") if d.get("world") != null else {})
+	if d.get("objects") != null: _write_json(forge.LAYOUT, d.objects)
+	elif FileAccess.file_exists(forge.LAYOUT): DirAccess.remove_absolute(ProjectSettings.globalize_path(forge.LAYOUT))
+	main.reset_world()
+	return true
+
+## The map as it came: everything built and placed, and everything taken away, forgotten (saved first as "before
+## going back to the original", in case)
+func restore_original() -> void:
+	save_layout("before going back to the original")
+	for p in [SAVE, forge.LAYOUT]:
+		if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	main.reset_world()
+
+func _write_json(p: String, d) -> void:
+	DirAccess.make_dir_recursive_absolute("user://forge")
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d, " "))
+	f.close()
+
 ## What a map road piece is known by in the save: its tile, both ends and how many points
 func _road_sig(key: Vector2i, pc: Dictionary) -> Array:
 	var pts: PackedFloat32Array = pc.pts
@@ -676,8 +848,8 @@ func save_world() -> void:
 	for e in roads: rs.append({"nodes": e.nodes, "lanes": e.lanes, "gutter": e.gutter, "surface": e.surface})
 	var bs := []
 	for e in bridges: bs.append({"a": e.a, "b": e.b, "lanes": e.lanes, "rise": e.get("rise", 0.0)})
-	var d := {"version": 1, "lots": lots, "removed": {"ver": b.lots_ver if b else "", "ids": removed_lots}, "roads": rs, "bridges": bs,
-		"removed_roads": removed_roads}
+	var d := {"version": 1, "lots": lots, "removed": {"ver": b.lots_ver if b else "", "ids": removed_lots, "all": wiped_all}, "roads": rs, "bridges": bs,
+		"removed_roads": removed_roads, "streets_wiped": streets_wiped}
 	DirAccess.make_dir_recursive_absolute("user://forge")
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, " "))
@@ -691,17 +863,24 @@ func load_world() -> void:
 	var b = main.buildings
 	if b:
 		var rm: Dictionary = d.get("removed", {})
-		if str(rm.get("ver", "")) == str(b.lots_ver):
+		for l in d.get("lots", []):
+			var la: Array = l
+			la[6] = int(la[6])
+			my_lots.append(b.add_lot(la))
+		if bool(rm.get("all", false)):
+			b.wipe_all(my_lots)
+			wiped_all = true
+		elif str(rm.get("ver", "")) == str(b.lots_ver):
 			for i in rm.get("ids", []):
 				var ii := int(i)
 				if ii >= 0 and ii < b.lots.size():
 					b.remove_lot(ii)
 					removed_lots.append(ii)
-		for l in d.get("lots", []):
-			var la: Array = l
-			la[6] = int(la[6])
-			my_lots.append(b.add_lot(la))
 	var rd = main.roads
+	if rd and bool(d.get("streets_wiped", false)):
+		_strip_streets()
+		if main.streets: main.streets.off()
+		streets_wiped = true
 	if rd:
 		for rec in d.get("removed_roads", []):
 			var key := Vector2i(int(rec[0]), int(rec[1]))
@@ -771,8 +950,8 @@ func page(tabs: TabContainer) -> void:
 		return bt
 	# ---- buildings
 	head.call("Building  (key 5: click the 4 corners, front edge first)")
-	opt.call("Kind", KINDS, b_kind, func(i): b_kind = i)
-	spin.call("Storeys", 1, 14, b_levels, 1, func(v): b_levels = int(v))
+	ctl["kind"] = opt.call("Kind", KINDS, b_kind, func(i): b_kind = i)
+	ctl["levels"] = spin.call("Storeys", 1, 14, b_levels, 1, func(v): b_levels = int(v))
 	spin.call("Bedrooms", 1, 8, b_beds, 1, func(v): b_beds = int(v))
 	spin.call("Bathrooms", 1, 4, b_baths, 1, func(v): b_baths = int(v))
 	opt.call("Walls", CLADS, b_clad, func(i): b_clad = i)
@@ -796,8 +975,8 @@ func page(tabs: TabContainer) -> void:
 	btn.call("Rebuild the last one with these", func(): redo_last(), hb1)
 	# ---- roads
 	head.call("Road  (key 6: click node to node, Enter lays it)")
-	spin.call("Lanes", 1, 6, r_lanes, 1, func(v): r_lanes = int(v))
-	opt.call("Kerb and gutter", GUTTERS, r_gutter, func(i): r_gutter = i)
+	ctl["lanes"] = spin.call("Lanes", 1, 6, r_lanes, 1, func(v): r_lanes = int(v))
+	ctl["gutter"] = opt.call("Kerb and gutter", GUTTERS, r_gutter, func(i): r_gutter = i)
 	opt.call("Surface", SURFACES, r_surface, func(i): r_surface = i)
 	var gc := CheckBox.new()
 	gc.text = "Grade the ground flat across it"
@@ -807,8 +986,8 @@ func page(tabs: TabContainer) -> void:
 	btn.call("Use the road tool", func(): forge._set_tool(5); forge._set_palette(false))
 	# ---- bridges
 	head.call("Bridge  (key 7: click one end, then the other)")
-	spin.call("Lanes", 1, 4, br_lanes, 1, func(v): br_lanes = int(v))
-	spin.call("Hump in the middle (m)", 0, 8, br_rise, 0.5, func(v): br_rise = v)
+	ctl["blanes"] = spin.call("Lanes", 1, 4, br_lanes, 1, func(v): br_lanes = int(v))
+	ctl["rise"] = spin.call("Hump in the middle (m)", 0, 8, br_rise, 0.5, func(v): br_rise = v)
 	btn.call("Use the bridge tool", func(): forge._set_tool(6); forge._set_palette(false))
 	# ---- clearing the map
 	head.call("Clearing the map's own")

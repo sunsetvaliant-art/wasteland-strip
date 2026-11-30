@@ -49,28 +49,55 @@ for c in range(W):
     if np.isnan(e0) or np.isnan(e1): want = last
     step[c] = want - last
 vm = np.asarray(Image.open(os.path.join(GAME, "assets", "vegmask_north.png")).convert("RGBA")).astype(np.float32) / 255.0
+# 0.2.84: the heights first (stitched), then the ground textures by rule over the whole strip, written to
+# assets/world/north_c.bin (the game lays them with the heights) and into the dump
+V = np.zeros((H, W))
+zs_ = ZN + np.arange(H) * SPN; xs_ = XA + np.arange(W) * SPN
+for r_ in range(H):
+    t = np.clip((edge_z - zs_[r_]) / STITCH, 0, 1)
+    keep = 1.0 - t * t * (3 - 2 * t)
+    V[r_] = buf[r_] + step * keep
+from scipy.ndimage import gaussian_filter, map_coordinates
+gy, gx = np.gradient(V, SPN)
+slope = np.hypot(gx, gy)
+# the plant map, smooth (bilinear, then a little blur: its 10 m pixels made stair-steps)
+pz = (zs_ + 19960.0) / 10.0 - 0.5; px = (xs_ - 8480.0) / 10.0 - 0.5
+PZ, PX = np.meshgrid(pz, px, indexing="ij")
+m_r = gaussian_filter(map_coordinates(vm[..., 0], [PZ, PX], order=1, mode="nearest"), 1.2)
+m_g = gaussian_filter(map_coordinates(vm[..., 1], [PZ, PX], order=1, mode="nearest"), 1.2)
+noise = np.sin(xs_[None, :] * 0.031 + np.sin(zs_[:, None] * 0.023) * 2.0) * np.sin(zs_[:, None] * 0.027 + np.sin(xs_[None, :] * 0.019) * 2.0)
+base = np.zeros((H, W), np.uint32); ov = np.full((H, W), 8, np.uint32)
+bl = np.clip((noise * 0.5 + 0.5) * 255, 0, 255).astype(np.uint32)
+fo = m_r > 0.5
+base[fo] = 1; ov[fo] = 0; bl[fo] = np.clip((0.75 - m_r[fo]) * 600, 0, 120).astype(np.uint32)
+st = (slope > 0.75) & ~fo
+base[st] = 5; ov[st] = 1; bl[st] = 90
+sd = m_g > 0.35
+base[sd] = 4; ov[sd] = 8; bl[sd] = np.clip((0.5 - m_g[sd]) * 900, 0, 140).astype(np.uint32)
+wet = V < 0.25
+base[wet] = 7; ov[wet] = 7; bl[wet] = 0
+# by the old map edge: fade from the old map's own ground (mirrored across) into these over the stitch
+keepz = 1.0 - np.clip((edge_z - zs_) / STITCH, 0, 1); keepz = keepz * keepz * (3 - 2 * keepz)
+mir = np.zeros((H, W), np.uint32)
+for r_ in range(H):
+    z = zs_[r_]
+    if keepz[r_] <= 0.02: continue
+    for c in range(W):
+        mir[r_, c] = get_base(xs_[c], edge_z + (edge_z - z) + 5.0)
+fade = (keepz[:, None] > 0.02) & ~wet & ~sd
+ov = np.where(fade, mir, ov); bl = np.where(fade, np.clip(keepz[:, None] * 255, 0, 255).astype(np.uint32), bl)
+CTL = ((base << 27) | (ov << 22) | (bl << 14)).astype(np.uint32)
+CTL.astype("<u4").tofile(os.path.join(GAME, "assets", "world", "north_c.bin"))
+print("north_c.bin written", CTL.shape)
 n = 0
 for r_ in range(H):
-    z = ZN + r_ * SPN
-    t = np.clip((edge_z - z) / STITCH, 0, 1)
-    keep = 1.0 - t * t * (3 - 2 * t)
+    z = zs_[r_]
     for c in range(W):
-        x = XA + c * SPN
-        v = buf[r_, c] + step[c] * keep
+        x = xs_[c]
         rr, j, i = at(x, z)
         if rr is None: continue
-        rr[0][j, i] = v
-        # the ground: as _north_ground
-        idv = get_base(x, edge_z + (edge_z - z) + 5.0)
-        if v < 0.25: idv = 7
-        else:
-            px = min(max(int((x - 8480.0) / 10.0), 0), vm.shape[1] - 1)
-            pz = min(max(int((z + 19960.0) / 10.0), 0), vm.shape[0] - 1)
-            m = vm[pz, px]
-            if m[1] > 0.35: idv = 4
-            elif m[0] > 0.5: idv = 1
-            elif idv == 4: idv = 8
-        rr[1][j, i] = (rr[1][j, i] & np.uint32(~(31 << 27) & 0xFFFFFFFF)) | np.uint32(idv << 27)
+        rr[0][j, i] = V[r_, c]
+        rr[1][j, i] = CTL[r_, c]
         rr[2] = True
         n += 1
 for k, r in regs.items():

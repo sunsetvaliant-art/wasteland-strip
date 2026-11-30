@@ -178,6 +178,18 @@ func _process_inner(dt: float) -> void:
 		elif t.body != null and d > UNCOLLIDE_R:
 			(t.body as Node).queue_free(); t.body = null
 
+## 0.2.84: the town kerbs, footpaths and driveways gone (the Forge's "wipe the local streets"): nothing more is built
+## and what's standing comes down
+func off() -> void:
+	_index = {}
+	_masks.clear()
+	for k in _tiles.keys():
+		var t: Dictionary = _tiles[k]
+		if not t.get("pending", false):
+			_free(t)
+			if t.get("body") != null and is_instance_valid(t.body): (t.body as Node).queue_free()
+	_tiles.clear()
+
 func _dist(k: Vector2i, me: Vector3) -> float:
 	var cx := _ox + (k.x + 0.5) * TILE; var cz := _oz + (k.y + 0.5) * TILE
 	return maxf(0.0, Vector2(me.x - cx, me.z - cz).length() - TILE * 0.7)

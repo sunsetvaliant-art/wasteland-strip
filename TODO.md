@@ -2,7 +2,30 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0083, 2026-11-30.
+Newest requests at the top of each section. Last updated: patch 0084, 2026-11-30.
+
+## Forge fixes, layouts, trees, Queensland ground 2026-11-30 (0084)
+User: "ctrl + z just turns me back to a human instead of undoing a building. And can you make a menu show in the
+pallette for the building variation options. And any chance you can save the current map layout with all the
+buildings, and in the pause menu give me an option to wipe the building pallete clean? Also please take a look at the
+drawing layering for the new generated trees, they're opaque and the parts of the trees that are infront of billboards
+are completely see through from the player pov." / "Also on the queensland side it appears as if the satellite
+heightmap and textures are still in existence ... The terrain is a totally different colour. Please fix ... whatever
+it takes to obtain the lidar for that, and to match it to the terrain that we currently have on the nsw side"
+- [x] 0084 Ctrl+Z undoes in the Forge (Z with Ctrl held no longer leaves the Forge)
+- [x] 0084 Building options: Tab opens straight on the Builder tab while a build tool is in hand; a panel on screen
+      shows what the next click makes; [ ] changes kind / lanes, Shift+[ ] storeys / kerb / hump
+- [x] 0084 Pause menu -> "Map layout": save the map as it is under a name, load or delete saved layouts, wipe all the
+      buildings (the map's, optionally yours too), wipe the local streets (and town kerbs and footpaths; highways and
+      main roads stay), back to the original map
+- [x] 0084 Generated trees drew in the transparent pass (sorted by whole chunks against the cane and grass cards, so
+      cards behind showed through the leaves): back in the opaque pass, alpha-tested with soft edges
+- [x] 0084 Queensland LiDAR across the whole north: the main map's Queensland hills (Currumbin, Tallebudgera,
+      Tomewin), the border strip (junk the service returns outside Queensland filtered out this time), and new ground
+      where there was none (west of the strip, north of the old map edge: Currumbin Valley, Elanora) with plants and
+      ground textures. The strip's ground textures by rule (no more cane-paddock blocks mirrored from down south)
+- [ ] The new Queensland ground west of the strip has no roads, towns or buildings yet (the Forge can add them)
+- [ ] Two small patches near Currumbin / Bilambil where the LiDAR service only had junk are smoothed over
 
 ## Forge: draw your own world 2026-11-30 (0083)
 User: "In forge mode, I want a building generator where I select the 4 corners of a building footprint on the ground,

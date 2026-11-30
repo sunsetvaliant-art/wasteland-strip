@@ -4,6 +4,24 @@ func _ready() -> void:
 	await get_tree().create_timer(9.0).timeout
 	var main = get_tree().root.get_node_or_null("Main")
 	var fw: ForgeWorld = main.forge.fw
+	if OS.get_environment("FT_PHASE") == "ui":
+		# the palette, open on a tab (FT_TAB), and the building tool's on-screen panel -> /tmp/shots/ui_*.png
+		main.forge.toggle()
+		await get_tree().create_timer(1.0).timeout
+		main.forge._set_tool(4)
+		await get_tree().create_timer(1.5).timeout
+		get_viewport().get_texture().get_image().save_png("/tmp/shots/ui_tool.png")
+		main.forge._set_palette(true)
+		var tabs: TabContainer = main.forge.palette.get_node_or_null("Tabs") if main.forge.palette else null
+		if tabs == null: tabs = main.forge.palette.find_children("*", "TabContainer", true, false)[0]
+		var want := OS.get_environment("FT_TAB")
+		for c in tabs.get_child_count():
+			if tabs.get_child(c).name == want: tabs.current_tab = c
+		await get_tree().create_timer(1.5).timeout
+		get_viewport().get_texture().get_image().save_png("/tmp/shots/ui_palette.png")
+		print("FT ui shots saved")
+		get_tree().quit()
+		return
 	if OS.get_environment("FT_PHASE") == "shot":
 		# a little street for the screenshots: the map's buildings and streets cleared round it, a road with kerbs,
 		# houses along it (one, two and three storeys), a country road off it and a bridge

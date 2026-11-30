@@ -62,6 +62,19 @@ for ty in range(tiles_y):
         a[(a <= NODATA + 1) | (a < -50) | (a > 2000)] = np.nan
         M[ty * TY:(ty + 1) * TY, tx * TX:(tx + 1) * TX] = a
 print("mosaic", M.shape, "valid", round(float(np.isfinite(M).mean()), 3))
+# 0.2.84: outside Queensland the service hands back junk (a checker of repeated tiles), cut off from the real data by a
+# no-data line along the state's tile edges: keep only the finite areas joined to points that are surely Queensland
+# (Kirra hill, Tugun, the airport)
+from scipy.ndimage import label
+lab, nlab = label(np.isfinite(M))
+keep_ids = set()
+for (sx, sz) in [(12000.0, -18500.0), (10000.0, -19300.0), (11000.0, -19000.0), (13500.0, -18700.0)]:
+    fxs = (mx(lon_of(sx)) - X0m) / PX; fys = (Y1m - my(lat_of(sz))) / PX
+    k = lab[int(fys), int(fxs)]
+    if k > 0: keep_ids.add(int(k))
+M[~np.isin(lab, list(keep_ids))] = np.nan
+del lab
+print("kept as Queensland", round(float(np.isfinite(M).mean()), 3), "components", keep_ids)
 
 # ---- onto the 5 m grid: mean of the 1.25 m pixels in each 5 m cell (4 x 4), NaN where mostly empty
 LON, LAT = np.meshgrid(lon_of(xs), lat_of(zs))
@@ -75,6 +88,11 @@ for dy in (-1.5, -0.5, 0.5, 1.5):
         acc += np.where(ok, v, 0.0); cnt += ok
 Q = np.where(cnt >= 10, acc / np.maximum(cnt, 1), np.nan)
 have = np.isfinite(Q)
+# and point by point: within a tree's height of the old ground over 100 m round (catches junk the cut missed)
+from scipy.ndimage import median_filter
+E = median_filter(np.where(have, np.abs(np.nan_to_num(Q) - old), 99.0).astype(np.float32), size=21)
+have &= E < 15.0
+Q = np.where(have, Q, np.nan)
 print("Queensland lidar covers", round(float(have.mean()), 3), "of the strip")
 if not have.any():
     sys.exit("no data")
@@ -93,8 +111,13 @@ m = np.clip((m - 0.5) * 2.0, 0, 1) * core
 seam = np.clip((-16960.0 - 120.0 - zs) / 60.0, 0, 1)[:, None]          # 0 at the old map edge, 1 from 180 m north
 ex = np.clip(np.minimum(xs - XA, XA + (W - 1) * SP - xs) / 150.0 - 0.2, 0, 1)[None, :]
 far = np.clip((zs - ZN) / 150.0 - 0.2, 0, 1)[:, None]
+# 0.2.84: the west edge isn't the world's edge any more (Queensland LiDAR ground goes on west of it, tools/qld_main.py
+# EXT): no easing down there, the LiDAR right to the edge
+ex = np.clip((XA + (W - 1) * SP - xs) / 150.0 - 0.2, 0, 1)[None, :]
 m = m * seam * np.minimum(ex, far)
 Qf = np.where(have, Q, old)
+# the old file eased its west edge down to the sea over 150 m: where there's no LiDAR there either, lift it back with
+# the nearest LiDAR column's heights (none expected: Queensland reaches right across)
 new = old * (1 - m) + Qf * m
 new = np.maximum(new, 0.0)
 print("changed cells", int((np.abs(new - old) > 0.05).sum()), "mean |change| where changed", round(float(np.mean(np.abs(new - old)[np.abs(new - old) > 0.05])), 2))

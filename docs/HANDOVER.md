@@ -431,3 +431,13 @@ From the user's lists and the docs:
   north_h.bin from the QLD ImageServer (Web Mercator tiles, cached in /home/claude/qld). main.gd now runs
   _extend_north BEFORE CoastFix; tools/merge_north.py makes /tmp/tdn (the dump with the strip as the game lays it) and
   coast_fix.py / ground_fix.py run on that. River fix skips the strip (worked out before it existed).
+- 0084: Queensland ground. tools/qld_main.py (main map, z >= -16960: the GAME frame, SX/SZ from tools/geo.py, not the
+  short one the strip uses) and EXT=1 (new ground x -8960..8480, z -19960..-16960) write /home/claude/qld/apply/*.bin;
+  tools/apply_heights.gd writes them into res://terrain (backup of the original regions: /home/claude/terrain_bak).
+  The QLD ImageServer returns junk (repeated tiles) outside Queensland: keep only the finite area joined to known
+  Queensland points (full-res label), check against the old ground (median |d| over 100 m < 15 m), and two junk
+  blocks by box. Strip ground textures: tools/merge_north.py writes assets/world/north_c.bin (control words, laid by
+  _extend_north with set_control); veg mirrors the main masks west of the strip. Then re-dump (dump_terrain.gd),
+  merge_north, coast_fix.py and ground_fix.py on /tmp/tdn. Foliage and grass_scan shaders: no depth_prepass_alpha.
+  Pause menu "Map layout" -> ForgeWorld.save_layout / load_layout / wipe_buildings (Buildings.wipe_all) /
+  wipe_streets (Streets.off) / restore_original; layouts in user://forge/layouts/<name>.json.

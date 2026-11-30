@@ -443,7 +443,14 @@ func _extend_north() -> void:
 		if is_nan(e0) or is_nan(e1): want = last
 		step[c] = want - last
 		worst = maxf(worst, absf(step[c])); mean += absf(step[c])
-	var vm: Image = load("res://assets/vegmask_north.png") if ResourceLoader.exists("res://assets/vegmask_north.png") else null
+	# 0.2.84: the strip's ground textures, worked out offline (tools/merge_north.py): mud under water, sand on the
+	# beaches, forest litter in the bush, earth on the steep ground, grass and rough grass in drifts, fading into the
+	# old map's own across the seam. (Was: mirrored from the cane country south of the seam, on the plant map's 10 m
+	# pixels: brown blocks with stepped edges all over Kirra and the airport.)
+	var ctl := FileAccess.get_file_as_bytes("res://assets/world/north_c.bin")
+	var has_ctl := sand and ctl.size() == w * h * 4
+	var vm: Image = null
+	if not has_ctl and ResourceLoader.exists("res://assets/vegmask_north.png"): vm = load("res://assets/vegmask_north.png")
 	var i := 0
 	for r in h:
 		var z := zn + r * sp
@@ -454,7 +461,8 @@ func _extend_north() -> void:
 			i += 2
 			var p := Vector3(xa + c * sp, 0, z)
 			data.set_height(p, v)
-			if sand: data.set_control_base_id(p, _north_ground(data, p, v, edge_z, vm))
+			if has_ctl: data.set_control(p, ctl.decode_u32(i * 2 - 4))
+			elif sand: data.set_control_base_id(p, _north_ground(data, p, v, edge_z, vm))
 	data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
 	if sand: data.update_maps(Terrain3DRegion.TYPE_CONTROL)
 	print("PROBE terrain north: ", w * h, " points in ", Time.get_ticks_msec() - t0, " ms, at the mall ", data.get_height(Vector3(13798, 0, -17250)),

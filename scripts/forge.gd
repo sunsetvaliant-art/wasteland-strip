@@ -58,6 +58,7 @@ var palette: PanelContainer
 var inspector: PanelContainer
 var inspect_target: Node3D
 var fw: ForgeWorld            # 0.2.83: buildings, roads and bridges
+var pal_tabs: TabContainer
 
 func setup(m) -> void:
 	main = m
@@ -120,7 +121,8 @@ func toggle() -> void:
 	beam.visible = false
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("forge") and not get_tree().paused:
+	# 0.2.84: not with Ctrl held (Ctrl+Z is undo; the action matched it and threw you out of the Forge)
+	if e.is_action_pressed("forge") and not get_tree().paused and not (e is InputEventWithModifiers and (e as InputEventWithModifiers).ctrl_pressed):
 		if not Settings.creative() and not active:
 			_toast_world("Forge is off in survival mode  ·  Esc  ->  Mode to switch to creative")
 			return
@@ -182,6 +184,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k == KEY_E and tool == 1 and held: held_rot = true
 		elif k == KEY_BRACKETLEFT and tool == 3: strength = max(0.1, strength - 0.1)
 		elif k == KEY_BRACKETRIGHT and tool == 3: strength = min(3.0, strength + 0.1)
+		elif (k == KEY_BRACKETLEFT or k == KEY_BRACKETRIGHT) and tool >= 4: fw.quick(tool, -1 if k == KEY_BRACKETLEFT else 1, e.shift_pressed)
 	if e is InputEventKey and not e.pressed and e.physical_keycode == KEY_E:
 		held_rot = false
 	if e is InputEventMouseButton and e.pressed:
@@ -875,12 +878,17 @@ func _pick(it: Dictionary) -> void:
 	_set_palette(false)
 
 func _set_tool(t: int) -> void:
+	if t >= 4 and t != tool: _toast("Tab: the Builder options  ·  [ ] quick change")
 	tool = t
 	_release()
 
 func _set_palette(on: bool) -> void:
 	palette_open = on
 	palette.visible = on
+	# 0.2.84: with a build tool in hand, open on the Builder tab
+	if on and tool >= 4 and pal_tabs:
+		var b := pal_tabs.get_node_or_null("Builder")
+		if b: pal_tabs.current_tab = b.get_index()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
 
 ## a message even when the Forge UI isn't up
@@ -934,6 +942,7 @@ func _build_ui() -> void:
 	palette.visible = false
 	ui.add_child(palette)
 	var tabs := TabContainer.new()
+	pal_tabs = tabs
 	palette.add_child(tabs)
 	var cat := Car.catalog()
 	var veh := []

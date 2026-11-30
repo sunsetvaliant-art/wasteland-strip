@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_prepass_alpha;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;   // 0.2.84: opaque pass (was depth_prepass_alpha)
 // Scanned grass clumps (Poly Haven, CC0): the photo texture with alpha cut-out, normal map, wind that bends the tips
 // more than the roots, light coming through the blades, and a per-clump dry / green variation.
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;

@@ -13,6 +13,13 @@ var mode_btn: Button
 var forge_btn: Button
 var garage_btn: Button
 var credits_panel: Control
+var layout_panel: Control       # 0.2.84: map layouts (save, load, wipe)
+var _lay_list: ItemList
+var _lay_name: LineEdit
+var _lay_status: Label
+var _lay_mine: CheckBox
+var _confirm: ConfirmationDialog
+var _confirm_fn: Callable
 
 const ACCENT := Color(0.94, 0.65, 0.23)
 
@@ -46,7 +53,7 @@ func setup(m) -> void:
 	home.add_child(ver)
 	home.add_child(_spacer(24))
 	_btn(home, "Resume", close)
-	_btn(home, "Settings", func(): settings_panel.visible = not settings_panel.visible)
+	_btn(home, "Settings", func(): settings_panel.visible = not settings_panel.visible; layout_panel.visible = false)
 	_btn(home, "Your survivor (body and looks)", func(): main.char_screen.show_screen())
 	mode_btn = _btn(home, "", _toggle_mode)
 	forge_btn = _btn(home, "Forge mode  (Z)", func(): close(); main.forge.toggle())
@@ -58,14 +65,19 @@ func setup(m) -> void:
 		close()
 		if main.forge.active: main.forge.toggle()
 		main.body_tools.show_tools())
+	_btn(home, "Map layout: save, load, wipe", func():
+		layout_panel.visible = not layout_panel.visible
+		settings_panel.visible = false; credits_panel.visible = false
+		_refresh_layouts())
 	_btn(home, "Reset world", func(): main.reset_world())
 	_btn(home, "Multiplayer (LAN)", func():
 		mp_panel.visible = not mp_panel.visible
 		main.net.listen_for_games(mp_panel.visible)
 		_refresh_mp())
-	_btn(home, "Credits", func(): credits_panel.visible = not credits_panel.visible)
+	_btn(home, "Credits", func(): credits_panel.visible = not credits_panel.visible; layout_panel.visible = false)
 	_btn(home, "Quit to desktop", func(): get_tree().quit())
 	_build_credits()
+	_build_layouts()
 	_build_settings()
 	_build_mp()
 	root.visible = false
@@ -96,6 +108,7 @@ func show_menu() -> void:
 	open = true
 	root.visible = true
 	settings_panel.visible = false
+	layout_panel.visible = false
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -337,6 +350,103 @@ func _build_credits() -> void:
 	s += "\nTextures, grass and props: Poly Haven (CC0).\nCharacters: Meshy, animated with Mixamo.\nEngine: Godot (MIT), terrain: Terrain3D (MIT), physics: Jolt (MIT).\nEngine, gun and creature sounds: synthesised for this game.\n\nMap data: roads, towns and buildings © OpenStreetMap contributors (ODbL); building outlines from Microsoft Global ML Building Footprints via Overture Maps Foundation (ODbL)."
 	t.text = s
 	credits_panel.add_child(t)
+
+# ---------------------------------------------------------------- 0.2.84: map layouts
+func _build_layouts() -> void:
+	layout_panel = PanelContainer.new()
+	layout_panel.position = Vector2(460, 140)
+	layout_panel.custom_minimum_size = Vector2(700, 0)
+	layout_panel.visible = false
+	root.add_child(layout_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	layout_panel.add_child(vb)
+	var head := func(t: String) -> void:
+		var l := Label.new(); l.text = t
+		l.add_theme_font_size_override("font_size", 22)
+		l.add_theme_color_override("font_color", ACCENT)
+		vb.add_child(l)
+	head.call("Save the map as it is now")
+	var note := Label.new()
+	note.text = "Everything: the map's own buildings and roads as you've left them, and all you've built and placed in the Forge."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(680, 0)
+	note.modulate = Color(1, 1, 1, 0.75)
+	vb.add_child(note)
+	var hb := HBoxContainer.new(); vb.add_child(hb)
+	_lay_name = LineEdit.new()
+	_lay_name.placeholder_text = "name (e.g. original map, my town v1)"
+	_lay_name.custom_minimum_size = Vector2(420, 44)
+	hb.add_child(_lay_name)
+	var sv := Button.new(); sv.text = "Save layout"; sv.custom_minimum_size = Vector2(200, 44)
+	sv.pressed.connect(func():
+		var n: String = main.forge.fw.save_layout(_lay_name.text)
+		_lay_status.text = "Saved as \"%s\"" % n
+		_refresh_layouts())
+	hb.add_child(sv)
+	head.call("Saved layouts")
+	_lay_list = ItemList.new()
+	_lay_list.custom_minimum_size = Vector2(680, 150)
+	vb.add_child(_lay_list)
+	var hb2 := HBoxContainer.new(); vb.add_child(hb2)
+	var ld := Button.new(); ld.text = "Load it (the world starts again)"; ld.custom_minimum_size = Vector2(330, 44)
+	ld.pressed.connect(func():
+		var sel := _lay_list.get_selected_items()
+		if sel.is_empty(): _lay_status.text = "Pick one in the list first"; return
+		var n := _lay_list.get_item_text(sel[0])
+		_ask("Load \"%s\"? What's on the map now is replaced (save it first if you want to keep it)." % n, func():
+			close(); main.forge.fw.load_layout(n)))
+	hb2.add_child(ld)
+	var dl := Button.new(); dl.text = "Delete it"; dl.custom_minimum_size = Vector2(160, 44)
+	dl.pressed.connect(func():
+		var sel := _lay_list.get_selected_items()
+		if sel.is_empty(): return
+		var n := _lay_list.get_item_text(sel[0])
+		_ask("Delete the saved layout \"%s\"?" % n, func():
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeWorld.LAYOUTS + "/" + n + ".json"))
+			_refresh_layouts()))
+	hb2.add_child(dl)
+	head.call("Wipe the slate")
+	_lay_mine = CheckBox.new()
+	_lay_mine.text = "and the buildings I made in the Forge"
+	vb.add_child(_lay_mine)
+	var hb3 := HBoxContainer.new(); vb.add_child(hb3)
+	var wb := Button.new(); wb.text = "Wipe all the buildings"; wb.custom_minimum_size = Vector2(330, 44)
+	wb.pressed.connect(func():
+		_ask("Take every one of the map's buildings away%s? Save a layout first if you might want them back (\"Back to the original map\" also brings them back)." % (" and yours" if _lay_mine.button_pressed else ""), func():
+			var n: int = main.forge.fw.wipe_buildings(_lay_mine.button_pressed)
+			_lay_status.text = "%d buildings taken away. Bare land to build on." % n))
+	hb3.add_child(wb)
+	var ws := Button.new(); ws.text = "Wipe the local streets"; ws.custom_minimum_size = Vector2(330, 44)
+	ws.pressed.connect(func():
+		_ask("Take away every local street, with the town kerbs, footpaths and driveways? Highways and main roads stay.", func():
+			var n: int = main.forge.fw.wipe_streets()
+			_lay_status.text = "%d local streets taken away; highways and main roads stay." % n))
+	hb3.add_child(ws)
+	var og := Button.new(); og.text = "Back to the original map"; og.custom_minimum_size = Vector2(330, 44)
+	og.pressed.connect(func():
+		_ask("Go back to the map as it came? Everything you've built, placed and taken away goes (it's saved first as the layout \"before going back to the original\").", func():
+			close(); main.forge.fw.restore_original()))
+	vb.add_child(og)
+	_lay_status = Label.new()
+	_lay_status.modulate = Color(0.7, 1.0, 0.7)
+	vb.add_child(_lay_status)
+	_confirm = ConfirmationDialog.new()
+	_confirm.process_mode = Node.PROCESS_MODE_ALWAYS
+	_confirm.confirmed.connect(func(): if _confirm_fn.is_valid(): _confirm_fn.call())
+	root.add_child(_confirm)
+
+func _ask(text: String, fn: Callable) -> void:
+	_confirm.dialog_text = text
+	_confirm.dialog_autowrap = true
+	_confirm.size = Vector2i(560, 200)
+	_confirm_fn = fn
+	_confirm.popup_centered()
+
+func _refresh_layouts() -> void:
+	if _lay_list == null: return
+	_lay_list.clear()
+	for n in ForgeWorld.layouts(): _lay_list.add_item(n)
 
 func _btn(parent: Control, text: String, cb: Callable) -> Button:
 	var b := Button.new()

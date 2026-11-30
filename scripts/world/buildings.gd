@@ -607,8 +607,8 @@ func remove_lot(i: int) -> void:
 		_occ.erase(i)
 	var c := _cell_of(i)
 	(cells.get(c, []) as Array).erase(i)
-	for k in _q:
-		(_q[k] as Array).erase(i)
+	for k in _q_keys(i):
+		if _q.has(k): (_q[k] as Array).erase(i)
 	_dirty[c] = true
 	if lod.has(c) and (cells.get(c, []) as Array).is_empty():
 		if lod[c]: (lod[c] as Node).queue_free()
@@ -618,16 +618,55 @@ func remove_lot(i: int) -> void:
 	lots[i] = ["gone", l[1], l[2], 0.0, 0.0, 0.0, 0]
 
 func _index_lot(i: int) -> void:
-	var l: Array = lots[i]
 	var c := _cell_of(i)
 	if not cells.has(c): cells[c] = []
 	cells[c].append(i)
-	var r := sqrt(float(l[4]) * float(l[4]) + float(l[5]) * float(l[5])) * 0.5 + 6.0
+	for k in _q_keys(i):
+		if not _q.has(k): _q[k] = []
+		_q[k].append(i)
+
+## the 50 m query squares a lot is filed under (generous: its diagonal plus verandahs and awnings)
+func _q_keys(i: int) -> Array:
+	var l: Array = lots[i]
+	var r := sqrt(float(l[4]) * float(l[4]) + float(l[5]) * float(l[5])) * 0.5 + 12.0
+	var out := []
 	for gx in range(floori((float(l[1]) - r) / 50.0), floori((float(l[1]) + r) / 50.0) + 1):
 		for gz in range(floori((float(l[2]) - r) / 50.0), floori((float(l[2]) + r) / 50.0) + 1):
-			var k := Vector2i(gx, gz)
-			if not _q.has(k): _q[k] = []
-			_q[k].append(i)
+			out.append(Vector2i(gx, gz))
+	return out
+
+## 0.2.84: every building off the map at once (bare land to build on), but those in keep. Returns how many went.
+func wipe_all(keep: Array = []) -> int:
+	var kept := {}
+	for i in keep: kept[int(i)] = true
+	for i in full.keys():
+		if not kept.has(i): _drop_full(i)
+	for i in _boxes.keys():
+		if not kept.has(i):
+			if is_instance_valid(_boxes[i]): (_boxes[i] as Node).queue_free()
+			_boxes.erase(i)
+	for i in _occ.keys():
+		if not kept.has(i):
+			if is_instance_valid(_occ[i]): (_occ[i] as Node).queue_free()
+			_occ.erase(i)
+	for c in lod:
+		if lod[c]: (lod[c] as Node).queue_free()
+	lod.clear()
+	_dirty.clear()
+	_want_full.clear()
+	_floor.clear()
+	cells.clear()
+	_q.clear()
+	var n := 0
+	for i in lots.size():
+		var l: Array = lots[i]
+		if kept.has(i):
+			_index_lot(i)
+			_dirty[_cell_of(i)] = true
+		elif str(l[0]) != "gone":
+			lots[i] = ["gone", l[1], l[2], 0.0, 0.0, 0.0, 0]
+			n += 1
+	return n
 
 ## The lot whose walls (plus pad) take in (x, z), built or not; -1 if none
 func lot_under(pt: Vector3, pad := 0.5) -> int:
