@@ -11,7 +11,7 @@ extends Node3D
 ##   0.2.83 (ForgeWorld, the Builder tab): 5 Building (click 4 corners) · 6 Road (click nodes, Enter lays it)
 ##             · 7 Bridge (click both ends) · Backspace / RMB takes the last click back · Delete takes buildings, roads
 ##             and bridges too
-##   Ctrl+S save layout (and terrain) · Ctrl+Z undo · Esc closes the palette, then the pause menu
+##   Ctrl+S save layout (and terrain) · Z undo (hold Z: back to human) · Esc closes the palette, then the pause menu
 
 const LAYOUT := "user://forge/layout.json"
 const SHIPPED := "res://forge/layout.json"
@@ -123,12 +123,21 @@ func toggle() -> void:
 	beam.visible = false
 
 func _unhandled_input(e: InputEvent) -> void:
-	# 0.2.84: not with Ctrl held (Ctrl+Z is undo; the action matched it and threw you out of the Forge)
-	if e.is_action_pressed("forge") and not get_tree().paused and not (e is InputEventWithModifiers and (e as InputEventWithModifiers).ctrl_pressed):
-		if not Settings.creative() and not active:
-			_toast_world("Forge is off in survival mode  ·  Esc  ->  Mode to switch to creative")
-			return
-		toggle()
+	# 0.2.91: in the Forge, Z on its own is undo (Ctrl+Z also dropped you, Ctrl being fly-down); hold it to go
+	# back to human. From outside, Z still takes you in.
+	if e.is_action_pressed("forge") and not e.is_echo() and not get_tree().paused:
+		if not active:
+			if not Settings.creative():
+				_toast_world("Forge is off in survival mode  ·  Esc  ->  Mode to switch to creative")
+				return
+			toggle()
+		else:
+			_z_down = 0.0
+		get_viewport().set_input_as_handled()
+		return
+	if e.is_action_released("forge") and active and _z_down >= 0.0:
+		if _z_down < Z_HOLD: _undo()
+		_z_down = -1.0
 		get_viewport().set_input_as_handled()
 		return
 	if not active or get_tree().paused:
@@ -176,7 +185,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k == KEY_MINUS: speed = max(2.0, speed / 1.5)
 		elif k == KEY_EQUAL: speed = min(2000.0, speed * 1.5)
 		elif k == KEY_S and e.ctrl_pressed: save_layout()
-		elif k == KEY_Z and e.ctrl_pressed: _undo()
 		elif k == KEY_F: _inspect()
 		elif k == KEY_P: _drop_player()
 		elif k == KEY_G and tool == 0: snap_ground = not snap_ground
@@ -213,7 +221,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		_release()
 
 # ---------------------------------------------------------------- per frame
+const Z_HOLD := 0.45
+var _z_down := -1.0                    # seconds Z has been held in the Forge (-1: not held)
+var _ui_snd: AudioStreamPlayer
 func _process(dt: float) -> void:
+	if _z_down >= 0.0:
+		_z_down += dt
+		if _z_down >= Z_HOLD:
+			_z_down = -1.0
+			toggle()
 	if hold_menu and active and not Input.is_physical_key_pressed(KEY_X):
 		hold_menu = false
 		if palette_open: _set_palette(false)
@@ -251,7 +267,7 @@ func _process(dt: float) -> void:
 		1: tool_txt += ("  ·  holding %s %.0f m" % [_label(held), held_dist]) if held else ""
 		3: tool_txt += "  ·  brush %.0f m  ·  strength %.1f" % [brush, strength]
 		4, 5, 6, 7, 8: tool_txt += "  ·  " + fw.hud_text(tool)
-	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  5 Building  6 Road  7 Bridge  8 Ramp/jetty  9 Town  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Ctrl+Z undo  ·  Z back to human" % [tool_txt, speed, aim_txt]
+	hud.text = "FORGE  ·  %s  ·  fly %d m/s%s\nhold X spawn menu  ·  1 Place  2 Phys gun  3 Delete  4 Terrain  5 Building  6 Road  7 Bridge  8 Ramp/jetty  9 Town  ·  Tab palette  ·  F inspect  ·  P drop player  ·  Ctrl+S save  ·  Z undo  ·  hold Z back to human" % [tool_txt, speed, aim_txt]
 
 func _physics_process(_dt: float) -> void:
 	if not active or held == null:
@@ -710,9 +726,19 @@ func _drop_player() -> void:
 	p.global_position = at + Vector3(0, 0.5, 0)
 	p.velocity = Vector3.ZERO
 
+func _ui_sound(n: String) -> void:
+	if _ui_snd == null:
+		_ui_snd = AudioStreamPlayer.new()
+		add_child(_ui_snd)
+	_ui_snd.stream = load("res://assets/audio/sfx/%s.wav" % n)
+	_ui_snd.play()
+
 func _undo() -> void:
 	if undo.is_empty():
+		_ui_sound("ui_nope")
+		_toast_world("Nothing to undo")
 		return
+	_ui_sound("ui_undo")
 	var u: Dictionary = undo.pop_back()
 	match u.op:
 		"world":

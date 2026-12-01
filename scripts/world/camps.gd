@@ -89,8 +89,11 @@ func _process_inner(dt: float) -> void:
 	if OS.get_environment("NPC_OFF") != "":
 		return
 	var me: Vector3 = main.player.vehicle.global_position if main.player.vehicle else main.player.global_position
+	# 0.2.91: flying the Forge, it's where the camera is (the camps and roadblocks never came up under you)
+	if main.forge and main.forge.active and main.get_viewport().get_camera_3d():
+		me = main.get_viewport().get_camera_3d().global_position
 	for s in sites:
-		var d: float = me.distance_to(s.pos)
+		var d: float = Vector2(me.x - s.pos.x, me.z - s.pos.z).length()
 		if d < BUILD_R and s.built == null:
 			_build(s)
 		elif d > DROP_R and s.built != null:

@@ -4,6 +4,20 @@ This is the one list. Every Claude session reads it first and updates it before 
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
 Newest requests at the top of each section. Last updated: patch 0084, 2026-11-30.
 
+## Forge undo, clear-all leftovers, trunks, wet sand 2026-12-02 (0091)
+User: "When I have cleared all buildings, fences and sero canopies remain. Tree trunks are still see through. When I
+press ctrl+z in forge to undo it also makes me go down. Can you make it just Z, and make a little noise to let you know
+it worked." "Also those footprint sounds can go entirely." "And theres no badit infrastructure at the smoke stacks. Or
+bandits" "Wet sand also looks like mud on beaches"
+- [x] 0091 Forge: Z undoes (with a click; a dull blip when there's nothing left), hold Z to go back to human; Ctrl+Z
+      gone (Ctrl is fly-down)
+- [x] 0091 Clearing all buildings takes the servos (canopies and all), wreckers' yards, landmarks and back yard fences
+      too (and the empty map the fences)
+- [x] 0091 Tree trunks keep their full mesh at any distance (the baked LODs opened gaps along their seams)
+- [x] 0091 Footstep sounds removed
+- [x] 0091 Camps and roadblocks build under the Forge camera too (they only came up round the player on foot)
+- [x] 0091 Wet beach sand: the dry sand darkened and smoothed with a sheen (the old scan read as mud)
+
 ## Gunshots, echoes, storms, bandit camps and wrecks 2026-12-01 (0090)
 User: "2. But also with new more realistic gunshots. ... Thunder also implies weather beyond rain clouds. 6. I like the
 visual presence options best." / "I can also only see the bald eagle model, he flies at 90°. I haven't seen any other

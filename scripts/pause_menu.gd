@@ -176,7 +176,7 @@ func _build_settings() -> void:
 	_check(c, "traction_foot", "Feather the throttle (W won't spin the tyres; Shift+W floors it)")
 	_check(c, "drift_assist", "Drift assist (the front wheels follow a slide)")
 	var keys := Label.new()
-	keys.text = "On foot: WASD · Shift sprint · Ctrl/C crouch · Space jump · V shoulder / first person · F get in or out\nDriving: W gas (Shift+W floors it) · S brake (Shift+S stomps) · Space handbrake · Q / E gears (P R N D) · L lights · V cab view · [ ] seat height\nForge: Z toggle · hold X spawn menu (click to spawn where you aim) · Tab palette stays open · 1 place · 2 phys gun (hold E + mouse turns it, Shift snaps) · 3 delete · 4 terrain · Ctrl+S save · Ctrl+Z undo"
+	keys.text = "On foot: WASD · Shift sprint · Ctrl/C crouch · Space jump · V shoulder / first person · F get in or out\nDriving: W gas (Shift+W floors it) · S brake (Shift+S stomps) · Space handbrake · Q / E gears (P R N D) · L lights · V cab view · [ ] seat height\nForge: Z in · in the Forge Z undo, hold Z back out · hold X spawn menu (click to spawn where you aim) · Tab palette stays open · 1 place · 2 phys gun (hold E + mouse turns it, Shift snaps) · 3 delete · 4 terrain · Ctrl+S save"
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD
 	keys.modulate = Color(1, 1, 1, 0.75)
 	c.add_child(keys)

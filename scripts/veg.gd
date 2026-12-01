@@ -110,6 +110,41 @@ var colliders: Array = []
 var density := 1.0
 var cam_last := Vector3.ZERO
 
+## 0.2.91: the bark keeps its full mesh at any distance. The baked LODs (tools/bake_veg.gd) simplified the trunks and
+## limbs too, and the simplifier split them open along their texture seams: at a low render scale (the LODs kick in
+## sooner) trunks a few metres off had gaps you could see through. Leaves keep their LODs.
+func _solid_trunks(m: Mesh) -> Mesh:
+	if not (m is ArrayMesh): return m
+	var am := m as ArrayMesh
+	var out := ArrayMesh.new()
+	for i in am.get_surface_count():
+		var mat := am.surface_get_material(i)
+		var leaf: bool = mat is ShaderMaterial and bool((mat as ShaderMaterial).get_shader_parameter("leaf"))
+		var arr := am.surface_get_arrays(i)
+		if leaf:
+			# keep the leaves' LODs
+			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], _lods_of(am, i))
+		else:
+			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr)
+		out.surface_set_material(i, mat)
+	out.resource_name = am.resource_name
+	return out
+
+func _lods_of(am: ArrayMesh, i: int) -> Dictionary:
+	# the surface's LOD index arrays straight from the server (ArrayMesh has no getter for them)
+	var sd: Dictionary = RenderingServer.mesh_get_surface(am.get_rid(), i)
+	var out := {}
+	for l in sd.get("lods", []):
+		var idx: PackedByteArray = l.index_data
+		out[float(l.edge_length)] = idx.to_int32_array() if int(sd.get("vertex_count", 0)) > 65535 else _u16(idx)
+	return out
+
+func _u16(b: PackedByteArray) -> PackedInt32Array:
+	var o := PackedInt32Array()
+	o.resize(b.size() / 2)
+	for k in o.size(): o[k] = b.decode_u16(k * 2)
+	return o
+
 ## Live from the settings menu. A density change regrows the scrub and grass.
 func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 	TREE_R = tree_r
@@ -140,12 +175,14 @@ func setup(t: Terrain3D) -> void:
 		mask2_n = load("res://assets/vegmask2_north.png")
 	if ResourceLoader.exists("res://assets/roadmask.png"):
 		roadmask = load("res://assets/roadmask.png")
+	var t_solid := Time.get_ticks_msec()
 	for k in DEF:
-		meshes[k] = load("res://assets/veg/%s.res" % k)
+		meshes[k] = _solid_trunks(load("res://assets/veg/%s.res" % k))
 		for g in DEF[k]:
 			if not groups.has(g):
 				groups[g] = []
 			groups[g].append([k, DEF[k][g]])
+	print("VEG solid trunks in %d ms" % (Time.get_ticks_msec() - t_solid))
 	for g in FOREST:
 		groups[g] = []
 		for k in FOREST[g]:

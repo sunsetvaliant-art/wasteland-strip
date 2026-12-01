@@ -180,6 +180,19 @@ func _process_inner(dt: float) -> void:
 
 ## 0.2.84: the town kerbs, footpaths and driveways gone (the Forge's "wipe the local streets"): nothing more is built
 ## and what's standing comes down
+## 0.2.91: the back yard fences go with the houses (the Forge's clear-all, the empty map): tiles built from now on
+## leave them out, and the ones standing are rebuilt without them
+var no_fences := false
+func fences_off() -> void:
+	if no_fences: return
+	no_fences = true
+	for k in _tiles.keys():
+		var t: Dictionary = _tiles[k]
+		if not t.get("pending", false):
+			_free(t)
+			if t.get("body") != null and is_instance_valid(t.body): (t.body as Node).queue_free()
+	_tiles.clear()
+
 func off() -> void:
 	_index = {}
 	_masks.clear()
@@ -295,7 +308,7 @@ func _build(k: Vector2i) -> Dictionary:
 		root.add_child(mmi)
 	# back yard fences (shared with the neighbours, corner posts and all)
 	var fg: BuildGen.Geo = null
-	if not d.fence.is_empty():
+	if not d.fence.is_empty() and not no_fences:
 		fg = BuildGen.Geo.new()
 		for fr in d.fence:
 			_fence(fg, fr, org)

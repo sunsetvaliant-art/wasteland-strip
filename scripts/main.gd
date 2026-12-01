@@ -282,12 +282,18 @@ func spawn_vehicle(kind: String, pos: Vector3, yaw := 0.0, design := {}) -> Car:
 func _empty_world() -> void:
 	var keep: Array = forge.fw.my_lots if forge and forge.get("fw") and forge.fw else []
 	if buildings: buildings.wipe_all(keep)
+	wipe_extras()
+	if streets and streets.has_method("off"): streets.off()
+	print("WORLD empty: buildings, servos, yards, landmarks and town streets off")
+
+## 0.2.91: with every building gone, what else was built goes too: the servos (canopies and all), the wreckers'
+## yards, the landmarks and the back yard fences (they stood on alone after the Forge's clear-all)
+func wipe_extras() -> void:
 	for n in [landmarks, servos, yards]:
 		if n:
 			n.process_mode = Node.PROCESS_MODE_DISABLED
 			for ch in n.get_children(): if ch is Node3D: ch.queue_free()
-	if streets and streets.has_method("off"): streets.off()
-	print("WORLD empty: buildings, servos, yards, landmarks and town streets off")
+	if streets and streets.has_method("fences_off"): streets.fences_off()
 
 ## Reset (pause menu): reload the whole world as it was saved
 func reset_world() -> void:

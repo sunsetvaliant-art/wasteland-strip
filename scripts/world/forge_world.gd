@@ -1135,6 +1135,7 @@ func wipe_buildings(mine := false) -> int:
 		my_lots.clear()
 		last_lot = -1
 	var n: int = b.wipe_all(my_lots)
+	main.wipe_extras()
 	wiped_all = true
 	removed_lots.clear()
 	save_world()
@@ -1267,6 +1268,7 @@ func load_world() -> void:
 			my_lots.append(b.add_lot(la))
 		if bool(rm.get("all", false)):
 			b.wipe_all(my_lots)
+			main.wipe_extras.call_deferred()
 			wiped_all = true
 		elif str(rm.get("ver", "")) == str(b.lots_ver):
 			for i in rm.get("ids", []):
@@ -1429,7 +1431,7 @@ func page(tabs: TabContainer) -> void:
 	ctl["tdens"] = spin.call("Street spacing (x)", 0.6, 1.6, t_density, 0.1, func(v): t_density = v)
 	btn.call("Use the town brush", func(): forge._set_tool(8); forge._set_palette(false))
 	var note4 := Label.new()
-	note4.text = "Streets on a grid along the zone's longest side (graded, with the style's kerbs), lots down both sides of the long streets with houses facing the street; the old town gets a main street of shops with a pub, church and post office, the country village a pub, hall and church, farms a farmhouse with sheds. Ctrl+Z takes the whole lot away again. Clear the map's own first (below) if the zone's already built on: lots that would land on a building are skipped."
+	note4.text = "Streets on a grid along the zone's longest side (graded, with the style's kerbs), lots down both sides of the long streets with houses facing the street; the old town gets a main street of shops with a pub, church and post office, the country village a pub, hall and church, farms a farmhouse with sheds. Z takes the whole lot away again. Clear the map's own first (below) if the zone's already built on: lots that would land on a building are skipped."
 	note4.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note4.custom_minimum_size = Vector2(500, 0)
 	vb.add_child(note4)
@@ -1445,7 +1447,7 @@ func page(tabs: TabContainer) -> void:
 		forge._toast("%d local streets taken away; highways and main roads stay (Ctrl+S keeps them gone)" % n), hb2)
 	btn.call("Bring the map's own buildings and roads back", func(): restore_map())
 	var note2 := Label.new()
-	note2.text = "Round where you're aiming (or the camera). Delete (3) takes away one at a time. Ctrl+Z undoes, Ctrl+S saves it all."
+	note2.text = "Round where you're aiming (or the camera). Delete (3) takes away one at a time. Z undoes, Ctrl+S saves it all."
 	note2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note2.custom_minimum_size = Vector2(500, 0)
 	vb.add_child(note2)

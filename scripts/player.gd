@@ -369,7 +369,7 @@ func _physics_process(dt: float) -> void:
 	if _noise_t <= 0.0 and velocity.length() > 0.5:
 		_noise_t = 0.5
 		Hearing.emit(get_tree(), global_position, 14.0 if speed >= RUN else (6.0 if not crouching else 1.5), "steps", self)
-	_footsteps(dt, speed)
+	# (0.2.91: the footstep sounds are gone: the user didn't want them)
 	var dir := (Basis(Vector3.UP, yaw) * Vector3(inp.x, 0, inp.y)).normalized()
 	var accel := 10.0 if is_on_floor() else 2.0
 	if melee.lock_t > 0.0:
