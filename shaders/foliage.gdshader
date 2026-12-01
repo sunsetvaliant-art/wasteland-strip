@@ -44,6 +44,13 @@ void fragment() {
 	vec4 c = texture(albedo_tex, UV) * albedo;
 	ALBEDO = c.rgb;
 	if (leaf) {
+		// 0.2.90: keep the crowns full further off. The mipmaps average each leaf's alpha with the gaps round it, so
+		// past a few metres more and more of every leaf fell under the cut and the crowns went thin and see-through
+		// (worse at a low render scale). Scale the alpha back up by how far down the mip chain this pixel reads.
+		vec2 tsz = vec2(textureSize(albedo_tex, 0));
+		vec2 ddx = dFdx(UV * tsz), ddy = dFdy(UV * tsz);
+		float mip = max(0.0, 0.5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
+		c.a *= 1.0 + mip * 0.28;
 		ALPHA = c.a;
 		ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 		ALPHA_ANTIALIASING_EDGE = 0.25;

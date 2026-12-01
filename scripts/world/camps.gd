@@ -77,6 +77,7 @@ func _process(dt: float) -> void:
 	Prof.add("camps", _pt)
 
 func _process_inner(dt: float) -> void:
+	if _picked: _beacons(dt)
 	_t -= dt
 	if _t > 0.0 or main == null or main.player == null:
 		return
@@ -350,3 +351,86 @@ func _loot(root: Node3D, gk: String, p: Vector3) -> void:
 	root.add_child(rb)
 	var gy: float = main.ground_at(p.x, p.z)
 	rb.global_transform = Transform3D(Basis(Vector3.UP, randf() * TAU) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(p.x, gy + 0.3, p.z))
+
+# ---------------------------------------------------------------- 0.2.90: seen from a distance
+## Every camp with people in it keeps its fire going: by day a column of wood smoke climbs from it a couple of
+## hundred metres and leans off downwind (you can pick the camps out across the valley from a ridge), by night the
+## fire is a point of orange light you can see for kilometres.
+const BEACON_R := 7000.0
+var _bk := {}                          # site index -> {node, plume, glow}
+func _beacons(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return
+	var sky: SkyCycle = SkyCycle.inst
+	var night: float = sky.night if sky else 0.0
+	var rain: float = sky.rain if sky else 0.0
+	for i in sites.size():
+		var s: Dictionary = sites[i]
+		var d: float = cam.global_position.distance_to(s.pos)
+		var live: bool = d < BEACON_R and not s.get("cleared", false)
+		if not live:
+			if _bk.has(i):
+				(_bk[i].node as Node).queue_free()
+				_bk.erase(i)
+			continue
+		if not _bk.has(i): _bk[i] = _beacon(s)
+		var b: Dictionary = _bk[i]
+		var plume: CPUParticles3D = b.plume
+		plume.emitting = night < 0.6 and rain < 0.7
+		var glow: MeshInstance3D = b.glow
+		glow.visible = night > 0.25 and d > 60.0
+		if glow.visible:
+			# a few pixels however far: the size grows with the distance; dimmer in rain
+			glow.scale = Vector3.ONE * maxf(1.0, d * 0.0035)
+			(glow.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.55, 0.2) * clampf(night * 1.3, 0.0, 1.0) * (1.0 - rain * 0.6)
+
+func _beacon(s: Dictionary) -> Dictionary:
+	var n := Node3D.new()
+	add_child(n)
+	var y: float = main.ground_at(s.pos.x, s.pos.z)
+	n.global_position = Vector3(s.pos.x, y, s.pos.z)
+	# the smoke: big soft lit puffs rising slow, swelling, drifting downwind
+	var p := PuffFX.make("dust", 90, 55.0, 14.0)
+	p.color = Color(0.8, 0.8, 0.79, 0.7)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 1.5
+	p.direction = Vector3.UP
+	p.spread = 6.0
+	p.initial_velocity_min = 3.4
+	p.initial_velocity_max = 4.4
+	p.gravity = Vector3(0.05, -0.006, 0.02)
+	p.damping_min = 0.01; p.damping_max = 0.03
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.3))
+	curve.add_point(Vector2(0.25, 1.3))
+	curve.add_point(Vector2(1.0, 3.6))
+	p.scale_amount_curve = curve
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 0.0))
+	grad.add_point(0.06, Color(1, 1, 1, 0.75))
+	grad.add_point(0.6, Color(1, 1, 1, 0.45))
+	grad.set_color(grad.get_point_count() - 1, Color(1, 1, 1, 0.0))
+	p.color_ramp = grad
+	p.visibility_aabb = AABB(Vector3(-250, -10, -250), Vector3(500, 330, 500))
+	p.preprocess = 60.0
+	n.add_child(p)
+	p.position = Vector3(0, 1.5, 0)
+	p.emitting = true
+	# the fire at night: an additive glow card, unshaded, always facing you
+	var g := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.6)
+	g.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = Gun._flash_tex()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 0.55, 0.2)
+	m.disable_receive_shadows = true
+	g.material_override = m
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(g)
+	g.position = Vector3(0, 0.9, 0)
+	return {"node": n, "plume": p, "glow": g}

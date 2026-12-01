@@ -4,6 +4,31 @@ This is the one list. Every Claude session reads it first and updates it before 
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
 Newest requests at the top of each section. Last updated: patch 0084, 2026-11-30.
 
+## Gunshots, echoes, storms, bandit camps and wrecks 2026-12-01 (0090)
+User: "2. But also with new more realistic gunshots. ... Thunder also implies weather beyond rain clouds. 6. I like the
+visual presence options best." / "I can also only see the bald eagle model, he flies at 90°. I haven't seen any other
+bird." Bug reports: "The land is flickering black and the sun is moving super fast by itself" / "Leaf piles float off
+the ground when on a slope, and trees are still see through"
+- [x] 0090 Gunshots from real recordings (SSE Library, CC0), six classes (rifle, carbine, .22, pistol, magnum,
+      shotgun), layered by distance: the close bang, the far thump and roll; sound arrives late with distance
+      (343 m/s); the place answers (open paddock roll, forest scatter, town slaps, indoor boom); echoes off the real
+      hills round you; a supersonic snap when a rifle round passes close, a whizz from a slow one
+- [x] 0090 Storm cells you can watch coming: towers with anvils on the horizon where they really are, rain curtains
+      under them, lightning bolts striking real spots (close ones light the land), thunder delayed by distance from
+      the strike's direction (crack close, clap mid, roll far), the gust front bending the trees and blowing dust
+      before the rain. "Storm" weather now sends a cell; tropical afternoons build their own
+- [x] 0090 Camps seen from afar: a column of wood smoke by day, the fire's glow at night
+- [x] 0090 Burnt-out wrecks on the verges of the main roads and tracks; bandit roadblocks (a chicane of burnt cars,
+      drums and tyres), mostly near camps; the patrols slow and weave through them
+- [x] 0090 Birds: the eagle (and the gulls) faced the right way; birds spawn closer and move about more, and in the
+      Forge too
+- [x] 0090 Black flickering land and a white blob opposite the sun at dawn and dusk (and NaNs across half the night
+      sky): fixed in the sky shader
+- [x] 0090 Leaf litter fitted to the ground under each piece (smaller pieces, none on steep slopes); tree crowns keep
+      their leaves further off (no more see-through canopies at a low render scale)
+- [ ] Sonniss gun recordings to replace the old SSE ones, if the user links the desktop app or drops them in Drive
+- [ ] Camps: building one near you can stall a frame for about a second (Prof "camps" 1047 ms in a bug report)
+
 ## Sky, smoke, bandits, empty map, forests, birds, cows 2026-12-01
 User: "Can you make the Skybox more believable? Whilst still working with the clouds we have? Also noticed soot and
 rooster tails are not volumetric clouds, just square particles. ... we need bandit patrols! Cars need a second seat,

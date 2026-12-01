@@ -17,17 +17,17 @@ const TYPES := {
 	# glb, scale and ctr (the model's own units: its body centre, y at its feet for the ones that perch; measured in
 	# Blender off the posed meshes: a crow 0.48 m long with a 1 m span), speed (m/s), flock, spook radius (m),
 	# anim segments [start, end] s: perch (loops), take (once), fly (loops), glide (a held frame)
-	"crow": {"glb": "res://assets/animals/crow.glb", "scale": 0.0118, "ctr": Vector3(-1.56, -65.55, 12.57), "size_t": 0.0, "speed": 10.0, "flock": [1, 3], "spook": 20.0,
+	"crow": {"glb": "res://assets/animals/crow.glb", "yaw": PI, "scale": 0.0118, "ctr": Vector3(-1.56, -65.55, 12.57), "size_t": 0.0, "speed": 10.0, "flock": [1, 3], "spook": 20.0,
 		"perch": [0.0, 6.7], "take": [6.8, 7.9], "fly": [7.9, 8.8], "glide": 9.3, "call": "crow", "ground": 0.45},
-	"cockatoo": {"glb": "res://assets/animals/pigeon.glb", "scale": 0.0175, "ctr": Vector3(-0.09, -1.42, -0.96), "size_t": 0.0, "speed": 11.0, "flock": [5, 11], "spook": 28.0,
+	"cockatoo": {"glb": "res://assets/animals/pigeon.glb", "yaw": PI, "scale": 0.0175, "ctr": Vector3(-0.09, -1.42, -0.96), "size_t": 0.0, "speed": 11.0, "flock": [5, 11], "spook": 28.0,
 		"perch": [0.0, 0.0], "take": [0.3, 1.0], "fly": [0.3, 2.3], "glide": 1.2, "call": "cockatoo", "ground": 0.25},
-	"gull": {"glb": "res://assets/animals/seagull.glb", "scale": 0.45, "ctr": Vector3(0.07, 0.08, 0.0), "size_t": 4.3, "speed": 9.0, "flock": [2, 6], "spook": 0.0,
+	"gull": {"glb": "res://assets/animals/seagull.glb", "yaw": -PI / 2.0, "scale": 0.45, "ctr": Vector3(0.07, 0.08, 0.0), "size_t": 4.3, "speed": 9.0, "flock": [2, 6], "spook": 0.0,
 		"fly": [0.0, 9.4], "glide": 4.3, "ground": 0.0},
-	"eagle": {"glb": "res://assets/animals/eagle.glb", "scale": 0.024, "ctr": Vector3(-99.5, 46.3, 93.07), "size_t": 1.0, "speed": 13.0, "flock": [1, 1], "spook": 0.0,
+	"eagle": {"glb": "res://assets/animals/eagle.glb", "yaw": PI, "scale": 0.024, "ctr": Vector3(-99.5, 46.3, 93.07), "size_t": 1.0, "speed": 13.0, "flock": [1, 1], "spook": 0.0,
 		"fly": [0.0, 8.6], "glide": 2.0, "tint": Color(0.45, 0.33, 0.24), "ground": 0.0},
 }
-const NEAR := 70.0
-const FAR := 170.0
+const NEAR := 35.0          # 0.2.90: was 70-170 m (a crow up a tree that far off is a speck you never notice)
+const FAR := 130.0
 const DROP := 280.0
 const MAX_BIRDS := 22
 
@@ -86,7 +86,6 @@ func _process(dt: float) -> void:
 		if c.distance_to(me) > DROP:
 			for b in f.birds: (b as Bird).node.queue_free()
 			flocks.erase(f)
-	if main.forge and main.forge.active: return
 	if main.net and main.net.online(): return
 	var sky: SkyCycle = SkyCycle.inst
 	if sky and (sky.night > 0.5 or sky.rain > 0.6): return
@@ -130,10 +129,10 @@ func _kind_at(p: Vector3) -> String:
 func _spawn(kind: String, p: Vector3, cam: Camera3D, perched := false) -> void:
 	var t: Dictionary = TYPES[kind]
 	var n := _rng.randi_range(int(t.flock[0]), int(t.flock[1]))
-	var f := {"kind": kind, "birds": [], "home": p, "perches": [], "t": _rng.randf_range(20.0, 80.0)}
+	var f := {"kind": kind, "birds": [], "home": p, "perches": [], "t": _rng.randf_range(12.0, 45.0)}
 	var h: float = main.height_at(p.x, p.z)
 	var seen := cam != null and (-cam.global_transform.basis.z).dot((p - cam.global_position).normalized()) > 0.3
-	var fly_in: bool = kind in ["gull", "eagle"] or ((seen or _rng.randf() < 0.4) and not perched)
+	var fly_in: bool = kind in ["gull", "eagle"] or ((seen or _rng.randf() < 0.6) and not perched)
 	if kind in ["crow", "cockatoo"]: _pick_perches(f, p)
 	for i in n:
 		var b := Bird.new()
@@ -222,7 +221,9 @@ func _make_node(b: Bird) -> void:
 	var k := float(b.t.scale)
 	b.model.scale = Vector3.ONE * k
 	b.model.position = -(b.t.ctr as Vector3) * k
-	if not _fwd.has(b.kind): _fwd[b.kind] = _facing(b.model)
+	# 0.2.90: which way each model faces is measured (head and tail bones in Blender): worked out from the skeleton in
+	# here it missed the Sketchfab files' own root turns, and the eagle flew side-on
+	if not _fwd.has(b.kind): _fwd[b.kind] = float(b.t.yaw)
 	var inner := Node3D.new()
 	b.node.add_child(inner)
 	b.model.reparent(inner, false)
@@ -306,7 +307,7 @@ func flush(f: Dictionary, from := Vector3.INF) -> void:
 	var to := p + away * _rng.randf_range(90.0, 200.0 if from != Vector3.INF else 120.0)
 	if f.kind in ["crow", "cockatoo"]: _pick_perches(f, to)
 	f.home = to
-	f.t = _rng.randf_range(30.0, 90.0)
+	f.t = _rng.randf_range(15.0, 50.0)
 	var i := 0
 	for b in f.birds:
 		(b as Bird).dest = _perch_for(b, i)

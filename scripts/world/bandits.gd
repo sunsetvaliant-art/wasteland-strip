@@ -166,6 +166,8 @@ func _advance(pt: Patrol, ds: float) -> void:
 func _lane(p: Vector3, d: Vector3, e: Dictionary) -> Vector3:
 	if e.oneway: return p
 	var left := Vector3.UP.cross(d).normalized()      # (looking along d, +X of a car facing d is its left)
+	# 0.2.90: a roadblock across this lane: through the gap in the other one
+	if RoadWrecks.inst and RoadWrecks.inst.blocked(p + left * 1.7, 2.0): return p - left * 1.7
 	return p + left * 1.7
 
 # ------------------------------------------------------------------ spawning and dropping
@@ -431,6 +433,7 @@ func _drive(pt: Patrol, dt: float, v_road: float) -> void:
 	var turn := (a0[1] as Vector3).angle_to(a2[1] as Vector3)
 	var v_curve := sqrt(3.6 * maxf(look, 5.0) / maxf(turn, 0.05))
 	var v_t := minf(v_road, v_curve)
+	if RoadWrecks.inst and RoadWrecks.inst.blocked(a2[0], 25.0): v_t = minf(v_t, 6.0)      # weaving a roadblock
 	# steer for a point in the left lane a little ahead (pure pursuit)
 	var la := clampf(6.0 + v * 0.55, 6.0, 22.0)
 	var tp: Array = _ahead(pt, la)

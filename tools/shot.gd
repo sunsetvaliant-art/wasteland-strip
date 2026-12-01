@@ -210,6 +210,53 @@ func _ready():
 			fc.look_at_from_position(Vector3(float(a[2]), ty + float(a[6]), float(a[3])), Vector3(tx, ty, tz), Vector3.UP)
 			fc.current = true
 			for _i in 20: await get_tree().process_frame
+		elif mode == "storm":
+			# 0.2.90: storm cells at the given distances (a[4], "+"-separated, m) ahead of a camera at (a[2], a[3])
+			var sx := float(a[2]); var sz := float(a[3])
+			var sp := Vector3(sx, main.height_at(sx, sz) + 2.0, sz)
+			var fs := Camera3D.new(); fs.far = 48000.0; main.add_child(fs)
+			var yaw9 := deg_to_rad(float(a[5]) if a.size() > 5 else 0.0)
+			var fwd9 := Vector3(sin(yaw9), 0, -cos(yaw9))
+			fs.look_at_from_position(sp, sp + fwd9 * 100.0 + Vector3(0, 12.0, 0), Vector3.UP)
+			fs.current = true; force_cam = fs
+			var k9 := 0
+			for ds in str(a[4]).split("+"):
+				var c9 = main.storms.spawn(Vector2(sp.x, sp.z), 0.0, false, 1.0)
+				var side := Vector2(fwd9.x, fwd9.z).rotated(0.35 * (k9 - 0.5))
+				c9.pos = Vector2(sp.x, sp.z) + side * float(ds)
+				c9.vel = Vector2.ZERO
+				c9.age = 300.0
+				c9.i = 1.0
+				c9.peak = 1.0
+				k9 += 1
+			for _i in 120: await get_tree().physics_frame
+			print("SHOT storm cells ", main.storms.cells.size(), " local rain ", main.storms.local_rain, " gust ", main.storms.gust)
+		elif mode == "roadblock" or mode == "plume" or mode == "wreck":
+			# 0.2.90: the nearest roadblock / roadside wreck / camp to (a[2], a[3]); camera a[4] m off, a[5] m up
+			var q9 := Vector3(float(a[2]), 0, float(a[3]))
+			var best9 = null
+			var bd9 := 1e12
+			var pool: Array = main.camps.sites if mode == "plume" else main.road_wrecks.sites.filter(func(x): return x.kind == ("block" if mode == "roadblock" else "wreck"))
+			for st9 in pool:
+				var dd: float = Vector2(st9.pos.x - q9.x, st9.pos.z - q9.z).length()
+				if dd < bd9: bd9 = dd; best9 = st9
+			if best9 == null:
+				print("SHOT ", mode, ": none")
+			else:
+				var c9: Vector3 = best9.pos
+				c9.y = main.height_at(c9.x, c9.z)
+				var dist9 := float(a[4])
+				var off9 := Vector3(0.6, 0, 0.8) if not best9.has("dir") else (best9.dir as Vector3).rotated(Vector3.UP, 0.5)
+				var cp9 := c9 + off9 * dist9
+				cp9.y = main.height_at(cp9.x, cp9.z) + float(a[5])
+				p.global_position = c9 + Vector3(0, 1, 0)
+				for _i in 150: await get_tree().physics_frame
+				var f9 := Camera3D.new(); f9.far = 48000.0; main.add_child(f9)
+				f9.look_at_from_position(cp9, c9 + Vector3(0, 1.0 if mode != "plume" else 60.0, 0), Vector3.UP)
+				f9.current = true; force_cam = f9
+				if mode == "plume":
+					p.global_position = cp9
+				print("SHOT ", mode, " at ", c9, " from ", cp9)
 		elif mode == "airprobe":
 			# 0.2.93: what's drawn up in the air near the camera (hunting stray geometry)
 			var cam9 := get_viewport().get_camera_3d()

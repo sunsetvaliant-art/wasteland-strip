@@ -129,6 +129,17 @@ func _ready() -> void:
 		print("FT spots ", ";".join(spots))
 		get_tree().quit()
 		return
+	if OS.get_environment("FT_PHASE") == "plume":
+		await get_tree().create_timer(8.0).timeout
+		var C = main.camps
+		print("FT plume sites ", C.sites.size(), " beacons ", C._bk.size())
+		for k in C._bk:
+			var b: Dictionary = C._bk[k]
+			var pl: CPUParticles3D = b.plume
+			print("FT plume ", k, " at ", pl.global_position, " emitting ", pl.emitting, " amount ", pl.amount, " vis ", pl.is_visible_in_tree(), " glow ", b.glow.visible)
+		print("FT roadside ", main.road_wrecks.sites.size(), " blocks ", main.road_wrecks._blocks.size())
+		get_tree().quit()
+		return
 	if OS.get_environment("FT_PHASE") == "cow":
 		# 0.2.93: does the grazing head go down?
 		var me: Vector3 = main.player.global_position + Vector3(40, 0, 0)

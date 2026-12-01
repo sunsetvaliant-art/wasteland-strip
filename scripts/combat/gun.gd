@@ -85,6 +85,8 @@ var flash: OmniLight3D
 var flash_mesh: MeshInstance3D
 var audio: AudioStreamPlayer3D
 var mech_audio: AudioStreamPlayer3D
+var _burst := 0
+var _last_shot_ms := 0
 static var _streams := {}
 
 static func sfx(n: String) -> AudioStream:
@@ -419,9 +421,18 @@ func fire(origin: Vector3, dir: Vector3, extra_spread := 0.0) -> bool:
 		return false
 	ammo -= 1
 	cool = float(def.interval)
-	audio.stream = sfx(def.sound)
-	audio.pitch_scale = randf_range(0.94, 1.06)
-	audio.play()
+	# 0.2.90: the shot as heard where you are (GunAudio: layers by distance, the place's tail, echoes off the hills)
+	var main_n = get_tree().current_scene
+	var own: bool = main_n != null and shooter != null and shooter == main_n.get("player")
+	var now_ms := Time.get_ticks_msec()
+	_burst = _burst + 1 if now_ms - _last_shot_ms < 400 else 0
+	_last_shot_ms = now_ms
+	if GunAudio.has_class(key):
+		GunAudio.shot(get_tree(), key, muzzle.global_position, own, _burst if def.action == "auto" else 0)
+	else:
+		audio.stream = sfx(def.sound)
+		audio.pitch_scale = randf_range(0.94, 1.06)
+		audio.play()
 	flash.light_energy = 6.0
 	flash_mesh.visible = true
 	flash_mesh.rotation.z = randf() * TAU
@@ -432,6 +443,8 @@ func fire(origin: Vector3, dir: Vector3, extra_spread := 0.0) -> bool:
 		var sp: float = float(def.spread) + extra_spread
 		var d := _cone(dir, sp)
 		var hit := _cast(space, origin, d, float(def.range), ex)
+		if i == 0 and not own:
+			GunAudio.pass_by(get_tree(), origin, origin + d * float(def.range) if hit.is_empty() else hit.position, float(def.vel))
 		if hit.is_empty():
 			_tracer(origin, origin + d * min(float(def.range), 300.0))
 			continue

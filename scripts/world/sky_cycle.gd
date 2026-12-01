@@ -133,12 +133,20 @@ func natural_weather() -> void:
 	manual = false
 	weather_left = 0.0
 
+## 0.2.90: with storm cells (Storms) the weather here is the larger of the day's and the cells' over you, and a
+## "storm" day is a building, cloudy one with the storm itself on its way as a cell
 func _target_cloud() -> float:
-	if manual: return maxf(lerpf(0.05, 1.0, m_amt), m_fog * 0.55)
-	return {"clear": 0.05, "cloudy": 0.7, "rain": 0.9, "storm": 1.0, "fog": 0.55}.get(weather, 0.0)
+	var st: float = Storms.inst.local_cloud if Storms.inst and Storms.inst.enabled else 0.0
+	if manual: return maxf(maxf(lerpf(0.05, 1.0, m_amt), m_fog * 0.55), st)
+	var base: float = {"clear": 0.05, "cloudy": 0.7, "rain": 0.9, "storm": 1.0, "fog": 0.55}.get(weather, 0.0)
+	if weather == "storm" and Storms.inst and Storms.inst.enabled: base = 0.5
+	return maxf(base, st)
 func _target_rain() -> float:
-	if manual: return clampf((m_amt - 0.5) / 0.5, 0.0, 1.0)
-	return {"rain": 0.55, "storm": 1.0}.get(weather, 0.0)
+	var st: float = Storms.inst.local_rain if Storms.inst and Storms.inst.enabled else 0.0
+	if manual: return maxf(clampf((m_amt - 0.5) / 0.5, 0.0, 1.0), st)
+	var base: float = {"rain": 0.55, "storm": 1.0}.get(weather, 0.0)
+	if weather == "storm" and Storms.inst and Storms.inst.enabled: base = 0.0
+	return maxf(base, st)
 func _target_fog() -> float:
 	if manual: return maxf(m_fog, _target_rain() * 0.35)
 	return {"fog": 1.0, "rain": 0.25, "storm": 0.35}.get(weather, 0.0)
@@ -188,7 +196,8 @@ func _process_inner(dt: float) -> void:
 	fogd = lerpf(fogd, _target_fog(), k)
 	wet = clampf(wet + (rain * dt / 60.0 if rain > 0.1 else -dt / 400.0), 0.0, 1.0)
 	# 0.2.80: the trees, cane and big plants sway with the weather (foliage.gdshader's global veg_wind)
-	_wind = lerpf(_wind, 0.6 + cloud * 0.4 + rain * 1.4, clampf(dt / 20.0, 0.0, 1.0))
+	var gst: float = Storms.inst.gust if Storms.inst else 0.0
+	_wind = lerpf(_wind, 0.6 + cloud * 0.4 + rain * 1.4 + gst * 1.8, clampf(dt / (6.0 if gst > _wind - 0.6 else 20.0), 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set("veg_wind", _wind)
 	_apply_light(dt)
 	_apply_rain(dt)
@@ -289,6 +298,7 @@ func _storm(dt: float) -> void:
 	_thunder = _thunder.filter(func(t): return t[0] > 0.0)
 	if weather != "storm" or rain < 0.5:
 		return
+	if Storms.inst and Storms.inst.enabled: return        # 0.2.90: the cells make their own (where they strike)
 	_next_strike -= dt
 	if _next_strike <= 0.0:
 		_next_strike = _rng.randf_range(6.0, 22.0)

@@ -381,7 +381,7 @@ func _make_litter() -> void:
 		var p := "res://assets/veg/litter/litter_%s.png" % k
 		if not ResourceLoader.exists(p): continue
 		var pm := PlaneMesh.new()
-		pm.size = Vector2(1.7, 1.7)
+		pm.size = Vector2(0.95, 0.95)      # 0.2.90: was 1.7 m (big flat cards stood off any bend in the ground)
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = load(p)
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -521,7 +521,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 						var ftg := forest_type(x, z, m)
 						if rng.randf() < m.r * (0.55 if ftg in ["rain", "pine"] else 0.35):
 							kind = "_litter_" + {"rain": "rain", "wetscl": "rain", "swamp": "rain", "pine": "pine"}.get(ftg, "dry")
-							sc = rng.randf_range(0.8, 1.5)
+							sc = rng.randf_range(0.8, 1.3)
 						elif ftg in ["rain", "pine"] and rng.randf() < 0.85:
 							continue
 					# cards: pictures of the grass_medium_01 clumps, dense and cheap
@@ -588,13 +588,25 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 			var sink := 0.05
 			if layer == "grass": sink = 0.07 + 0.11 * sc        # cards: wide flat quads, so on any slope the low side shows
 			if kind.begins_with("_litter_"):
-				# litter lies on the slope: tilted to the ground under it, a couple of cm proud
-				var nrm := _normal(x, z)
+				# litter lies on the slope: tilted to the plane through the ground at its own corners (0.2.90: was the
+				# slope over 5 m, and the 2.5 m cards stood off bumps and ridges), sat a little into it, and none on
+				# the steep bits where a flat card can't lie
+				var r := 0.5 * 0.95 * sc
+				var hx0: float = _height(x - r, z)
+				var hx1: float = _height(x + r, z)
+				var hz0: float = _height(x, z - r)
+				var hz1: float = _height(x, z + r)
+				if is_nan(hx0) or is_nan(hx1) or is_nan(hz0) or is_nan(hz1): continue
+				var nrm := Vector3(-(hx1 - hx0) / (2.0 * r), 1.0, -(hz1 - hz0) / (2.0 * r)).normalized()
+				if nrm.y < 0.8: continue
+				# bent ground (a ridge or a gully under the card): the plane misses its middle, so set it by the lowest
+				var hc := minf(h, (hx0 + hx1 + hz0 + hz1) * 0.25)
+				if absf(h - (hx0 + hx1 + hz0 + hz1) * 0.25) > 0.08 * sc: sc *= 0.6
 				var bx := Basis(Vector3.UP, rng.randf() * TAU)
 				var axis := Vector3.UP.cross(nrm)
 				if axis.length() > 0.001: bx = Basis(axis.normalized(), Vector3.UP.angle_to(nrm)) * bx
 				basis = bx.scaled(Vector3.ONE * sc)
-				sink = -0.025
+				sink = 0.015 + (h - hc)
 			elif layer == "scan": sink = 0.04 + 0.03 * sc
 			if layer == "tree" and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
 			per[kind].append(Transform3D(basis, Vector3(x, h - sink, z)))

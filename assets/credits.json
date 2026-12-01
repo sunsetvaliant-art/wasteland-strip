@@ -430,5 +430,19 @@
   "author": "SSE Library",
   "license": "CC0",
   "url": "https://archive.org/details/SSE_Library_BIRDS"
+ },
+ "snd_sse_guns": {
+  "title": "SSE Library: GUNS (rifle, pistol, revolver, shotgun recordings)",
+  "author": "Sound effects library (SSE)",
+  "license": "CC0 1.0",
+  "url": "https://archive.org/details/SSE_Library_GUNS",
+  "used": "assets/audio/guns (cut and shaped)"
+ },
+ "snd_sse_weather": {
+  "title": "SSE Library: WEATHER (thunder)",
+  "author": "Sound effects library (SSE)",
+  "license": "CC0 1.0",
+  "url": "https://archive.org/details/SSE_Library_WEATHER",
+  "used": "assets/audio/weather/thunder_*.ogg"
  }
 }

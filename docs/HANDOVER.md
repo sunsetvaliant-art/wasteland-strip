@@ -510,3 +510,13 @@ From the user's lists and the docs:
   pigeon model), gulls, a wedge-tailed eagle (the eagle tinted); perch in veg.trees_near crowns or on the ground,
   take off when you come near or at a shot (Hearing.emit tells Birds), flap/glide flight with banking, land; env
   BIRDS_OFF. Shot modes "cows" and "birds".
+- 0090: GunAudio (scripts/combat/gun_audio.gd) plays every shot: close / far layers by class (CLASS by gun key),
+  delayed d/343, the listener's place tail (tail_open/forest/town/indoor), terrain echoes (_echoes: 12 bearings, the
+  first rising face, cached 4 s), pass_by() snap / whiz. Recordings: SSE Library GUNS (archive.org, CC0) cut and
+  shaped by tools/guns_audio/cut.py; tails and snaps from tools/guns_audio/tails.py. Storms (scripts/world/storms.gd):
+  cells (pos, vel, r, i), local_cloud / local_rain / gust read by SkyCycle, lightning (_bolt meshes, flash, OmniLight
+  near), thunder by distance (assets/audio/weather/thunder_close/mid/far, SSE WEATHER). Sky shader draws cells from
+  uniform arrays cells[4] / cellx[4]. Env STORMS_OFF. RoadWrecks (scripts/world/road_wrecks.gd): verge wrecks and
+  roadblocks off the patrol graph; Bandits._lane / _drive ask blocked(). ScavCamps._beacons: smoke plume and night
+  glow per camp within 7 km. Shot modes "storm", "roadblock", "wreck", "plume". Sky shader: no pow() of negatives
+  (NaN spread to the sky light: black ground).
