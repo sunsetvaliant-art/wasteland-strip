@@ -657,6 +657,13 @@
    "date": "2026-12-02",
    "size": 1923636,
    "notes": "Real gunshots (recorded, by distance: the bang, the far roll, the place's echo off the hills, a crack when a round passes close); thunderstorms you can watch coming (towers and anvils on the horizon, rain curtains, lightning bolts, thunder after the flash from its direction, the gust front's dust); smoke columns and night fires over the camps; burnt-out wrecks and bandit roadblocks on the main roads; fixed: black flickering ground at dawn and dusk, floating leaf litter, see-through tree crowns, the sideways eagle, birds too far off to notice."
+  },
+  {
+   "file": "patch_0.2.0_0091.pck",
+   "version": "0.2.91",
+   "date": "2026-12-02",
+   "size": 7413616,
+   "notes": "Forge: Z undoes now (with a click), hold Z to go back to human. Clearing all buildings also takes the servo canopies, wreckers' yards, landmarks and back yard fences. Tree trunks no longer see-through. Footstep sounds removed. Camps and roadblocks now come up under the Forge camera. Wet beach sand looks like wet sand, not mud."
   }
  ],
  "full": {
