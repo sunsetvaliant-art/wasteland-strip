@@ -650,6 +650,13 @@
    "date": "2026-12-01",
    "size": 26901828,
    "notes": "Big one: a more believable sky; soot and dust as soft lit puffs; passenger and gunner seats, an M1919 gun mount for utes; bandit patrols on the main roads that only see what they can see; an Empty map new-game option; forests by type (rainforest, wet and dry eucalypt, paperbark swamp, pine plantations) with forest floors; bush sounds and bird calls by habitat and time, footsteps by surface; birds you can see (crows, cockatoos, gulls, an eagle) that fly, perch and flush; mobs of Brahman cattle."
+  },
+  {
+   "file": "patch_0.2.0_0090.pck",
+   "version": "0.2.90",
+   "date": "2026-12-02",
+   "size": 1923636,
+   "notes": "Real gunshots (recorded, by distance: the bang, the far roll, the place's echo off the hills, a crack when a round passes close); thunderstorms you can watch coming (towers and anvils on the horizon, rain curtains, lightning bolts, thunder after the flash from its direction, the gust front's dust); smoke columns and night fires over the camps; burnt-out wrecks and bandit roadblocks on the main roads; fixed: black flickering ground at dawn and dusk, floating leaf litter, see-through tree crowns, the sideways eagle, birds too far off to notice."
   }
  ],
  "full": {
