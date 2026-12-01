@@ -24,6 +24,7 @@ var v := {
 	"show_fps": false,
 	"occlusion": true,         # 0.2.74: buildings hide what's behind them from the renderer
 	"game_mode": "creative",   # creative: Forge (Z) and god mode allowed; survival: the real thing
+	"world_kind": "full",      # 0.2.91: full (the towns) or empty (no buildings; main roads and tracks only)
 	"god_mode": false,
 	"drift_assist": true,      # 0.2.59: the front wheels follow the slide, like BeamNG's steering assist
 	"traction_foot": true,     # 0.2.59: W feathers the throttle short of wheelspin; Shift+W floors it
@@ -60,6 +61,7 @@ func creative() -> bool:
 	return v.get("game_mode", "creative") == "creative"
 
 func get_v(k: String):
+	if k == "world_kind" and OS.get_environment("WORLD_KIND") != "": return OS.get_environment("WORLD_KIND")      # tests
 	return v.get(k)
 
 ## Pushes everything onto the running game. Safe to call any time.

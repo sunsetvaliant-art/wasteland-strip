@@ -122,8 +122,16 @@ func _pick(p) -> Array:
 			return [null, []]
 		if n is Car:
 			var c := n as Car
-			if c.driver != null or c.has_meta("net_driven") or c.global_position.distance_to(p.global_position) > 5.0: return [null, []]
+			if c.has_meta("net_driven") or c.global_position.distance_to(p.global_position) > 5.0: return [null, []]
+			if c.driver != null:
+				# someone's driving: the other seats
+				var oo := []
+				if c.has_seat(1) and c.passenger == null: oo.append(_o("Ride in the passenger's seat", func(): p._ride_in(c, 1)))
+				if c.has_seat(2) and c.gunner == null: oo.append(_o("Get on the gun", func(): p._ride_in(c, 2)))
+				return [c if not oo.is_empty() else null, oo]
 			var o := [_o("Drive", func(): p._try_get_in(c))]
+			if c.has_seat(1): o.append(_o("Ride in the passenger's seat", func(): p._ride_in(c, 1)))
+			if c.has_seat(2): o.append(_o("Get on the gun", func(): p._ride_in(c, 2)))
 			o.append(_o("Repair", _repair.bind(c)))
 			# 0.2.85: the tow bar (needed to tow a trailer), off and on at the back
 			if (c.to_local(hp)).z < 0.0:
@@ -137,6 +145,18 @@ func _pick(p) -> Array:
 						if not Settings.creative(): p.inv.take("towbar", 1)
 						BoatTrailer.fit_towbar(c)
 						p._toast("Tow bar and ball on."), (p.inv.count("towbar") > 0 and p.inv.count("wrench") > 0) or Settings.creative(), "You need a tow bar and a shifter"))
+			# 0.2.90: the mounted gun in the tub or on the tray, and the other seats
+			if (c.to_local(hp)).z < 0.0 and c.can_mount():
+				if c.design.get("gun_mount", false):
+					o.append(_o("Take the gun mount off", func():
+						c.fit_mount(false)
+						if not Settings.creative(): p.inv.add(Items.fresh("gun_mount", 1))
+						p._toast("Gun's off."), p.inv.count("wrench") > 0 or Settings.creative(), "You need a shifter"))
+				else:
+					o.append(_o("Fit the gun mount", func():
+						if not Settings.creative(): p.inv.take("gun_mount", 1)
+						c.fit_mount(true)
+						p._toast("Gun's bolted down. F at the back gets you on it; R feeds it 7.62 rounds."), (p.inv.count("gun_mount") > 0 and p.inv.count("wrench") > 0) or Settings.creative(), "You need a gun mount and a shifter"))
 			if InventoryUI.is_container(c): o.append(_o("Inventory", _open.bind(c)))
 			# 0.2.55: bonnet, tray sides, toolbox and canopy doors
 			if c.bonnet_pivot != null and c.bonnet_pivot.visible:

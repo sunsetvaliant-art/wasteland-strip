@@ -46,6 +46,10 @@ const DEFS := {
 		"interval": 0.15, "mag": 10, "reload": 3.0, "recoil": 0.055, "vel": 720.0, "range": 500.0, "loud": 300.0, "sound": "shot_slr",
 		"grip": 0.3, "fore": 0.58, "drop_y": -0.03, "kick": 0.06, "force": 7.0},
 	# not guns: things you hold up the same way
+	# 0.2.90: the mounted gun on a ute (MountedGun builds its model): never in your hands
+	"m1919": {"proc": "m1919", "grip_y": -0.02, "fore_y": -0.02, "sight": 0.15, "name": "M1919 / L3A4 machine gun (7.62 NATO), pintle mounted", "len": 1.34, "flip": false, "action": "auto", "dmg": 80.0, "pellets": 1, "spread": 0.0045,
+		"interval": 0.11, "mag": 250, "reload": 4.0, "recoil": 0.02, "vel": 850.0, "range": 900.0, "loud": 380.0, "sound": "shot_slr",
+		"grip": 0.05, "fore": 0.3, "drop_y": -0.03, "kick": 0.02, "force": 9.0, "ammo": "ammo_762"},
 	"binoculars": {"tool": "binoculars", "model": "res://assets/ph/survival/vintage_binocular/vintage_binocular.gltf", "scope": 7.0, "model_scope": true,
 		"grip_y": -0.02, "fore_y": -0.02, "sight": 0.0, "name": "Binoculars", "len": 0.2, "flip": false, "action": "none", "dmg": 0.0, "pellets": 0, "spread": 0.0,
 		"interval": 0.3, "mag": 0, "reload": 0.1, "recoil": 0.0, "vel": 1.0, "range": 1.0, "loud": 0.0, "sound": "", "grip": 0.7, "fore": 0.3, "drop_y": 0.0,
@@ -96,8 +100,11 @@ func setup(k: String, who: Node) -> void:
 	var gp := "res://assets/guns/%s/scene.gltf" % k
 	if not ResourceLoader.exists(gp): gp = "res://assets/guns/%s/scene.glb" % k
 	if def.has("model"): gp = def.model
-	var ps: PackedScene = load(gp)
-	var raw: Node3D = ps.instantiate()
+	var raw: Node3D
+	if def.has("proc"): raw = MountedGun.model()
+	else:
+		var ps: PackedScene = load(gp)
+		raw = ps.instantiate()
 	for h in def.get("hide", []):
 		var n := raw.find_child(h, true, false)
 		if n:
@@ -455,7 +462,7 @@ func fire(origin: Vector3, dir: Vector3, extra_spread := 0.0) -> bool:
 			cycling = 0.55
 			get_tree().create_timer(0.25).timeout.connect(func(): if is_instance_valid(self): _mech("pump"))
 			_casing(0.45)
-		"semi":
+		"semi", "auto":
 			_casing(0.05)
 	return true
 

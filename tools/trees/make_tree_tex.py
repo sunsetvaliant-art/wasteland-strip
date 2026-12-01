@@ -549,3 +549,6 @@ if __name__ == "__main__":
     bark_rings("bark_banana", 149, (0.46, 0.50, 0.30), 60.0, 0.15)
     bark_rings("bark_bamboo", 151, (0.52, 0.60, 0.28), 170.0, 0.45)
     print("0.2.87 textures done")
+    # 0.2.92: the slash pine's plated bark
+    bark("bark_slashpine", 153, (0.36, 0.22, 0.15), [((0.24, 0.14, 0.1), 0.5), ((0.5, 0.34, 0.24), 0.62)], 3, 0.85, 0.7)
+    print("0.2.92 textures done")

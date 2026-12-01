@@ -192,4 +192,16 @@ func _build_ui() -> void:
 	play.custom_minimum_size = Vector2(260, 56)
 	play.add_theme_font_size_override("font_size", 26)
 	play.pressed.connect(_play)
+	# 0.2.91: which world: the full towns, or an empty one (no buildings, only the main roads and the tracks)
+	var wrow := HBoxContainer.new()
+	var wl := Label.new()
+	wl.text = "World:"
+	wrow.add_child(wl)
+	var wo := OptionButton.new()
+	wo.add_item("Full towns")
+	wo.add_item("Empty: no buildings, main roads and tracks only")
+	wo.selected = 1 if str(Settings.get_v("world_kind")) == "empty" else 0
+	wo.item_selected.connect(func(i): Settings.set_value("world_kind", "empty" if i == 1 else "full"))
+	wrow.add_child(wo)
+	v.add_child(wrow)
 	v.add_child(play)

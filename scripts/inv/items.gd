@@ -120,6 +120,8 @@ const DEFS := {
 	"strap_2t": {"name": "2 t ratchet strap (navy)", "w": 2, "h": 1, "stack": 2, "kind": "strap", "size": 0.2},
 	# 0.2.85: a tow bar and ball (look at the back of a car: Fit the tow bar). Trailers only hitch to a ball
 	"towbar": {"name": "Tow bar and 50 mm ball", "w": 3, "h": 1, "stack": 1, "kind": "misc", "size": 0.5},
+	# 0.2.90: a pintle-mounted machine gun to bolt in a ute's tub or on a tray (look at the back: Fit the gun mount)
+	"gun_mount": {"name": "M1919 machine gun on a pintle mount", "w": 5, "h": 2, "stack": 1, "kind": "misc", "size": 1.2},
 	# 0.2.68: more hand tools to find (real size on the ground)
 	"ratchet": {"name": "Socket ratchet", "w": 2, "h": 1, "stack": 1, "kind": "misc", "size": 0.26, "model": "res://assets/ph/tools/ratchet_wrench/ratchet_wrench.gltf"},
 	"spanner": {"name": "Ring spanner", "w": 2, "h": 1, "stack": 1, "kind": "misc", "size": 0.22, "model": "res://assets/ph/tools/combination_wrench/combination_wrench.gltf"},
@@ -194,7 +196,7 @@ const LOOT := {
 	"zombie": [["cloth", 0.6, 1, 2], ["lighter", 0.18, 1, 1], ["car_key", 0.07, 1, 1], ["bandage", 0.12, 1, 2], ["soft_drink", 0.08, 1, 1],
 		["water_bottle", 0.06, 1, 1], ["food_can", 0.04, 1, 1], ["long_life", 0.04, 1, 1], ["torch", 0.04, 1, 1], ["knife", 0.04, 1, 1], ["tape", 0.03, 1, 1],
 		["ammo_12g", 0.02, 2, 6], ["ammo_357", 0.015, 2, 6], ["radio", 0.01, 1, 1], ["seeds", 0.03, 1, 3]],
-	"scav": [["cloth", 0.5, 1, 3], ["lighter", 0.35, 1, 1], ["bandage", 0.35, 1, 3], ["water_bottle", 0.3, 1, 1], ["food_can", 0.25, 1, 2],
+	"scav": [["gun_mount", 0.01, 1, 1], ["cloth", 0.5, 1, 3], ["lighter", 0.35, 1, 1], ["bandage", 0.35, 1, 3], ["water_bottle", 0.3, 1, 1], ["food_can", 0.25, 1, 2],
 		["knife", 0.15, 1, 1], ["tape", 0.15, 1, 1], ["scrap", 0.2, 1, 2], ["gunpowder", 0.1, 1, 2], ["brass", 0.15, 2, 6], ["car_key", 0.1, 1, 1], ["flint", 0.08, 1, 1]],
 	# house and shed furniture
 	"kitchen": [["lighter", 0.3, 1, 1], ["car_key", 0.18, 1, 1], ["knife", 0.5, 1, 1], ["bottle", 0.4, 1, 2], ["water_bottle", 0.35, 1, 2], ["tape", 0.08, 1, 1], ["food_can", 0.7, 1, 3], ["long_life", 0.3, 1, 1], ["thermos", 0.15, 1, 1], ["torch", 0.08, 1, 1], ["bandage", 0.1, 1, 2]],
@@ -213,7 +215,7 @@ const LOOT := {
 	"servo_shelf": [["lighter", 0.6, 1, 2], ["car_battery", 0.3, 1, 1], ["oil_can", 0.6, 1, 2], ["wire", 0.3, 1, 2], ["soft_drink", 0.8, 1, 5], ["water_bottle", 0.7, 1, 3], ["tyre_iron", 0.2, 1, 1], ["tape", 0.2, 1, 1], ["torch", 0.1, 1, 1], ["food_can", 0.6, 1, 4], ["long_life", 0.35, 1, 2], ["oil_can", 0.5, 1, 2], ["torch", 0.15, 1, 1], ["bandage", 0.25, 1, 3], ["jerry_fuel", 0.1, 1, 1], ["thermos", 0.1, 1, 1]],
 	# the mall
 	"super": [["water_bottle", 0.7, 1, 3], ["soft_drink", 0.7, 2, 6], ["food_can", 0.85, 1, 4], ["long_life", 0.55, 1, 3], ["food_can", 0.5, 1, 3], ["bandage", 0.15, 1, 3], ["tape", 0.1, 1, 1], ["thermos", 0.08, 1, 1]],
-	"security": [["car_key", 0.3, 1, 1], ["bat", 0.3, 1, 1], ["water_bottle", 0.4, 1, 2], ["torch", 0.6, 1, 1], ["radio", 0.5, 1, 1], ["ammo_45", 0.35, 6, 18], ["gun_magnum45", 0.12, 1, 1], ["bandage", 0.4, 1, 4], ["binoculars", 0.1, 1, 1], ["gun_glock", 0.12, 1, 1], ["ammo_9mm", 0.35, 10, 34]],
+	"security": [["gun_mount", 0.03, 1, 1], ["car_key", 0.3, 1, 1], ["bat", 0.3, 1, 1], ["water_bottle", 0.4, 1, 2], ["torch", 0.6, 1, 1], ["radio", 0.5, 1, 1], ["ammo_45", 0.35, 6, 18], ["gun_magnum45", 0.12, 1, 1], ["bandage", 0.4, 1, 4], ["binoculars", 0.1, 1, 1], ["gun_glock", 0.12, 1, 1], ["ammo_9mm", 0.35, 10, 34]],
 	# main-street shops
 	"chemist": [["bandage", 0.9, 2, 8], ["bandage", 0.5, 1, 5], ["medkit", 0.3, 1, 1], ["thermos", 0.05, 1, 1]],
 	"hardware": [["towbar", 0.12, 1, 1], ["boots_work", 0.25, 1, 1], ["shirt_work", 0.2, 1, 1], ["boots_rubber", 0.15, 1, 1], ["strap_250", 0.6, 1, 4], ["strap_2t", 0.35, 1, 2], ["ratchet", 0.3, 1, 1], ["spanner", 0.3, 1, 1], ["pliers", 0.3, 1, 1], ["multigrips", 0.25, 1, 1], ["screwdriver", 0.35, 1, 1], ["hacksaw", 0.25, 1, 1], ["bolt_cutters", 0.12, 1, 1], ["tape_measure", 0.3, 1, 1], ["gas_torch", 0.15, 1, 1], ["hand_drill", 0.1, 1, 1], ["car_battery", 0.3, 1, 1], ["seeds", 0.4, 2, 6], ["lighter", 0.3, 1, 2], ["hatchet", 0.35, 1, 1], ["crowbar", 0.35, 1, 1], ["sledge", 0.15, 1, 1], ["machete", 0.2, 1, 1], ["pipe_wrench", 0.3, 1, 1], ["scrap", 0.6, 2, 6], ["wire", 0.5, 1, 3], ["tin_sheet", 0.4, 1, 3], ["brick", 0.4, 4, 12], ["rope", 0.3, 1, 2], ["tape", 0.5, 1, 2], ["hammer", 0.35, 1, 1], ["nails", 0.55, 1, 3], ["plank", 0.35, 1, 4], ["wrench", 0.35, 1, 1], ["torch", 0.3, 1, 1], ["oil_can", 0.3, 1, 2], ["jerry_fuel", 0.08, 1, 1]],

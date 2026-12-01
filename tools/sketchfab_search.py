@@ -6,7 +6,10 @@ def api(path, **q):
     u = 'https://api.sketchfab.com/v3/' + path + '?' + urllib.parse.urlencode(q)
     return json.load(urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=40))
 q = sys.argv[1]; n = int(sys.argv[2]) if len(sys.argv) > 2 else 12
-d = api('search', type='models', q=q, downloadable='true', count=24, sort_by='-likeCount')
+kw = dict(type='models', q=q, downloadable='true', count=24, sort_by='-likeCount')
+import os
+if os.environ.get('ANIM'): kw['animated'] = 'true'
+d = api('search', **kw)
 out = 0
 for m in d.get('results', []):
     lic = (m.get('license') or {}).get('label', '?')

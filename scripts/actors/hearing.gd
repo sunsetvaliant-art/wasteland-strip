@@ -6,6 +6,7 @@ extends RefCounted
 static func emit(tree: SceneTree, pos: Vector3, radius: float, kind: String, source: Node = null) -> void:
 	if tree == null or radius <= 0.0:
 		return
+	if Birds.inst: Birds.inst.hear(pos, radius, kind)          # 0.2.93: up go the birds
 	for n in tree.get_nodes_in_group("npcs") + tree.get_nodes_in_group("animals"):     # 0.2.74: the wildlife hears it too
 		if n == source or not is_instance_valid(n):
 			continue

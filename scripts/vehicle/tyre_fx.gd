@@ -142,8 +142,11 @@ func _physics_process(dt: float) -> void:
 			sp.color = (col[0] as Color).lerp(col[1], randf())
 			var back: Vector3 = -w.fwd * signf(w.omega * w.r - w.vx)
 			sp.direction = (back + Vector3(0, 0.9, 0)).normalized()
-		# rubber marks on hard ground
-		if hard and slip > 3.0:
+		# rubber marks on hard ground (0.2.89: the ground, not another car's body or a crate: climbing over a ute laid
+		# a ribbon of marks up into the air)
+		var col = w.get("collider")
+		var ground: bool = col == null or not (col is RigidBody3D or col is CharacterBody3D or col is PhysicalBone3D)
+		if hard and slip > 3.0 and w.contact and ground:
 			var pt: Vector3 = w.point + w.normal * 0.012
 			if last_mark[i] != null and (last_mark[i] as Vector3).distance_to(pt) > 0.25:
 				marks.add(last_mark[i], pt, w.normal, float(w.a.get("tyre_w", 0.2)), clamp((slip - 3.0) / 8.0, 0.25, 0.8))

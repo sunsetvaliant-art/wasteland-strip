@@ -10,6 +10,7 @@ var open := false
 var _building := false
 var widgets := {}
 var mode_btn: Button
+var world_btn: Button
 var forge_btn: Button
 var garage_btn: Button
 var credits_panel: Control
@@ -56,6 +57,10 @@ func setup(m) -> void:
 	_btn(home, "Settings", func(): settings_panel.visible = not settings_panel.visible; layout_panel.visible = false)
 	_btn(home, "Your survivor (body and looks)", func(): main.char_screen.show_screen())
 	mode_btn = _btn(home, "", _toggle_mode)
+	# 0.2.91: the full towns or the empty map (reloads the world)
+	world_btn = _btn(home, "", func():
+		Settings.set_value("world_kind", "full" if str(Settings.get_v("world_kind")) == "empty" else "empty")
+		main.reset_world())
 	forge_btn = _btn(home, "Forge mode  (Z)", func(): close(); main.forge.toggle())
 	garage_btn = _btn(home, "Garage: build a vehicle", func():
 		close()
@@ -100,6 +105,7 @@ func _toggle_mode() -> void:
 
 func _refresh_mode() -> void:
 	mode_btn.text = "Mode:  " + ("CREATIVE  (Forge on)" if Settings.creative() else "SURVIVAL  (no Forge)")
+	if world_btn: world_btn.text = "World:  " + ("EMPTY  (main roads and tracks)  ->  switch to the full towns" if str(Settings.get_v("world_kind")) == "empty" else "FULL TOWNS  ->  switch to the empty map")
 	forge_btn.disabled = not Settings.creative()
 	garage_btn.disabled = not Settings.creative()
 

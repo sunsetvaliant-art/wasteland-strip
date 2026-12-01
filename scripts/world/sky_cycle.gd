@@ -236,6 +236,7 @@ func _apply_light(dt: float) -> void:
 		sky_sh.set_shader_parameter("horizon", hor)
 		sky_sh.set_shader_parameter("ground", Color(0.16, 0.2, 0.15).lerp(Color(0.02, 0.02, 0.02), night))
 		sky_sh.set_shader_parameter("night", night)
+		sky_sh.set_shader_parameter("dusk", clampf(low * day_amt, 0.0, 1.0) * (1.0 - cloud * 0.8))
 		sky_sh.set_shader_parameter("cover", clampf(maxf(cloud, 0.16) + fogd * 0.2, 0.0, 1.0))
 		sky_sh.set_shader_parameter("wind", 1.0 + rain * 1.5)
 		var cc := Color(1.0, 1.0, 1.0).lerp(Color(0.5, 0.52, 0.56), cloud * 0.9).lerp(Color(1.0, 0.7, 0.5), dusk_t * 0.6)
@@ -244,6 +245,9 @@ func _apply_light(dt: float) -> void:
 		sky_sh.set_shader_parameter("moon_dir", moon.global_basis.z)
 	var env: Environment = main.env
 	env.ambient_light_energy = lerpf(1.0, 0.34, night) * (1.0 - 0.15 * cloud) + _flash * 1.5
+	# 0.2.89: smoke and dust puffs are lit by hand: the sun, and the sky's light
+	var amb := hor.lerp(top, 0.4) * lerpf(0.95, 0.25, night)
+	PuffFX.light(main.sun.global_basis.z, main.sun.light_color * minf(main.sun.light_energy, 1.3), amb)
 	env.ambient_light_color = Color(0.58, 0.6, 0.58).lerp(Color(0.32, 0.36, 0.5), night)
 	env.fog_light_color = hor
 	# fog: valley fog closes right in; rain hazes the distance

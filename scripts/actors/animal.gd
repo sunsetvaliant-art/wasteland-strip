@@ -18,6 +18,13 @@ const SPECIES := {
 		"tint": Color(0.15, 0.12, 0.1)},
 	"rabbit": {"glb": "res://assets/animals/rabbit.glb", "len": 0.42, "yaw": PI, "hp": 12.0, "walk": 0.6, "run": 7.0, "meat": [1, 1],
 		"idle": ["Take 001"], "walk_c": ["Take 001"], "run_c": ["Take 001"], "anim_idle_speed": 0.0, "wary": 14.0, "turn": 6.0},
+	# 0.2.93: Brahman cattle (the beef breed up here), passive: they graze in a mob on the paddocks, look up at you,
+	# amble off if you walk right up, and only run at a shot. The model has just its walk: stood still they put
+	# their heads down (HeadDown) and graze. Three coats.
+	"cow": {"glbs": ["res://assets/animals/cow_brahman_brown.glb", "res://assets/animals/cow_brahman_grey.glb",
+		"res://assets/animals/cow_brahman_white.glb"], "len": 2.5, "yaw": 0.0, "hp": 500.0, "walk": 0.8, "run": 4.2,
+		"meat": [10, 16], "walk_c": ["Animation"], "run_c": ["Animation"], "walk_anim": 0.8, "wary": 6.0, "turn": 1.4,
+		"passive": true, "stand_t": 0.0, "graze": ["spine.006", "neck.001", "head"], "graze_w": [1.0, 1.0, -0.8]},
 }
 const BLADES := ["knife", "machete", "hatchet"]
 
@@ -39,6 +46,12 @@ var _yaw := 0.0
 var _hit_by: Node = null
 var butchered := false
 var main
+var herd_c := Vector3.INF         # cows: where the mob is (walks stay round it)
+var head: HeadDown
+var head_sk: Skeleton3D
+var _moo_t := 0.0
+var _anim_acc := 0.0
+var glb := ""
 
 static var _scenes := {}
 
@@ -47,6 +60,8 @@ func setup(m, sp: String) -> void:
 	species = sp
 	spec = SPECIES[sp]
 	hp = float(spec.hp)
+	glb = str(spec.glbs[randi() % spec.glbs.size()]) if spec.has("glbs") else str(spec.glb)
+	_moo_t = randf_range(5.0, 60.0)
 
 func _ready() -> void:
 	add_to_group("animals")
@@ -65,7 +80,7 @@ func _ready() -> void:
 	goal = global_position
 
 func _load_model() -> void:
-	var path := str(spec.glb)
+	var path := glb
 	if not _scenes.has(path):
 		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
 	var ps: PackedScene = _scenes[path]
@@ -103,6 +118,26 @@ func _load_model() -> void:
 	if ap and clips.has("idle"):
 		ap.play(clips.idle)
 		ap.advance(0.0)
+	elif ap and clips.has("walk_c"):
+		ap.play(clips.walk_c)
+		ap.seek(float(spec.get("stand_t", 0.0)), true)
+		ap.speed_scale = 0.0
+	if spec.has("graze"):
+		var sks := model.find_children("*", "Skeleton3D", true, false)
+		if sks.size():
+			var sk := sks[0] as Skeleton3D
+			head = HeadDown.new()
+			head_sk = sk
+			if ap: ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			var names: Array = []
+			var ws: Array = []
+			for k in spec.graze.size():
+				var want: String = spec.graze[k]
+				for b in sk.get_bone_count():
+					var bn := sk.get_bone_name(b)
+					if bn == want or bn.begins_with(want + "_"):
+						names.append(bn); ws.append(spec.graze_w[k]); break
+			head.setup_bones(sk, names, ws)
 	var bb := bone_box(model)
 	if bb.size == Vector3.ZERO: bb = _aabb(model)
 	var longest := maxf(bb.size.x, bb.size.z)
@@ -145,7 +180,16 @@ static func _rel(root: Node3D, n: Node3D) -> Transform3D:
 	return root.transform * xf
 
 func _play(role: String, speed := 1.0) -> void:
-	if ap == null or not clips.has(role): return
+	if ap == null: return
+	if role == "idle" and not clips.has("idle") and clips.has("walk_c"):
+		# no idle of its own: stood on the walk at its standing frame
+		if _cur != "stand":
+			ap.play(clips.walk_c, 0.4)
+			ap.seek(float(spec.get("stand_t", 0.0)), true)
+			_cur = "stand"
+		ap.speed_scale = 0.0
+		return
+	if not clips.has(role): return
 	var c: String = clips[role]
 	if c != _cur:
 		ap.play(c, 0.3)
@@ -172,16 +216,24 @@ func _physics_process(dt: float) -> void:
 		if main.player.crouching: wary *= 0.45
 		if main.player.velocity.length() > 4.0: wary *= 1.4
 	elif p: wary *= 1.6
+	var passive: bool = spec.get("passive", false)
+	if passive and state in ["graze", "walk"] and pd < wary * 3.0 and pd >= wary:
+		# cattle: lift their heads and watch you come
+		threat = p.global_position
+		state = "alert"
+		state_t = randf_range(3.0, 6.0)
 	if state != "flee" and state != "charge" and pd < wary:
-		_spook(p.global_position)
+		_spook(p.global_position, not passive)
 	var spd := 0.0
 	match state:
 		"graze":
 			_play("idle", 1.0)
 			if state_t <= 0.0:
 				state = "walk"
-				state_t = randf_range(3.0, 9.0)
+				state_t = randf_range(3.0, 9.0) * (2.0 if passive else 1.0)
 				goal = me + Vector3(randf_range(-14, 14), 0, randf_range(-14, 14))
+				if herd_c != Vector3.INF and Vector2(me.x - herd_c.x, me.z - herd_c.z).length() > 12.0:
+					goal = herd_c + Vector3(randf_range(-10, 10), 0, randf_range(-10, 10))     # back to the mob
 		"walk":
 			spd = float(spec.walk)
 			_play("walk_c", 1.0)
@@ -193,7 +245,7 @@ func _physics_process(dt: float) -> void:
 			_face(threat, dt)
 			if state_t <= 0.0: state = "graze"; state_t = randf_range(3.0, 8.0)
 		"flee":
-			spd = float(spec.run)
+			spd = float(spec.run) if bolt else float(spec.walk) * 2.0
 			_play("run_c", 1.0)
 			goal = me + (me - threat).normalized() * 30.0
 			if state_t <= 0.0 and pd > wary * 2.0:
@@ -227,22 +279,65 @@ func _physics_process(dt: float) -> void:
 	velocity.z = fwd.z * spd
 	velocity.y = velocity.y - 9.8 * dt if not is_on_floor() else -0.5
 	move_and_slide()
-	if ap: ap.speed_scale = ap.speed_scale if spd > 0.0 or state != "graze" else 1.0
+	if ap and spec.has("walk_anim") and spd > 0.0:
+		ap.speed_scale = spd / float(spec.walk_anim)          # the feet keep pace with the ground
+	elif ap: ap.speed_scale = ap.speed_scale if spd > 0.0 or state != "graze" else 1.0
+	if head:
+		var want := 1.0 if state == "graze" and fmod(state_t, 7.0) > 1.2 else 0.0
+		head.amount = move_toward(head.amount, want, dt * 0.7)
+		# the clip by hand, then the head on top of it (far off, a few times a second is plenty)
+		_anim_acc += dt
+		var cam := get_viewport().get_camera_3d()
+		var far := cam != null and cam.global_position.distance_squared_to(global_position) > 90.0 * 90.0
+		if not far or _anim_acc > 0.2:
+			if ap: ap.advance(_anim_acc)
+			head.apply(head_sk)
+			_anim_acc = 0.0
+	if spec.has("glbs") and species == "cow":
+		_moo_t -= dt
+		if _moo_t <= 0.0:
+			_moo_t = randf_range(25.0, 120.0) * (0.4 if state in ["alert", "flee"] else 1.0)
+			_moo()
 
 func _face(at: Vector3, dt: float) -> void:
 	var to := at - global_position
 	_yaw = lerp_angle(_yaw, atan2(-to.x, -to.z), clampf(dt * 3.0, 0.0, 1.0))
 
-func _spook(from: Vector3) -> void:
+var bolt := true                  # running flat out (a passive one walked up to just moves off)
+func _spook(from: Vector3, hard := true) -> void:
 	threat = from
 	state = "flee"
-	state_t = randf_range(5.0, 9.0)
+	bolt = hard
+	state_t = randf_range(5.0, 9.0) if hard else randf_range(3.0, 5.0)
+
+const MOOS := [[0.2, 0.8], [8.4, 1.6], [11.0, 2.6], [14.2, 1.1], [17.7, 0.8], [19.5, 2.8]]
+static var _moo_s: AudioStream
+func _moo() -> void:
+	if _moo_s == null: _moo_s = load("res://assets/audio/nature/cows.ogg")
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(global_position) > 200.0: return
+	var a := AudioStreamPlayer3D.new()
+	a.stream = _moo_s
+	a.unit_size = 14.0
+	a.max_distance = 220.0
+	a.pitch_scale = randf_range(0.85, 1.1)
+	add_child(a)
+	a.position = Vector3(0, 1.3, -1.0)
+	var w: Array = MOOS[randi() % MOOS.size()]
+	a.play(float(w[0]))
+	var tw := a.create_tween()
+	tw.tween_interval(float(w[1]))
+	tw.tween_property(a, "volume_db", -60.0, 0.25)
+	tw.tween_callback(a.queue_free)
 
 ## a noise: a shot clears the paddock; something quieter makes it look up
 func hear(pos: Vector3, loud: float, kind: String, _src: Node) -> void:
 	if dead: return
 	if kind in ["gunshot", "shot", "explosion"] or loud > 0.55:
 		_spook(pos)
+	elif spec.get("passive", false):
+		if state in ["graze", "walk"] and loud > 0.2:
+			threat = pos; state = "alert"; state_t = randf_range(3.0, 6.0)
 	elif state in ["graze", "walk"] and loud > 0.2:
 		threat = pos
 		state = "alert"
@@ -289,7 +384,7 @@ func hint() -> String:
 	return "F  Butcher the %s" % _name() if not butchered else ""
 
 func _name() -> String:
-	return {"deer": "deer", "pig": "pig", "rabbit": "rabbit"}.get(species, species)
+	return {"deer": "deer", "pig": "pig", "rabbit": "rabbit", "cow": "cow"}.get(species, species)
 
 func butcher(p: Node) -> void:
 	if butchered: return

@@ -129,6 +129,54 @@ func _ready() -> void:
 		print("FT spots ", ";".join(spots))
 		get_tree().quit()
 		return
+	if OS.get_environment("FT_PHASE") == "cow":
+		# 0.2.93: does the grazing head go down?
+		var me: Vector3 = main.player.global_position + Vector3(40, 0, 0)
+		var an := Animal.new(); an.setup(main, "cow"); main.add_child(an)
+		an.global_position = Vector3(me.x, main.ground_at(me.x, me.z) + 0.3, me.z)
+		for k in 6:
+			for _i in 60: await get_tree().physics_frame
+			var sk: Skeleton3D = an.model.find_children("*", "Skeleton3D", true, false)[0]
+			var hb := -1
+			for b in sk.get_bone_count():
+				if sk.get_bone_name(b).begins_with("head"): hb = b
+			var hp := sk.global_transform * sk.get_bone_global_pose(hb).origin
+			print("FT cow t%d state %s amt %.2f head y above feet %.2f  pose rot %s" % [k, an.state, an.head.amount, hp.y - an.global_position.y, sk.get_bone_pose_rotation(an.head.bones[1])])
+		get_tree().quit()
+		return
+	if OS.get_environment("FT_PHASE") == "bandit":
+		# 0.2.90: a patrol spawned close; watch it drive; then stand in the open in its way and see if it notices
+		var c0: Vector3 = Vector3(OS.get_environment("FT_X").to_float(), 0, OS.get_environment("FT_Z").to_float())
+		main.player.global_position = c0 + Vector3(0, main.height_at(c0.x, c0.z) + 1.0, 0)
+		await get_tree().create_timer(6.0).timeout
+		var B: Bandits = main.bandits
+		B._spawn_t = 9999.0
+		await B._spawn(main.player.global_position, 60.0, 180.0)
+		if B.patrols.is_empty():
+			print("FT bandit: no spawn"); get_tree().quit(); return
+		var pt = B.patrols[0]
+		for k in 30:
+			await get_tree().create_timer(1.0).timeout
+			if not is_instance_valid(pt.car): break
+			var e: Dictionary = B.edges[pt.edge]
+			var ep: Array = B._edge_point(e, pt.fwd, pt.s)
+			var off := Vector2(pt.car.global_position.x - ep[0].x, pt.car.global_position.z - ep[0].z).length()
+			var sus := 0.0
+			for n in pt.crew: if is_instance_valid(n): sus = maxf(sus, n.suspicion)
+			var nb: int = (B.edges[pt.edge].b if pt.fwd else B.edges[pt.edge].a)
+			var a3: Array = B._ahead(pt, 15.0)
+			var lt: Vector3 = pt.car.to_local(a3[0])
+			print("FT    edge %d fwd %s s %.0f/%.0f end-node degree %d  target local (%.1f, %.1f)  mount ammo %s" % [pt.edge, pt.fwd, pt.s, B._edge_len(B.edges[pt.edge]), (B.node_edges.get(nb, []) as Array).size(), lt.x, lt.z, str(pt.car.mount.gun.ammo) if pt.car.mount else "-"])
+			print("FT bandit t%2d phys %s %s %5.1f km/h off-road-line %.1f m  state %s sus %.2f  dist %.0f  thr %.2f brk %.2f steer %.2f gear %d running %s" % [k, pt.phys, e.cls, pt.car.speed_kmh(), off, pt.state, sus, pt.car.global_position.distance_to(main.player.global_position), pt.car.ai_thr, pt.car.ai_brk, pt.car.ai_steer, pt.car.gear, pt.car.running])
+			if k == 14:
+				# out in the open, right beside the road ahead of it
+				var ah: Array = B._ahead(pt, 40.0)
+				main.player.global_position = (ah[0] as Vector3) + Vector3.UP.cross(ah[1]).normalized() * 6.0 + Vector3(0, 1.0, 0)
+				main.player.crouching = false
+		print("FT bandit mount ammo left: ", str(pt.car.mount.gun.ammo) if is_instance_valid(pt.car) and pt.car.mount else "-", "  player hp ", main.player.hp if "hp" in main.player else "?")
+		print("FT bandit crew: ", pt.crew.map(func(n): return "%s seat %d state %s" % [n.model_key, n.ride_seat if n.ride_car else -1, n.state] if is_instance_valid(n) else "gone"))
+		get_tree().quit()
+		return
 	if OS.get_environment("FT_PHASE") == "census":
 		# what's drawn round (FT_X, FT_Z): every visible geometry instance within 1.5 km, by owner, with its surfaces
 		var c0: Vector3 = Vector3(OS.get_environment("FT_X").to_float(), 0, OS.get_environment("FT_Z").to_float())

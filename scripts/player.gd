@@ -202,6 +202,8 @@ func _strap_click() -> void:
 	strap_end(("%s on: it's a tow strap now (%.1f m)." % [nm, st.length]) if tow else ("%s ratcheted down." % nm if st.length < (strap_a.p as Vector3).distance_to(h.position) - 0.001 else "%s on." % nm))
 
 func active_camera() -> Camera3D:
+	if vehicle and seat > 0:
+		return cam_fp
 	if vehicle:
 		return vehicle.active_camera()
 	return cam_fp if first_person else cam_tp
@@ -212,6 +214,16 @@ func _unhandled_input(e: InputEvent) -> void:
 	if vehicle:
 		if e.is_action_pressed("interact"):
 			_get_out()
+		elif seat > 0 and e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			# riding: look round from your seat (behind the gun, swing it)
+			var sens: float = SENS * float(Settings.get_v("motion_sensitivity"))
+			yaw -= e.relative.x * sens
+			pitch = clamp(pitch - e.relative.y * sens * (-1.0 if Settings.get_v("invert_y") else 1.0), -1.2, 1.2)
+		elif seat == 2 and e.is_action_pressed("reload") and vehicle.mount:
+			var have := inv.count("ammo_762") if inv else 0
+			var took: int = vehicle.mount.belt_in(have if not Settings.creative() else 250)
+			if took > 0 and inv and not Settings.creative(): inv.take("ammo_762", took)
+			if took == 0: _toast("No 7.62 rounds to feed it" if have == 0 else "The belt's full")
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens: float = SENS * float(Settings.get_v("motion_sensitivity"))
@@ -306,6 +318,9 @@ func _physics_process(dt: float) -> void:
 		return
 	if not active:
 		return
+	if vehicle and seat > 0:
+		_ride(dt)
+		return
 	if vehicle:
 		global_position = vehicle.seat_position()
 		return
@@ -354,6 +369,7 @@ func _physics_process(dt: float) -> void:
 	if _noise_t <= 0.0 and velocity.length() > 0.5:
 		_noise_t = 0.5
 		Hearing.emit(get_tree(), global_position, 14.0 if speed >= RUN else (6.0 if not crouching else 1.5), "steps", self)
+	_footsteps(dt, speed)
 	var dir := (Basis(Vector3.UP, yaw) * Vector3(inp.x, 0, inp.y)).normalized()
 	var accel := 10.0 if is_on_floor() else 2.0
 	if melee.lock_t > 0.0:
@@ -398,6 +414,39 @@ func _physics_process(dt: float) -> void:
 		global_position.y = 50
 
 var _noise_t := 0.0
+## 0.2.93: footsteps, by what's underfoot (Ambience.ground_kind): leaf litter crunching in the forest, grit on dirt,
+## a swish through grass, gravel, sand, a tap on the seal and floors. A step every stride (longer running), softer
+## crouched; splashing through water instead past ankle deep.
+var _step_d := 0.0
+var _step_snd: AudioStreamPlayer3D
+var _step_i := 0
+func _footsteps(dt: float, speed: float) -> void:
+	var hv := Vector2(velocity.x, velocity.z).length()
+	if (not is_on_floor() and aboard == null) or hv < 0.4 or swimming:
+		_step_d = minf(_step_d, 0.3)
+		return
+	_step_d += hv * dt
+	var stride := 1.5 if speed >= RUN else (0.55 if crouching else 0.8)
+	if _step_d < stride: return
+	_step_d = 0.0
+	if _step_snd == null:
+		_step_snd = AudioStreamPlayer3D.new()
+		_step_snd.unit_size = 3.0
+		_step_snd.max_distance = 40.0
+		_step_snd.max_polyphony = 3
+		add_child(_step_snd)
+		_step_snd.position = Vector3(0, 0.05, 0)
+	var col: Object = null
+	for i in get_slide_collision_count():
+		var sc := get_slide_collision(i)
+		if sc.get_normal().y > 0.6: col = sc.get_collider(); break
+	var kind := "seal" if aboard != null else Ambience.ground_kind(get_tree().current_scene, global_position, col)
+	_step_i = (_step_i + 1 + randi() % 4) % 5
+	_step_snd.stream = Ambience.step_stream(kind, _step_i)
+	_step_snd.volume_db = (-14.0 if crouching else (-3.0 if speed >= RUN else -8.0)) + (2.0 if kind == "leaves" else 0.0)
+	_step_snd.pitch_scale = randf_range(0.9, 1.1)
+	_step_snd.play()
+
 var swimming := false
 ## 0.2.86: standing on a boat's deck you ride it: carried in the boat's own frame, walking on its deck, and not
 ## colliding with it (a character is an immovable wall to a rigid body: standing on a yacht in a hard turn laid it
@@ -875,7 +924,79 @@ func _respawn() -> void:
 	velocity = Vector3.ZERO
 	_apply_camera()
 
+## 0.2.90: riding as passenger or gunner: carried in the seat, turning with the car, looking round; the gunner
+## swings the mounted gun with their aim and holds fire to shoot it
+var seat := 0
+var _ride_yaw := 0.0
+func _ride(dt: float) -> void:
+	var c = vehicle
+	if not is_instance_valid(c) or c.occupant(seat) != self:
+		vehicle = null
+		seat = 0
+		shape.disabled = false
+		_apply_camera()
+		return
+	var cy: float = (c as Node3D).global_rotation.y
+	yaw += wrapf(cy - _ride_yaw, -PI, PI)
+	_ride_yaw = cy
+	var feet: Vector3 = c.seat_world(seat)
+	if seat == 1: feet += (c as Node3D).global_basis.y * (0.75 - 1.62)     # sat down: the eyes about 75 cm over the cushion
+	global_position = feet
+	velocity = Vector3.ZERO
+	body_yaw = yaw
+	rotation.y = yaw
+	head.rotation = Vector3(pitch, 0.0, 0.0)
+	if seat == 2 and c.mount:
+		var fwd := -cam_fp.global_basis.z
+		c.mount.aim(fwd, dt)
+		if Input.is_action_pressed("fire"):
+			if not c.mount.trigger(0.0) and c.mount.gun.ammo <= 0 and Input.is_action_just_pressed("fire"):
+				_toast("Out of belt: R feeds 7.62 rounds in")
+
+## Into a given seat of a given car (the interact menu)
+func _ride_in(c, i: int) -> void:
+	if c.occupant(i) != null or not c.has_seat(i): return
+	if strap_kind != "": strap_end()
+	_aboard_off(false)
+	vehicle = c
+	seat = i
+	c.set_occupant(i, self)
+	_ride_yaw = (c as Node3D).global_rotation.y
+	add_collision_exception_with(c)
+	c.add_collision_exception_with(self)
+	shape.disabled = true
+	_apply_camera()
+	body_mesh.visible = false
+	vehicle_changed.emit(c)
+	_toast("In the passenger's seat" if i == 1 else "On the gun: aim, hold fire, R feeds a belt")
+
 func _try_get_in(only: Node = null) -> void:
+	# 0.2.90: the free seat nearest you (the driver's door, the passenger's, or up behind the mounted gun)
+	for c in get_tree().get_nodes_in_group("vehicles"):
+		if only != null and c != only: continue
+		if c.global_position.distance_to(global_position) >= (5.5 if only else 4.5): continue
+		if not c.has_method("occupant"): continue
+		var best := -1
+		var bd := INF
+		for i in 3:
+			if not c.has_seat(i) or c.occupant(i) != null: continue
+			var d: float = (c.seat_world(i) as Vector3).distance_to(global_position)
+			if d < bd: bd = d; best = i
+		if best <= 0: continue
+		if strap_kind != "": strap_end()
+		_aboard_off(false)
+		vehicle = c
+		seat = best
+		c.set_occupant(best, self)
+		_ride_yaw = (c as Node3D).global_rotation.y
+		add_collision_exception_with(c)
+		c.add_collision_exception_with(self)
+		shape.disabled = true
+		_apply_camera()
+		body_mesh.visible = false
+		vehicle_changed.emit(c)
+		_toast("In the passenger's seat" if best == 1 else "On the gun: aim, hold fire, R feeds a belt")
+		return
 	for c in get_tree().get_nodes_in_group("vehicles"):
 		if only != null and c != only: continue
 		if c.global_position.distance_to(global_position) < (5.0 if only else 4.0) and c.driver == null:
@@ -899,11 +1020,16 @@ func _try_get_in(only: Node = null) -> void:
 
 func _get_out() -> void:
 	var c = vehicle
-	c.driver = null
+	var was := seat
+	if seat > 0 and c.has_method("set_occupant"): c.set_occupant(seat, null)
+	else: c.driver = null
 	vehicle = null
+	seat = 0
 	# step out the driver's side if it's clear, else the other side, else over the roof
 	var spot: Vector3 = c.global_position + Vector3(0, 2.4, 0)
-	var sides := [-1.0, 1.0]
+	var sides := [-1.0, 1.0] if was != 1 else [1.0, -1.0]
+	if was == 2: sides = []
+	if was == 2: spot = c.global_transform * Vector3(0.0, 0.0, float(c.seat_local(2).z) - 1.6) + Vector3(0, 0.3, 0)     # off the back
 	if c.has_method("exit_spot"):
 		spot = c.exit_spot()          # 0.2.85: boats (on deck, or over the side of a small one)
 		sides = []

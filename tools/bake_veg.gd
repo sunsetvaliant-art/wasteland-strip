@@ -29,7 +29,8 @@ const GEN := {"spottedgum0": ["spottedgum_0", 26.0], "spottedgum1": ["spottedgum
 	"flametree0": ["flametree_0", 12.0], "mango0": ["mango_0", 12.0], "frangipani0": ["frangipani_0", 5.0],
 	"bottlebrush0": ["bottlebrush_0", 6.0], "macadamia0": ["macadamia_0", 9.0], "lantana0": ["lantana_0", 2.2],
 	"banana0": ["banana_0", 4.5], "burrawang0": ["burrawang_0", 1.6], "grasstree0": ["grasstree_0", 2.6], "bamboo0": ["bamboo_0", 11.0],
-	"tussock0": ["tussock_0", 0.75], "lomandra0": ["lomandra_0", 0.95], "bladygrass0": ["bladygrass_0", 1.2], "spinifex0": ["spinifex_0", 0.4]}
+	"tussock0": ["tussock_0", 0.75], "lomandra0": ["lomandra_0", 0.95], "bladygrass0": ["bladygrass_0", 1.2], "spinifex0": ["spinifex_0", 0.4],
+	"slashpine0": ["slashpine_0", 26.0], "log0": ["log_0", 0.6]}
 
 # the generated trees' textures, shared by all of them (the glbs' own copies are dropped once baked)
 const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": ["bark_ghost", "eucalypt_leaf"],
@@ -45,7 +46,8 @@ const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": [
 	"bottlebrush": ["bark_banksia", "bottlebrush_leaf"], "macadamia": ["bark_mango", "macadamia_leaf"], "lantana": ["bark_banksia", "lantana_leaf"],
 	"banana": ["bark_banana", "banana_frond"], "burrawang": ["bark_grasstree", "palm_frond"], "grasstree": ["bark_grasstree", "grass_blade"],
 	"bamboo": ["bark_bamboo", "bamboo_leaf"], "tussock": ["bark_grasstree", "grass_blade"], "lomandra": ["bark_grasstree", "grass_blade"],
-	"bladygrass": ["bark_grasstree", "grass_blade"], "spinifex": ["bark_grasstree", "grass_blade"]}
+	"bladygrass": ["bark_grasstree", "grass_blade"], "spinifex": ["bark_grasstree", "grass_blade"],
+	"slashpine": ["bark_slashpine", "needle_leaf"], "log": ["bark_redgum", "eucalypt_leaf"]}
 
 ## 0.2.78: every plant on the foliage shader (wind, translucent leaves, soft alpha edges)
 func _foliage(m3: BaseMaterial3D, height: float, has_cols: bool) -> ShaderMaterial:

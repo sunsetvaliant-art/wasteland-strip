@@ -51,6 +51,9 @@ var ground_key: GroundKey
 var streets: Streets
 var water: WaterLevel
 var floods: Floods
+var bandits: Bandits
+var ambience: Ambience
+var birds: Birds
 var zombies: ZombieDirector
 var inv_ui: InventoryUI
 var craft_ui: CraftUI
@@ -146,6 +149,19 @@ func _ready() -> void:
 	net = Net.new()
 	add_child(net)
 	net.setup(self)
+	# 0.2.90: bandit patrols on the main roads (the host runs them)
+	bandits = Bandits.new()
+	bandits.name = "Bandits"
+	add_child(bandits)
+	bandits.setup(self)
+	ambience = Ambience.new()
+	ambience.name = "Ambience"
+	add_child(ambience)
+	ambience.setup(self)
+	birds = Birds.new()
+	birds.name = "Birds"
+	add_child(birds)
+	birds.setup(self)
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
@@ -222,6 +238,7 @@ func _ready() -> void:
 	streets.name = "Streets"
 	add_child(streets)
 	streets.setup(self)
+	if str(Settings.get_v("world_kind")) == "empty": _empty_world.call_deferred()
 	zombies = ZombieDirector.new()
 	zombies.name = "ZombieDirector"
 	add_child(zombies)
@@ -249,6 +266,18 @@ func spawn_vehicle(kind: String, pos: Vector3, yaw := 0.0, design := {}) -> Car:
 	c.global_position = pos
 	c.rotation.y = yaw
 	return c
+
+## 0.2.91: the empty world: no buildings (yours from the Forge stay), no servos, wreckers or caravan parks, no
+## Meshy houses, no town kerbs and footpaths; the roads were cut to the main ones and the tracks as they loaded
+func _empty_world() -> void:
+	var keep: Array = forge.fw.my_lots if forge and forge.get("fw") and forge.fw else []
+	if buildings: buildings.wipe_all(keep)
+	for n in [landmarks, servos, yards]:
+		if n:
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+			for ch in n.get_children(): if ch is Node3D: ch.queue_free()
+	if streets and streets.has_method("off"): streets.off()
+	print("WORLD empty: buildings, servos, yards, landmarks and town streets off")
 
 ## Reset (pause menu): reload the whole world as it was saved
 func reset_world() -> void:

@@ -352,5 +352,83 @@
   "author": "State of Queensland (Department of Resources)",
   "license": "CC Attribution 4.0",
   "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer"
+ },
+ "cow_brahman": {
+  "title": "Brahman Cow (split into three cows, 0.2.93)",
+  "author": "kunyong_Chen",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/brahman-cow-d77b862414c048728e02d66671808d13"
+ },
+ "crow": {
+  "title": "Crow",
+  "author": "alexanders823",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2"
+ },
+ "seagull": {
+  "title": "Seagull",
+  "author": "Dayvable",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/seagull-dc42ffc81c86480e9e7f7752fa134174"
+ },
+ "pigeon": {
+  "title": "Pigeon",
+  "author": "FourthGreen",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pigeon-5884a0f5200c44ceaa7d0399bea577f9"
+ },
+ "eagle": {
+  "title": "animated EAGLE",
+  "author": "Asim3d",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/animated-eagle-8fb150270adb45aa9653e857f3fa351b"
+ },
+ "snd_magpie": {
+  "title": "Australian Magpie Calling, Coomba Park NSW (radio aporee)",
+  "author": "aporee contributor",
+  "license": "CC BY 3.0",
+  "url": "https://archive.org/details/aporee_30615_35221"
+ },
+ "snd_cicadas": {
+  "title": "Minyon Falls: Cicadas in Summer (radio aporee)",
+  "author": "aporee contributor",
+  "license": "CC BY-SA 3.0",
+  "url": "https://archive.org/details/aporee_10259_12211"
+ },
+ "snd_currumbin": {
+  "title": "Currumbin Waters QLD: Birds in the trees (radio aporee)",
+  "author": "aporee contributor",
+  "license": "Public Domain Mark",
+  "url": "https://archive.org/details/aporee_27623_31844"
+ },
+ "snd_rainforest": {
+  "title": "Cape Tribulation QLD: littoral rainforest (radio aporee, Jeremy Hegge)",
+  "author": "Jeremy Hegge",
+  "license": "Public Domain Mark",
+  "url": "https://archive.org/details/aporee_23316_27080"
+ },
+ "snd_nightfrogs": {
+  "title": "Coomba Park NSW: Imagine Mid Night, frogs and cicadas (radio aporee)",
+  "author": "aporee contributor",
+  "license": "CC BY 3.0",
+  "url": "https://archive.org/details/aporee_30619_35225"
+ },
+ "snd_garden": {
+  "title": "Currumbin QLD: Morning sounds in the garden (radio aporee)",
+  "author": "aporee contributor",
+  "license": "Public Domain Mark",
+  "url": "https://archive.org/details/aporee_27459_31645"
+ },
+ "snd_goldtape": {
+  "title": "Gold Tape 12 Animals and 21 Birds (laughing bird, wing flutter, cows, frogs)",
+  "author": "Gold Tape SFX",
+  "license": "CC0",
+  "url": "https://archive.org/details/GOLD_TAPE_21_Birds"
+ },
+ "snd_sse": {
+  "title": "SSE Library: Birds (cockatoo, raven, wings) and Footsteps",
+  "author": "SSE Library",
+  "license": "CC0",
+  "url": "https://archive.org/details/SSE_Library_BIRDS"
  }
 }

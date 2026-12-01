@@ -481,3 +481,32 @@ From the user's lists and the docs:
   on the main thread the first time a key is missing, then the cell rebuilt); near cell mesh to FLAT_R + 30 with
   shadows off, a "Shadow" child (flat mesh, SHADOWS_ONLY), a "Far" child from FLAT_R. shot.gd prints draw calls.
   _forgetest FT_PHASE=census lists visible geometry by owner and surfaces.
+- 0089 (sky, seats, bandits, empty map, forests, sounds, birds and cattle all shipped in this one patch), sky and
+  puffs: shaders/sky.gdshader rewritten (atmosphere, horizon haze, forward scatter, dusk glow / earth's shadow / belt
+  of Venus via the `dusk` uniform SkyCycle sets, limb-darkened sun, Milky Way, domain-warped lit clouds). PuffFX
+  (scripts/world/puff_fx.gd + shaders/puff.gdshader): camera-facing CPUParticles quads (INSTANCE_CUSTOM x angle,
+  y age, z random), noise lump, pseudo-sphere sun lighting (SkyCycle calls PuffFX.light each frame), soft depth
+  fade; kinds soot / dust / spray. Car: roost spray puffs, _dust_p dust per wheel on dry dirt, sand and gravel.
+- 0089 seats and bandits: Car seats: occupant(i), has_seat(1 passenger: cab wider than 1.3 m; 2 gunner: a MountedGun), seat_world(i),
+  can_mount() (car_tray or a " cab" name), fit_mount(on) (design.gun_mount, mount_ammo). MountedGun
+  (scripts/combat/mounted_gun.gd): procedural M1919 on a pintle, Gun def "m1919". Player.seat / _ride, NPC.ride(car,
+  i) with its own perception from the seat. Car AI hooks (ai, ai_thr, ai_brk, ai_steer). Bandits
+  (scripts/world/bandits.gd): patrols on assets/roads/patrol_graph.json (tools/patrol_graph.py from rg_graph.json),
+  virtual far / physical within PHYS_R, pure-pursuit driving, state patrol / wary / stop / fight / search from the
+  crew's suspicion. veg.cover_at() for hiding. Env BANDITS_OFF, BANDIT_UTE (always a gun ute). Test: _forgetest
+  FT_PHASE=bandit; shot mode "ute".
+- 0089 empty map: settings world_kind "empty" (env WORLD_KIND): roads._empty_drop (assets/roads/empty_drop.json from
+  tools/empty_map.py) drops town streets; main._empty_world wipes buildings, servos, yards, landmarks, streets.
+- 0089 forests: veg.forest_type (rain, wetscl, dryscl, swamp, pine; 32 m cache), pine plantations in rows (_plant_block,
+  _plantation), under_<type> understorey groups, forest-floor litter cards (tools/make_litter.py ->
+  assets/veg/litter), slashpine0 and log0 baked.
+- 0089 sound, birds, cattle: Ambience (scripts/world/ambience.gd): beds (rainforest, day birds, cicadas, night frogs, swamp frogs) from the
+  habitat round the camera (veg masks + forest_type), time and rain; calls (kookaburra, whipbird, magpie, crow,
+  cockatoo) placed 30-130 m off from windows of the recordings (CALLS w); Ambience.ground_kind for footsteps
+  (Player._footsteps, assets/audio/steps). tools/synth_sounds.py makes the whipbirds and the steps. Env AMBIENCE_OFF.
+  Cattle: Animal "cow" (three Brahman coats split from the Sketchfab file by Blender; walk only, HeadDown
+  SkeletonModifier3D lowers the neck to graze; passive: alert, amble off, run only at a shot; moos), herds from
+  AnimalDirector._cattle on pasture (COWS_OFF). Birds (scripts/world/birds.gd): flocks of crows, cockatoos (the
+  pigeon model), gulls, a wedge-tailed eagle (the eagle tinted); perch in veg.trees_near crowns or on the ground,
+  take off when you come near or at a shot (Hearing.emit tells Birds), flap/glide flight with banking, land; env
+  BIRDS_OFF. Shot modes "cows" and "birds".

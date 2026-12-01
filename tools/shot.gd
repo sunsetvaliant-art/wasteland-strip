@@ -2,6 +2,9 @@ extends Node
 ## Test harness: loaded as an extra autoload in test runs only. Waits for the world, poses the camera, saves screenshots.
 ## env SHOT_PLAN = "name:mode:x:z:yaw:pitch;..." mode = foot | car | carcab | drive
 var out := OS.get_environment("SHOT_OUT") if OS.get_environment("SHOT_OUT") != "" else "/tmp/shots/"
+var follow: Array = []               # [bird node, metres]: the shot camera tags along behind it
+var force_cam: Camera3D = null      # 0.2.93: a shot camera kept current till the picture is taken
+
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().create_timer(0.5).timeout
@@ -207,6 +210,95 @@ func _ready():
 			fc.look_at_from_position(Vector3(float(a[2]), ty + float(a[6]), float(a[3])), Vector3(tx, ty, tz), Vector3.UP)
 			fc.current = true
 			for _i in 20: await get_tree().process_frame
+		elif mode == "airprobe":
+			# 0.2.93: what's drawn up in the air near the camera (hunting stray geometry)
+			var cam9 := get_viewport().get_camera_3d()
+			for gi in main.find_children("*", "GeometryInstance3D", true, false):
+				var g9 := gi as GeometryInstance3D
+				if not g9.is_visible_in_tree(): continue
+				var ab := g9.get_aabb()
+				var gp := g9.global_transform * ab.get_center()
+				if gp.distance_to(cam9.global_position) < 80.0 and (ab.size.length() > 6.0 or gp.y > main.height_at(gp.x, gp.z) + 6.0):
+					print("SHOT probe ", g9.get_path(), " ", g9.get_class(), " centre ", gp, " size ", ab.size)
+		elif mode == "dust":
+			# 0.2.93: a car doing circles on the dirt at (a[2], a[3]) for a[4] s, the camera a[5] m off
+			var dx := float(a[2]); var dz := float(a[3])
+			var dc: Car = main.spawn_vehicle("hilux_dc", Vector3(dx, main.height_at(dx, dz) + 1.0, dz), 0.0, {})
+			p.global_position = Vector3(dx + 30, main.height_at(dx + 30, dz) + 0.5, dz)
+			for _i in 30: await get_tree().physics_frame
+			var dn := NPC.new(); dn.kind = "scav"; main.add_child(dn); dn.global_position = dc.seat_world(0); dn.ride(dc, 0)
+			for _i in 10: await get_tree().physics_frame
+			dc.running = true; dc.ai = true; dc.gear = 2; dc.ai_thr = 1.0; dc.ai_brk = 0.0; dc.ai_steer = 0.1
+			for _i in int(float(a[4]) * 60.0): await get_tree().physics_frame
+			print("SHOT dust car v ", dc.speed_kmh(), " kinds ", dc.wheels.map(func(w): return w.kind), " dust on ", dc._dust_p.map(func(q): return q.emitting))
+			var fd := Camera3D.new(); fd.far = 48000.0; main.add_child(fd)
+			fd.look_at_from_position(dc.global_position + Vector3(float(a[5]), 2.5, float(a[5]) * 0.5), dc.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+			fd.current = true; force_cam = fd
+			for _i in 10: await get_tree().process_frame
+		elif mode == "cows" or mode == "birds":
+			# 0.2.93: a mob of cattle (or a flock: a[6] kind) at (a[2], a[3]), the camera a[4] m off at a[5] deg
+			var cx7 := float(a[2]); var cz7 := float(a[3])
+			var c7 := Vector3(cx7, main.ground_at(cx7, cz7), cz7)
+			p.global_position = c7 + Vector3(0, 0.5, 40)
+			if mode == "cows":
+				for i in 7:
+					var an := Animal.new(); an.setup(main, "cow"); an.herd_c = c7
+					main.add_child(an)
+					var q := c7 + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
+					q.y = main.ground_at(q.x, q.z) + 0.3
+					an.global_position = q
+					if i < 3: an.state = "walk"; an.state_t = 20.0; an.goal = q + Vector3(20, 0, 5)
+			for _i in 90: await get_tree().physics_frame
+			var fc7 := Camera3D.new(); fc7.far = 48000.0; main.add_child(fc7)
+			var ang7 := deg_to_rad(float(a[5]))
+			var cp7 := c7 + Vector3(sin(ang7), 0, cos(ang7)) * float(a[4]) + Vector3(0, 1.7, 0)
+			fc7.look_at_from_position(cp7, c7 + Vector3(0, 1.0 if mode == "cows" else 0.4, 0), Vector3.UP)
+			fc7.current = true; force_cam = fc7
+			if mode == "cows":
+				for _i in 200: await get_tree().physics_frame
+				for n in get_tree().get_nodes_in_group("animals"):
+					if n is Animal and n.species == "cow": print("SHOT cow ", n.state, " head ", n.head.bones.size() if n.head else -1, " amt ", n.head.amount if n.head else 0.0, " glb ", n.glb.get_file())
+				# up close on one with its head down
+				for n in get_tree().get_nodes_in_group("animals"):
+					if n is Animal and n.species == "cow" and n.state == "graze":
+						n.state_t = 6.5
+						var side: Vector3 = n.global_transform.basis.x
+						fc7.look_at_from_position(n.global_position + side * 5.0 + Vector3(0, 1.4, 0), n.global_position + Vector3(0, 0.8, 0), Vector3.UP)
+						break
+			if mode == "birds":
+				var kinds: Array = str(a[6] if a.size() > 6 else "crow").split("+")
+				for k in kinds:
+					main.birds._spawn(k.trim_suffix("!"), c7 + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)), fc7, k.ends_with("!"))
+				for _i in int(a[7]) if a.size() > 7 else 240: await get_tree().physics_frame
+				if a.size() > 8:
+					# follow the first one flying, a[8] m behind and to the side
+					for f in main.birds.flocks:
+						for b in f.birds:
+							if b.state == "fly" or b.state == "soar" or b.state == "land":
+								follow = [b.node, float(a[8])]
+								break
+						if not follow.is_empty(): break
+				print("SHOT birds ", main.birds.count(), " ", main.birds.flocks.map(func(f): return [f.kind, f.birds.map(func(b): return [b.state, b.node.global_position.distance_to(cp7)])]))
+			for _i in 30: await get_tree().process_frame
+		elif mode == "ute":
+			# 0.2.90: a bandit ute with its mounted gun and crew at (a[2], a[3]), the camera a[4] m off at a[5] deg round
+			var ux := float(a[2]); var uz := float(a[3])
+			var d := VehicleSpecs.default_design(a[6] if a.size() > 6 else "hilux_dc")
+			d["gun_mount"] = true; d["mount_ammo"] = 250; d["gearbox"] = "auto3"
+			var ute: Car = main.spawn_vehicle(a[6] if a.size() > 6 else "hilux_dc", Vector3(ux, main.height_at(ux, uz) + 1.0, uz), 0.4, d)
+			p.global_position = Vector3(ux + 12, main.height_at(ux + 12, uz) + 0.5, uz)
+			for _i in 60: await get_tree().physics_frame
+			for i in [0, 1, 2]:
+				if not ute.has_seat(i): continue
+				var n := NPC.new(); n.kind = "scav"; main.add_child(n); n.global_position = ute.seat_world(i); n.ride(ute, i)
+			for _i in 60: await get_tree().physics_frame
+			if ute.mount: ute.mount.aim(Vector3(1, 0.1, 0.3), 10.0)
+			var fc6 := Camera3D.new(); fc6.far = 48000.0; main.add_child(fc6)
+			var ang := deg_to_rad(float(a[5]))
+			var cpos := ute.global_position + Vector3(sin(ang), 0, cos(ang)) * float(a[4]) + Vector3(0, 1.8, 0)
+			fc6.look_at_from_position(cpos, ute.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+			fc6.current = true
+			for _i in 30: await get_tree().process_frame
 		elif mode == "cam2":
 			# camera a[6] m above its own ground at (a[2], a[3]) looking at a point 1 m above the ground at (a[4], a[5])
 			p.global_position = Vector3(float(a[2]), main.height_at(float(a[2]), float(a[3])) + 1.0, float(a[3])) + Vector3(0, 0, 6)
@@ -404,8 +496,19 @@ func _ready():
 			for _i in 90: await get_tree().physics_frame
 		elif mode == "fp" and not p.first_person:
 			p.first_person = true; p._apply_camera()
-		for _i in 90: await get_tree().process_frame
+		for _i in 90:
+			if force_cam and is_instance_valid(force_cam):
+				force_cam.current = true
+				if not follow.is_empty() and is_instance_valid(follow[0]):
+					var bn: Node3D = follow[0]
+					var bf := -bn.global_transform.basis.z
+					bf.y = 0.0
+					bf = bf.normalized()
+					force_cam.look_at_from_position(bn.global_position - bf * float(follow[1]) + bf.cross(Vector3.UP) * float(follow[1]) * 0.6 + Vector3(0, 1.0, 0), bn.global_position, Vector3.UP)
+			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out + nm + ".png")
+		force_cam = null
+		follow = []
 		if main.veg:
 			for ln in main.veg.layers:
 				var cnt := 0

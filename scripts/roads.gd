@@ -132,6 +132,14 @@ func _anchors() -> Array:
 const X0 := -8960.0
 const Z0 := -16960.0
 
+var _drops := {}
+func _empty_drop(path: String) -> Dictionary:
+	if str(Settings.get_v("world_kind")) != "empty": return {}
+	if _drops.is_empty():
+		var t := FileAccess.get_file_as_string("res://assets/roads/empty_drop.json")
+		_drops = JSON.parse_string(t) if t != "" else {}
+	return _drops.get(path.get_file(), {})
+
 ## lines.bin: per tile, the road pieces: half-width, surface, marking style, wildness, then points (x, z, along, end fade, curve)
 func _read_lines(path := "res://assets/roads/lines.bin") -> Dictionary:
 	var out := {}
@@ -154,6 +162,13 @@ func _read_lines(path := "res://assets/roads/lines.bin") -> Dictionary:
 			var n := f.get_32()
 			var buf := f.get_buffer(n * 20)
 			pcs.append({"hs": hs, "surf": sf, "mark": mk, "wild": wl, "pts": buf.to_float32_array()})
+		# 0.2.91: the empty world keeps only the main roads and the country tracks (tools/empty_map.py)
+		var dr: Array = _empty_drop(path).get("%d,%d" % [tx, tz], [])
+		if not dr.is_empty():
+			var kept := []
+			for pi in pcs.size():
+				if not dr.has(pi): kept.append(pcs[pi])
+			pcs = kept
 		out[Vector2i(tx, tz)] = pcs
 	return out
 

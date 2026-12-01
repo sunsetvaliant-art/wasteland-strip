@@ -260,6 +260,17 @@ func _build_body() -> void:
 	rail.shape = rs
 	rail.position = Vector3(0, float(design.ride) + 0.1, float(fr.z))
 	add_child(rail)
+	# 0.2.90: a machine gun on a pintle in the tub or on the tray
+	mount = null
+	if not bare and design.get("gun_mount", false) and can_mount():
+		var tf: float
+		if tub_front > -1e8: tf = tub_front
+		elif cut.has("tub"): tf = BodyCut.tub_front_z(cut.tub, float(design.ride) + 0.36 - float(off[1])) + float(off[2])
+		else: tf = float(fr.z) + float(fr.len) * 0.1
+		var yd := float(design.ride) + 0.36 + (float(TrayGen.cfg_of(design).get("height", 0.0)) if not tray.is_empty() else tub_lift)
+		mount = MountedGun.new()
+		add_child(mount)
+		mount.setup(self, Vector3(0, yd + 0.03, tf - 0.95))
 	_body_nodes = get_children().slice(_n0)
 
 func _build_wheels() -> void:
@@ -714,6 +725,52 @@ func active_camera() -> Camera3D:
 func seat_position() -> Vector3:
 	return global_transform * (seat + Vector3(0, -0.4, 0))
 
+# ------------------------------------------------------------------ 0.2.90: seats
+## Driver, the passenger beside them, and a gunner standing at the mounted gun (utes and trays with one fitted)
+var passenger = null
+var gunner = null
+var mount: MountedGun = null
+const SEAT_NAMES := ["driver", "passenger", "gunner"]
+
+func occupant(i: int):
+	match i:
+		0: return driver
+		1: return passenger
+		2: return gunner
+	return null
+
+func set_occupant(i: int, who) -> void:
+	match i:
+		0: driver = who
+		1: passenger = who
+		2: gunner = who
+
+func has_seat(i: int) -> bool:
+	match i:
+		0: return true
+		1: return not design.get("no_cab", false) and float(def.ext[2]) > 1.3      # a cab wide enough for two
+		2: return mount != null and is_instance_valid(mount)
+	return false
+
+## Feet of someone in seat i (local): sitting for the cab seats, standing behind the gun for the gunner
+func seat_local(i: int) -> Vector3:
+	match i:
+		1: return Vector3(-seat.x, seat.y, seat.z)
+		2: return mount.stand_local() if mount else seat
+	return seat
+
+func seat_world(i: int) -> Vector3:
+	return global_transform * seat_local(i)
+
+## A tub or a tray to bolt a gun mount to: utes, pickups, flatbeds, trucks
+func can_mount() -> bool:
+	return storage_key(def) == "car_tray" or str(def.get("name", "")).to_lower().contains(" cab")
+
+func fit_mount(on: bool) -> void:
+	design["gun_mount"] = on
+	if on and not design.has("mount_ammo"): design["mount_ammo"] = 0
+	rebuild_body()
+
 func gear_name() -> String:
 	if box.auto:
 		return ["P", "R", "N", "D"][gear] + (str(auto_gear + 1) if gear == 3 else "")
@@ -747,7 +804,7 @@ func ratio() -> float:
 
 # ---------------------------------------------------------------- input
 func _unhandled_input(e: InputEvent) -> void:
-	if driver == null or get_tree().paused:
+	if driver == null or not (driver is Player) or get_tree().paused:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		chase_yaw -= e.relative.x * 0.003
@@ -1089,21 +1146,27 @@ func _unjam_bodies(dt: float) -> void:
 
 var test_thr := -1.0
 var test_steer := 0.0
+var ai := false
+var ai_thr := 0.0
+var ai_brk := 0.0
+var ai_steer := 0.0
 func _read_controls(dt: float) -> void:
 	var steer_in := 0.0
 	var thr := 0.0
 	var brk := 0.0
 	handbrake = false
-	if driver and not get_tree().paused:
+	if driver is Player and not get_tree().paused:
 		thr = Input.get_action_strength("move_forward") * CarCare.power(self)
 		brk = Input.get_action_strength("move_back")
 		steer_in = Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
 		handbrake = Input.is_action_pressed("brake")
 	if test_thr >= 0.0:            # tests: driven without anyone in it
 		thr = test_thr; steer_in = test_steer; brk = 0.0
+	if ai:                         # 0.2.90: a bandit at the wheel (Bandits drives it)
+		thr = ai_thr * CarCare.power(self); brk = ai_brk; steer_in = ai_steer; handbrake = false
 	# throttle filter: a keyboard is all or nothing, so the pedal goes down over about half a second (quicker the
 	# further it's already in) and comes up fast. Shift held with W floors it at once, for a burnout.
-	var floor_it := driver != null and thr > 0.0 and Input.is_action_pressed("sprint")
+	var floor_it := driver is Player and thr > 0.0 and Input.is_action_pressed("sprint")
 	# 0.2.59: without Shift the foot feathers it: the moment a driven tyre starts to spin it comes back off and holds
 	# just under where it broke loose, feeling for more as the speed comes up (on any ground). Shift floors it.
 	var feather := not floor_it and thr > 0.0 and bool(Settings.get_v("traction_foot") if Settings.get_v("traction_foot") != null else true)
@@ -1128,7 +1191,7 @@ func _read_controls(dt: float) -> void:
 	# all along: 2400 Nm a front wheel against the ~1100 Nm a loaded front tyre holds on bitumen). So S is a driver
 	# squeezing the pedal on and easing off the moment a wheel starts to lock, the way you brake an old car with no
 	# ABS: firm stops near the limit on any ground. Shift+S stomps it: everything locks and slides.
-	var stomp := driver != null and brk > 0.0 and Input.is_action_pressed("sprint")
+	var stomp := driver is Player and brk > 0.0 and Input.is_action_pressed("sprint")
 	if stomp:
 		brake_in = brk
 	elif brk > 0.0:
@@ -1466,17 +1529,20 @@ func _process(dt: float) -> void:
 ## Spinning (or fast) tyres on mud, sand and loose ground throw it up behind them: clods and spray off the tread,
 ## up and back in the direction the tyre's turning, as much as it's slipping
 var _roost_p: Array = []
-static var _roost_mat: StandardMaterial3D
 func _roost(dt: float) -> void:
 	if _roost_p.is_empty():
 		var any := false
 		for w in wheels:
 			if w.contact and (w.soft != null or str(w.kind) in ["mud", "sand", "dirt"]): any = true
 		if not any: return
-		for w in wheels: _roost_p.append(_roost_make())
+		for w in wheels:
+			_roost_p.append(_roost_make())
+			_dust_p.append(_dust_make())
+	var dry := 1.0 - clampf(float(SkyCycle.inst.wet) * 1.6, 0.0, 1.0) if SkyCycle.inst else 1.0
 	for i in wheels.size():
 		var w: Dictionary = wheels[i]
 		var p: CPUParticles3D = _roost_p[i]
+		var dp: CPUParticles3D = _dust_p[i]
 		var soft: bool = w.soft != null and is_instance_valid(w.soft)
 		var loose: bool = soft or str(w.kind) in ["mud", "sand", "dirt"]
 		var surf_v: float = float(w.omega) * float(w.r)              # the tread's speed
@@ -1485,6 +1551,21 @@ func _roost(dt: float) -> void:
 		if w.contact and loose:
 			k = clampf(slip / 6.0, 0.0, 1.0) + clampf(absf(surf_v) / 25.0, 0.0, 0.35)
 			if not soft: k *= 0.45
+		# 0.2.89: the dust cloud: dry dirt and sand (and gravel roads) lift a billowing cloud with speed that hangs
+		# and drifts behind; mud and wet ground don't
+		var muddy: bool = str(w.kind) == "mud" or (soft and (w.soft as SoftGround).kind == "mud")
+		var dk := 0.0
+		if w.contact and (loose or str(w.kind) == "gravel") and not muddy:
+			dk = (clampf(absf(float(w.vx)) / 22.0, 0.0, 1.0) + clampf(slip / 8.0, 0.0, 0.6)) * dry
+		dp.emitting = dk > 0.15
+		if dp.emitting:
+			var dcol: Color = Color(0.78, 0.68, 0.5) if str(w.kind) == "sand" else Color(0.62, 0.52, 0.4)
+			if soft: dcol = SoftGround.TYPES[(w.soft as SoftGround).kind].spray.lightened(0.25)
+			dcol.a = clampf(0.18 + 0.4 * dk, 0.0, 0.6)
+			dp.color = dcol
+			dp.global_position = (w.point as Vector3) + Vector3.UP * 0.3 - (w.fwd as Vector3) * signf(float(w.vx)) * 0.4
+			dp.initial_velocity_min = 0.4
+			dp.initial_velocity_max = 1.4 + 2.0 * dk
 		p.emitting = k > 0.12
 		if not p.emitting: continue
 		var col: Color
@@ -1504,24 +1585,31 @@ func _roost(dt: float) -> void:
 		p.scale_amount_min = 0.06 if (soft and (w.soft as SoftGround).kind == "mud") or str(w.kind) == "mud" else 0.035
 		p.scale_amount_max = p.scale_amount_min * 2.6
 
+## 0.2.89: the spray and clods as lumpy lit puffs (they were little boxes)
 func _roost_make() -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = 90
-	p.lifetime = 1.2
-	p.local_coords = false
+	var p := PuffFX.make("spray", 110, 1.1, 0.42)
 	p.spread = 16.0
 	p.gravity = Vector3(0, -9.8, 0)
 	p.damping_min = 0.4; p.damping_max = 1.2
-	p.angular_velocity_min = -400.0; p.angular_velocity_max = 400.0
-	p.emitting = false
-	var qm := BoxMesh.new(); qm.size = Vector3(1, 0.7, 0.8)
-	if _roost_mat == null:
-		_roost_mat = StandardMaterial3D.new()
-		_roost_mat.vertex_color_use_as_albedo = true
-		_roost_mat.roughness = 0.9
-	qm.material = _roost_mat
-	p.mesh = qm
-	var sc := Curve.new(); sc.add_point(Vector2(0, 1.0)); sc.add_point(Vector2(1, 0.6)); p.scale_amount_curve = sc
+	p.angular_velocity_min = -200.0; p.angular_velocity_max = 200.0
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0.7)); sc.add_point(Vector2(0.3, 1.0)); sc.add_point(Vector2(1, 0.8)); p.scale_amount_curve = sc
+	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 1)); gr.set_color(1, Color(1, 1, 1, 0.0)); gr.add_point(0.75, Color(1, 1, 1, 0.9))
+	p.color_ramp = gr
+	add_child(p)
+	return p
+
+var _dust_p: Array = []
+## 0.2.89: the dust cloud off a wheel: big soft puffs that grow, rise a little, hang and fade over a few seconds
+func _dust_make() -> CPUParticles3D:
+	var p := PuffFX.make("dust", 36, 4.5, 1.4)
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 70.0
+	p.gravity = Vector3(0.25, 0.12, 0)          # a breath of wind, and the warm air lifts it
+	p.damping_min = 1.2; p.damping_max = 2.2
+	p.scale_amount_min = 0.8; p.scale_amount_max = 1.4
+	var sc := Curve.new(); sc.add_point(Vector2(0, 0.45)); sc.add_point(Vector2(0.35, 1.6)); sc.add_point(Vector2(1, 3.2)); p.scale_amount_curve = sc
+	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 0.0)); gr.set_color(1, Color(1, 1, 1, 0.0)); gr.add_point(0.12, Color(1, 1, 1, 1.0)); gr.add_point(0.5, Color(1, 1, 1, 0.6))
+	p.color_ramp = gr
 	add_child(p)
 	return p
 
@@ -1647,18 +1735,13 @@ func _smoke_make() -> void:
 	p.scale_amount_min = 0.7
 	var sc := Curve.new(); sc.add_point(Vector2(0, 0.35)); sc.add_point(Vector2(1, 2.6)); p.scale_amount_curve = sc
 	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 0.9)); gr.set_color(1, Color(1, 1, 1, 0.0)); p.color_ramp = gr
-	var qm := QuadMesh.new(); qm.size = Vector2(0.7, 0.7)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var gt := GradientTexture2D.new(); gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
-	var g2 := Gradient.new(); g2.set_color(0, Color(1, 1, 1, 1)); g2.set_color(1, Color(1, 1, 1, 0)); gt.gradient = g2
-	m.albedo_texture = gt
-	qm.material = m
+	# 0.2.89: lumpy lit puffs (shaders/puff.gdshader), turned and shaped per particle
+	var qm := QuadMesh.new(); qm.size = Vector2(0.8, 0.8)
+	qm.material = PuffFX.mat("soot")
 	p.mesh = qm
+	p.angle_min = -180.0; p.angle_max = 180.0
+	p.angular_velocity_min = -30.0; p.angular_velocity_max = 30.0
+	p.anim_offset_min = 0.0; p.anim_offset_max = 1.0
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var zr := INF
 	for a in design.axles: zr = minf(zr, float(a.z))

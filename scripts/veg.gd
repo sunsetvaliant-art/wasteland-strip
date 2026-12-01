@@ -54,7 +54,31 @@ const DEF := {
 	# the dunes
 	"tussock0": {"edge": 0.7, "dune": 0.15}, "bladygrass0": {"edge": 0.45}, "lomandra0": {"edge": 0.25, "under": 0.1, "dune": 0.2},
 	"spinifex0": {"dune": 1.0},
+	"slashpine0": {}, "log0": {},
 	"bush1": {"edge": 1.0, "under": 0.5}, "shrub1": {"edge": 0.8, "under": 0.25}, "shrub4": {"edge": 0.8, "under": 0.25}, "weed": {"edge": 0.7},
+}
+## 0.2.92: the forest is five forests, by where it is (forest_type): rainforest in the gullies and up on the caldera,
+## wet sclerophyll (tall blackbutt, tallowwood and brush box over a rainforest understorey) on the mid slopes, dry
+## sclerophyll (spotted gum, ironbark, red gum, scribbly gum over grass trees, burrawangs and grass) on the lower
+## ridges, paperbark and swamp mahogany swamps on the wet flats, and the pine plantations (hoop and slash pine in
+## rows) in blocks here and there. Each has its own trees, understorey and floor.
+const FOREST := {
+	"rain": {"fig0": 0.35, "bangalow0": 0.4, "treefern0": 0.35, "lillypilly0": 0.35, "flametree0": 0.12, "hooppine0": 0.12,
+		"brushbox0": 0.15, "cabbagepalm0": 0.18, "camphor0": 0.08, "tallowwood0": 0.06},
+	"wetscl": {"blackbutt0": 0.4, "tallowwood0": 0.4, "brushbox0": 0.3, "treefern0": 0.12, "bangalow0": 0.08, "lillypilly0": 0.1,
+		"flametree0": 0.04, "hooppine0": 0.05, "spottedgum1": 0.06},
+	"dryscl": {"spottedgum0": 0.35, "spottedgum1": 0.3, "ironbark0": 0.35, "redgum0": 0.2, "redgum1": 0.2, "scribblygum0": 0.25,
+		"tallowwood0": 0.08, "ghostgum0": 0.04, "casuarina0": 0.05},
+	"swamp": {"paperbark0": 0.6, "paperbark1": 0.55, "swampmahogany0": 0.45, "casuarina0": 0.18, "cabbagepalm0": 0.15, "bangalow0": 0.08},
+	"pine": {"hooppine0": 0.5, "slashpine0": 0.5},
+	# under the trees
+	"under_rain": {"fern": 0.9, "fern2": 0.9, "fern3": 0.8, "elephant": 0.6, "calathea": 0.3, "mossrock": 0.25, "log0": 0.35,
+		"stump": 0.1, "lomandra0": 0.15, "monstera": 0.2},
+	"under_wetscl": {"fern": 0.5, "fern2": 0.6, "fern3": 0.4, "lomandra0": 0.3, "log0": 0.4, "lantana0": 0.15, "elephant": 0.2, "stump": 0.1},
+	"under_dryscl": {"grasstree0": 0.5, "burrawang0": 0.45, "tussock0": 0.6, "bladygrass0": 0.45, "lantana0": 0.25, "log0": 0.35,
+		"lomandra0": 0.2, "stump": 0.15, "mossrock": 0.1},
+	"under_swamp": {"lomandra0": 0.6, "fern2": 0.4, "elephant": 0.35, "bladygrass0": 0.3, "log0": 0.15},
+	"under_pine": {"log0": 0.2, "stump": 0.35, "fern2": 0.15, "lantana0": 0.08},
 }
 const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut", "palms", "palm4", "banana", "bamboo", "jacaranda",
 	"spottedgum0", "spottedgum1", "redgum0", "redgum1", "ghostgum0", "ghostgum1", "paperbark0", "paperbark1",
@@ -122,6 +146,11 @@ func setup(t: Terrain3D) -> void:
 			if not groups.has(g):
 				groups[g] = []
 			groups[g].append([k, DEF[k][g]])
+	for g in FOREST:
+		groups[g] = []
+		for k in FOREST[g]:
+			if meshes.get(k) != null: groups[g].append([k, FOREST[g][k]])
+	_make_litter()
 	_load_scans()
 	layers = {
 		"tree": {"cell": 256.0, "r": TREE_R, "cells": {}},
@@ -209,6 +238,17 @@ func _riverside(x: float, z: float) -> float:
 	if is_nan(t.x) or int(t.x) != 7: return 0.0
 	return 1.0 if int(t.y) == 8 else 0.5
 
+## 0.2.90: how well the ground cover hides someone here (0 open .. 1 in the cane or thick scrub): for the scavs' and
+## bandits' eyes
+func cover_at(x: float, z: float) -> float:
+	var m := sample(x, z)
+	var m2 := sample2(x, z)
+	if m.b > 0.5: return 0.0                        # in town: nothing growing to hide in
+	var cane := clampf((m2.g - 0.35) / 0.3, 0.0, 1.0)
+	var scrub := clampf(m.r, 0.0, 1.0) * 0.75
+	var long_grass := clampf(1.0 - m2.r, 0.0, 1.0) * 0.4 * (1.0 - m.g)
+	return clampf(maxf(cane, maxf(scrub, long_grass)), 0.0, 1.0)
+
 func sample(x: float, z: float) -> Color:
 	if z < Z0 and mask_n != null:
 		return _north(mask_n, x, z)
@@ -255,6 +295,104 @@ func road_clearance(x: float, z: float) -> float:
 	var a := lerpf(roadmask.get_pixel(ix, iz).r, roadmask.get_pixel(ix + 1, iz).r, tx)
 	var b := lerpf(roadmask.get_pixel(ix, iz + 1).r, roadmask.get_pixel(ix + 1, iz + 1).r, tx)
 	return lerpf(a, b, tz) * 25.5 - 10.0
+
+# ---------------------------------------------------------------- 0.2.92: forest types, plantations, litter
+var _ft_cache := {}
+var _ft_noise: FastNoiseLite
+## Which forest grows here: by height, whether it's a gully, the wet, a slow noise for patchiness; pine plantations
+## are 600 m blocks (a few percent of them in forest country), each with its own row direction
+func forest_type(x: float, z: float, m := Color(-1, 0, 0, 0)) -> String:
+	var key := Vector2i(floori(x / 32.0), floori(z / 32.0))
+	if _ft_cache.has(key): return _ft_cache[key]
+	if m.r < 0.0: m = sample(x, z)
+	if _ft_noise == null:
+		_ft_noise = FastNoiseLite.new()
+		_ft_noise.seed = 4242
+		_ft_noise.frequency = 1.0 / 1400.0
+	var h := _height(x, z)
+	if is_nan(h): h = 20.0
+	var t := ""
+	if _plant_block(x, z, h) != Vector3.ZERO: t = "pine"
+	elif m.a > 0.35 and h < 12.0: t = "swamp"
+	else:
+		var around := 0.0
+		for o in [Vector2(90, 0), Vector2(-90, 0), Vector2(0, 90), Vector2(0, -90)]:
+			var hh := _height(x + o.x, z + o.y)
+			around += (h if is_nan(hh) else hh) * 0.25
+		var gully := h - around < -7.0
+		var n := _ft_noise.get_noise_2d(x, z)
+		if h > 260.0 or (gully and h > 30.0) or n > 0.42: t = "rain"
+		elif h > 90.0 or n > 0.12: t = "wetscl"
+		else: t = "dryscl"
+	if _ft_cache.size() > 60000: _ft_cache.clear()
+	_ft_cache[key] = t
+	return t
+
+## A plantation block here? (angle of the rows, 1, spacing) or ZERO
+func _plant_block(x: float, z: float, h: float) -> Vector3:
+	if h < 25.0 or h > 480.0: return Vector3.ZERO
+	var b := Vector2i(floori(x / 600.0), floori(z / 600.0))
+	var hv := hash(Vector3i(b.x, b.y, 77))
+	if hv % 100 >= 6: return Vector3.ZERO
+	# inset from the block's edges a little (firebreaks), a road-edge strip left
+	var lx := x - b.x * 600.0
+	var lz := z - b.y * 600.0
+	var inset := 40.0 + float(hv % 37)
+	if lx < inset or lz < inset or lx > 600.0 - inset or lz > 600.0 - inset: return Vector3.ZERO
+	return Vector3(float(hv % 628) * 0.01, 1.0, 3.6 + float((hv / 7) % 9) * 0.1)
+
+## The rows of a plantation inside one sample cell: even-aged pines on a grid at the block's angle
+func _plantation(per: Dictionary, cx: float, cz: float, step: float, rng: RandomNumberGenerator) -> void:
+	var pb := _plant_block(cx + step * 0.5, cz + step * 0.5, _height(cx + step * 0.5, cz + step * 0.5))
+	if pb == Vector3.ZERO: return
+	var ang := pb.x
+	var sp := pb.z
+	var ux := Vector2(cos(ang), sin(ang)); var vx := Vector2(-sin(ang), cos(ang))
+	var blk := hash(Vector2i(floori(cx / 600.0), floori(cz / 600.0)))
+	var kind := "hooppine0" if blk % 2 == 0 or meshes.get("slashpine0") == null else "slashpine0"
+	var age := 0.7 + float(blk % 50) * 0.01            # every block planted the same year
+	# lattice points whose world position falls in this cell
+	var c := [Vector2(cx, cz), Vector2(cx + step, cz), Vector2(cx, cz + step), Vector2(cx + step, cz + step)]
+	var u0 := INF; var u1 := -INF; var v0 := INF; var v1 := -INF
+	for q: Vector2 in c:
+		u0 = minf(u0, q.dot(ux)); u1 = maxf(u1, q.dot(ux)); v0 = minf(v0, q.dot(vx)); v1 = maxf(v1, q.dot(vx))
+	for iu in range(ceili(u0 / sp), floori(u1 / sp) + 1):
+		for iv in range(ceili(v0 / (sp * 1.25)), floori(v1 / (sp * 1.25)) + 1):
+			var p := ux * iu * sp + vx * iv * sp * 1.25
+			if p.x < cx or p.x >= cx + step or p.y < cz or p.y >= cz + step: continue
+			if rng.randf() < 0.06: continue                  # the odd gap where one died
+			if road_clearance(p.x, p.y) < 5.0 or Buildings.blocked(p.x, p.y, 3.0): continue
+			if felled.has(Vector3i(roundi(p.x * 2.0), 0, roundi(p.y * 2.0))): continue
+			var h := _height(p.x, p.y)
+			if is_nan(h) or h < 0.4: continue
+			if not per.has(kind): per[kind] = []
+			per[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * age * rng.randf_range(0.93, 1.07)), Vector3(p.x, h - 0.05, p.y)))
+
+func _normal(x: float, z: float) -> Vector3:
+	var hx := _height(x + 1.0, z) - _height(x - 1.0, z)
+	var hz := _height(x, z + 1.0) - _height(x, z - 1.0)
+	if is_nan(hx) or is_nan(hz): return Vector3.UP
+	return Vector3(-hx * 0.5, 1.0, -hz * 0.5).normalized()
+
+var litter_meshes := {}
+## Flat cards of leaf litter, bark and twigs, or pine needles (tools/make_litter.py)
+func _make_litter() -> void:
+	for k in ["rain", "dry", "pine"]:
+		var p := "res://assets/veg/litter/litter_%s.png" % k
+		if not ResourceLoader.exists(p): continue
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1.7, 1.7)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = load(p)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold = 0.5
+		mat.roughness = 0.95
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		mat.distance_fade_min_distance = GRASS_R
+		mat.distance_fade_max_distance = GRASS_R - 15.0
+		pm.material = mat
+		litter_meshes[k] = pm
 
 func _pick(rng: RandomNumberGenerator, g: String) -> String:
 	var L: Array = groups.get(g, [])
@@ -344,29 +482,56 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					for g in gw:
 						r -= gw[g]
 						if r <= 0: grp = g; break
+					var ft := ""
+					if grp == "forest":
+						ft = forest_type(x, z, m)
+						grp = ft
+						if ft == "pine":
+							_plantation(per, x0 + i * step, z0 + j * step, step, rng)
+							continue
+						if ft == "rain" and rng.randf() < 0.35:
+							# the rainforest closes over: more trees (a second one in this spot's cell)
+							var x2 := x0 + (i + rng.randf()) * step
+							var z2 := z0 + (j + rng.randf()) * step
+							var h2 := _height(x2, z2)
+							if not is_nan(h2) and h2 > 0.4 and road_clearance(x2, z2) > 4.0 and not Buildings.blocked(x2, z2, 3.0):
+								var k2 := _pick(rng, "rain")
+								if k2 != "":
+									if not per.has(k2): per[k2] = []
+									per[k2].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), Vector3(x2, h2 - 0.05, z2)))
 					kind = _pick(rng, grp)
 					sc = rng.randf_range(0.65, 1.4)
-					if rng.randf() < 0.06 and grp in ["forest", "open"]: sc = rng.randf_range(1.6, 2.1)      # the odd giant standing over the rest
+					if ft in ["rain", "wetscl"]: sc = rng.randf_range(0.85, 1.5)          # tall closed forest
+					if rng.randf() < 0.06 and grp in ["forest", "open", "rain", "wetscl", "dryscl"]: sc = rng.randf_range(1.6, 2.1)      # the odd giant standing over the rest
 				"small":
 					var pu := m.r * 0.7
 					var pe := (1.0 - m.r) * 0.11 * (1.0 - m.b * 0.6) + m.a * 0.28
 					var rr := rng.randf()
 					rr /= max(density, 0.1)
 					var pd := clampf((m.g - 0.3) * 0.6, 0.0, 0.35)          # 0.2.87: the dunes: spinifex
+					if m.r > 0.35 and forest_type(x, z, m) == "rain": pu = minf(pu * 1.5, 0.95)      # a thick understorey
 					if rr < pd: kind = _pick(rng, "dune")
-					elif rr < pd + pu: kind = _pick(rng, "under")
+					elif rr < pd + pu: kind = _pick(rng, "under_" + forest_type(x, z, m) if m.r > 0.35 else "under")
 					elif rr < pd + pu + pe: kind = _pick(rng, "edge")
 					else: continue
 					sc = rng.randf_range(0.6, 1.7)
 				"grass":
+					# 0.2.92: the forest floor: litter under the trees (its forest's kind), little grass under a closed one
+					if m.r > 0.3 and m.b < 0.4:
+						var ftg := forest_type(x, z, m)
+						if rng.randf() < m.r * (0.55 if ftg in ["rain", "pine"] else 0.35):
+							kind = "_litter_" + {"rain": "rain", "wetscl": "rain", "swamp": "rain", "pine": "pine"}.get(ftg, "dry")
+							sc = rng.randf_range(0.8, 1.5)
+						elif ftg in ["rain", "pine"] and rng.randf() < 0.85:
+							continue
 					# cards: pictures of the grass_medium_01 clumps, dense and cheap
 					var pg := (1.0 - m.r * 0.6) * (1.0 - m.g) * (1.0 - m.b) * 0.9
 					# 0.2.74: by the water (the river banks' mud, tools/river_fix.py) it grows thick and rank
 					var rs := _riverside(x, z)
 					if rs > 0.0: pg = maxf(pg, 0.55 + 0.45 * rs)
-					if rng.randf() > pg * density: continue
-					kind = "_card"
-					sc = rng.randf_range(0.7, 1.25) * (1.0 + m2.g * 0.7 + (1.0 - m2.r) * 0.35) * (1.0 + 0.8 * rs)
+					if kind == "" and rng.randf() > pg * density: continue
+					if kind == "": kind = "_card"
+					if kind == "_card": sc = rng.randf_range(0.7, 1.25) * (1.0 + m2.g * 0.7 + (1.0 - m2.r) * 0.35) * (1.0 + 0.8 * rs)
 				"scan":
 					var pg := (1.0 - m.r * 0.5) * (1.0 - m.g) * (1.0 - m.b * 0.8) * 0.9
 					var rs2 := _riverside(x, z)
@@ -422,6 +587,14 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 			if not per.has(kind): per[kind] = []
 			var sink := 0.05
 			if layer == "grass": sink = 0.07 + 0.11 * sc        # cards: wide flat quads, so on any slope the low side shows
+			if kind.begins_with("_litter_"):
+				# litter lies on the slope: tilted to the ground under it, a couple of cm proud
+				var nrm := _normal(x, z)
+				var bx := Basis(Vector3.UP, rng.randf() * TAU)
+				var axis := Vector3.UP.cross(nrm)
+				if axis.length() > 0.001: bx = Basis(axis.normalized(), Vector3.UP.angle_to(nrm)) * bx
+				basis = bx.scaled(Vector3.ONE * sc)
+				sink = -0.025
 			elif layer == "scan": sink = 0.04 + 0.03 * sc
 			if layer == "tree" and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
 			per[kind].append(Transform3D(basis, Vector3(x, h - sink, z)))
@@ -446,7 +619,8 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 		if kind.begins_with("_scan"):
 			mm.mesh = scan_meshes[int(kind.substr(5))].mesh
 		else:
-			mm.mesh = card_mesh if kind == "_card" else (cane_mesh if kind == "_cane" else meshes[kind])
+			if kind.begins_with("_litter_"): mm.mesh = litter_meshes[kind.substr(8)]
+			else: mm.mesh = card_mesh if kind == "_card" else (cane_mesh if kind == "_cane" else meshes[kind])
 		var xs: Array = per[kind]
 		mm.instance_count = xs.size()
 		for k in xs.size():
@@ -481,6 +655,33 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 		node.add_child(body)
 	add_child(node)
 	return node
+
+## 0.2.93: trees standing near p (for the birds to perch in): [[top of the crown, height, kind], ...], up to `most`
+func trees_near(p: Vector3, r: float, most := 12) -> Array:
+	var out: Array = []
+	if not layers.has("tree"): return out
+	var L: Dictionary = layers["tree"]
+	var cs: float = L.cell
+	var n := ceili(r / cs)
+	var cx := floori(p.x / cs)
+	var cz := floori(p.z / cs)
+	for i in range(-n, n + 1):
+		for j in range(-n, n + 1):
+			var node: Node3D = L.cells.get(Vector2i(cx + i, cz + j))
+			if node == null: continue
+			for c in node.get_children():
+				if not (c is StaticBody3D and c.has_meta("trees")): continue
+				for cs2 in c.get_children():
+					var t: Array = cs2.get_meta("tree")
+					var xf: Transform3D = t[2]
+					if Vector2(xf.origin.x - p.x, xf.origin.z - p.z).length() > r: continue
+					var m: Mesh = meshes.get(t[0])
+					var h := 8.0
+					if m: h = m.get_aabb().end.y * xf.basis.get_scale().y
+					out.append([xf.origin + Vector3(0, h, 0), h, t[0]])
+					if out.size() >= most * 3: break
+	out.shuffle()
+	return out.slice(0, most)
 
 # ---------------------------------------------------------------- chopping trees
 ## felled trees (x*2, 0, z*2 rounded): they don't grow back, saved with the world

@@ -54,6 +54,9 @@ SPECIES = {
     "banana": dict(form="palm", h=2.5, r=0.2, wig=0.03, lean=5, fronds=(7, 9), frond=3.0, elev=(70, 0), droop=0.22, fw=1.35, vshape=0.06, bark="bark_banana", leaf="banana_frond", bark_v=1.4),
     "burrawang": dict(form="palm", h=0.35, r=0.16, wig=0.02, lean=2, fronds=(14, 18), frond=1.6, elev=(55, 12), droop=0.12, fw=0.75, vshape=0.15, bark="bark_grasstree", leaf="palm_frond", bark_v=1.0),
     "grasstree": dict(form="grasstree", h=1.6, r=0.17, wig=0.06, lean=6, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0),
+    # 0.2.92: plantation slash pine (tall and bare, the crown in the top third), and a fallen log for the forest floor
+    "slashpine": dict(h=26.0, r=0.42, crown=0.66, limbs=(9, 12), limb_len=0.2, limb_ang=(55, 82), rise=0.12, subs=(2, 3), cards=(6, 9), card=1.7, bark="bark_slashpine", leaf="needle_leaf", lean=2, wig=0.03, bark_v=2.0),
+    "log": dict(form="log", h=0.6, r=0.28, wig=0.0, lean=0, bark="bark_redgum", leaf="eucalypt_leaf", bark_v=1.0),
     # grasses: one clump of ribbons from a point (n blades, length, width, elevation range, droop)
     "tussock": dict(form="clump", h=0.8, n=80, L=(0.5, 0.85), w=0.045, elev=(55, 86), droop=0.45, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
     "lomandra": dict(form="clump", h=1.0, n=55, L=(0.7, 1.1), w=0.06, elev=(40, 82), droop=0.35, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
@@ -362,6 +365,19 @@ class Tree:
             spear = [top + Vector((r.gauss(0, 0.03) * k, r.gauss(0, 0.03) * k, sl * k / 5)) for k in range(6)]
             self.tube(spear, 0.035, 0.05, 0.2, 0.5, r.random(), 6)
 
+    def log(self):
+        """0.2.92: a fallen trunk lying along X, half sunk, a broken end and a couple of snapped branch stubs"""
+        sp, r = self.sp, self.r
+        L = r.uniform(4.0, 7.0)
+        self.crown_c = Vector((0, 0, 0.3))
+        rad = sp["r"] * r.uniform(0.8, 1.3)
+        pts = [Vector((-L / 2 + L * k / 6, r.gauss(0, 0.05), rad * 0.75 + r.gauss(0, 0.03))) for k in range(7)]
+        self.tube(pts, rad, rad * 0.75, 0.0, 0.3, r.random(), 10)
+        for k in range(r.randint(1, 3)):
+            p0 = pts[r.randint(2, 5)]
+            d = Vector((r.uniform(-0.3, 0.3), r.choice([-1, 1]) * r.uniform(0.4, 1.0), r.uniform(0.2, 0.9))).normalized()
+            self.tube([p0, p0 + d * r.uniform(0.4, 1.1)], rad * 0.3, rad * 0.22, 0.0, 0.5, r.random(), 6)
+
     def clump(self):
         """0.2.87: a grass clump: ribbons from one point, arching out (no stem: the bark mesh is left empty)"""
         sp, r = self.sp, self.r
@@ -465,6 +481,7 @@ if __name__ == "__main__":
             elif form == "grasstree": t.grasstree()
             elif form == "bamboo": t.bamboo()
             elif form == "clump": t.clump()
+            elif form == "log": t.log()
             else: t.grow()
             nb, nl = len(t.bm_bark.faces), len(t.bm_leaf.faces)
             objs = t.build(key)

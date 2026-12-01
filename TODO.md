@@ -4,6 +4,42 @@ This is the one list. Every Claude session reads it first and updates it before 
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
 Newest requests at the top of each section. Last updated: patch 0084, 2026-11-30.
 
+## Sky, smoke, bandits, empty map, forests, birds, cows 2026-12-01
+User: "Can you make the Skybox more believable? Whilst still working with the clouds we have? Also noticed soot and
+rooster tails are not volumetric clouds, just square particles. ... we need bandit patrols! Cars need a second seat,
+and a third for fitted mounted weapons to trays and tubs. ... a bandit patrol that will realistically not realise a
+player is nearby if the player is hidden, or not in line of site. They need to follow main roads. ... wipe the
+buildings on the map and to only keep main roads. ... make sure forests are realistic? It's a tropical environment but
+there are some pine plantations here and there. Dress each type of forest up with believe forest floors and canopies.
+Sounds too? Leaf crunches, whip birds, magpies, crows, kookaburras etc. only in realistic locations. Can you find a cow
+model that is rigged and have passive random cows with a realistic model?" "Wanna find some birds to that follow a
+realistic flight and perching movements?"
+- [x] 0089 A more believable sky over the same clouds: an atmosphere (pale hazy horizon, deep blue overhead, brighter
+      round the sun), sunset glow along the horizon with the earth's shadow and pink band opposite, a limb-darkened
+      sun, the Milky Way at night; the clouds lit (silver edges, grey bases, self-shadowed, warm at dusk, hazed far off)
+- [x] 0089 Soot and rooster tails as soft lit puffs instead of square particles; a billowing dust cloud off dry dirt,
+      sand and gravel that hangs and drifts (none off mud or wet ground)
+- [x] 0089 A passenger seat in every car with a cab wide enough; a gunner's spot behind a mounted M1919 (7.62 NATO)
+      on utes and trays (fit the gun mount at the back; R feeds it 7.62 rounds); F gets you into the nearest free seat
+- [x] 0089 Bandit patrols on the main roads and tracks: driver, often a passenger, a gunner on a ute. They only see you
+      down their line of sight; cover (cane, scrub, long grass), crouching and the dark hide you; they slow and stare,
+      pull up and look, then fight (the gunner from the tub); they search, get back in and drive on
+- [x] 0089 New-game choice "Empty map" (launcher, or the pause menu: reloads): no buildings, servos, yards or town
+      streets; the main roads and the country tracks stay (your own Forge buildings stay)
+- [x] 0089 Forests by type: rainforest (gullies, the caldera), wet sclerophyll, dry sclerophyll, paperbark swamps and
+      pine plantations in rows (hoop and slash pine); each with its own understorey and forest floor (leaf litter,
+      bark and gumnuts, pine needles, fallen logs)
+- [x] 0089 Bush sounds by habitat and time: rainforest, day birds, cicadas in the gums at midday, frogs at night and
+      in the wet; calls placed out in the bush: whipbirds in the rainforest and wet forest, magpies and crows over the
+      paddocks, roadsides and towns, kookaburras at dawn and dusk, cockatoos; quiet in the rain, muffled indoors and
+      in a car. Footsteps by what's underfoot: leaf litter crunch in the forest, dirt, grass, gravel, sand, seal
+- [x] 0089 Birds you can see: crows (perch in the trees or walk the ground, fly off to other trees, cawing), mobs of
+      white cockatoos, gulls wheeling over the beach and water, a wedge-tailed eagle soaring; flap and glide, bank
+      into turns, drop in to land, flush when you come near or fire (no wires to sit on: the empty map has none)
+- [x] 0089 Cattle: mobs of Brahman cows (three coats) on the open paddocks: graze head down, look up at you, amble
+      off if you walk right up, run at a shot, moo now and then
+- [ ] Bandit patrols: check them in game (driving quality round junctions, how quick they spot you)
+
 ## Overnight 2026-11-30: boats, floods, town brush, instanced buildings, grass
 User: "do 1, 2, 3, 4, 5 all at once ... I want some houseboats, deep sea fishing boats, some tinnies, some punts, a
 couple different sized yachts all with interchangeable cabin steer or rear motor steer. 2hp outboard to twin V8 motor

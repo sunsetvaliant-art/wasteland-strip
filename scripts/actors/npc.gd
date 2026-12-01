@@ -210,6 +210,9 @@ func _physics_process_inner(dt: float) -> void:
 	if puppet:
 		_puppet_step(dt)
 		return
+	if ride_car != null:
+		_ride_tick(dt)
+		return
 	_pick_t -= dt
 	if _pick_t <= 0.0 and main and main.net and main.net.online():
 		_pick_t = 0.5
@@ -242,6 +245,71 @@ func _physics_process_inner(dt: float) -> void:
 	_move(dt)
 	_animate(dt)
 
+# ---------------------------------------------------------------- 0.2.90: riding in a car (bandit patrols)
+var ride_car = null
+var ride_seat := 0
+var bandit := false
+
+func ride(c, i: int) -> void:
+	ride_car = c
+	ride_seat = i
+	c.set_occupant(i, self)
+	shape.disabled = true
+	add_collision_exception_with(c)
+	c.add_collision_exception_with(self)
+	if gun: gun.visible = i != 2
+
+func dismount() -> void:
+	var c = ride_car
+	if c == null: return
+	ride_car = null
+	if is_instance_valid(c):
+		if c.occupant(ride_seat) == self: c.set_occupant(ride_seat, null)
+		var side := -1.0 if ride_seat == 0 else 1.0
+		var spot: Vector3 = (c as Node3D).global_transform * Vector3(side * 1.6, 0.0, 0.0)
+		if ride_seat == 2: spot = (c as Node3D).global_transform * Vector3(0.0, 0.0, float(c.seat_local(2).z) - 1.8)
+		global_position = Vector3(spot.x, main.height_at(spot.x, spot.z) + 0.1, spot.z)
+		get_tree().create_timer(0.8).timeout.connect(func():
+			if is_instance_valid(self) and is_instance_valid(c):
+				remove_collision_exception_with(c); c.remove_collision_exception_with(self))
+	shape.disabled = false
+	if gun: gun.visible = true
+	home = global_position
+	velocity = Vector3.ZERO
+
+func _ride_tick(dt: float) -> void:
+	var c = ride_car
+	if not is_instance_valid(c):
+		ride_car = null
+		shape.disabled = false
+		return
+	var cb: Basis = (c as Node3D).global_basis
+	var feet: Vector3 = c.seat_world(ride_seat)
+	if ride_seat != 2: feet += cb.y * (0.75 - 1.62)
+	global_position = feet
+	velocity = Vector3.ZERO
+	var fwd := cb.z
+	if ride_seat == 2 and c.mount: fwd = -(c.mount.gun.muzzle.global_basis.z)
+	if state == "combat" and player: fwd = (_target_pos() - global_position)
+	fwd.y = 0.0
+	if fwd.length() > 0.01:
+		face_dir = fwd.normalized()
+		rotation.y = atan2(-face_dir.x, -face_dir.z)
+	# the eyes still work from the car: they see you as the scavs do (cover, crouching, the dark), a little further
+	see_t -= dt
+	if see_t <= 0.0 and player:
+		_perceive(0.15)
+		see_t = 0.2
+	if vis > 0.0:
+		suspicion = min(suspicion + vis * 1.0 * dt, 1.2)
+		last_seen = _target_pos()
+	else:
+		suspicion = max(suspicion - dt * 0.08, 0.0)
+	if state == "combat" and suspicion < 0.3: state = "patrol"
+	rig.locomote("unarmed" if ride_seat != 2 else "rifle", 0.0, false, 0.0)
+	if gun and ride_seat != 2:
+		gun.global_transform = Transform3D(cb, global_position + cb.y * 1.0)
+
 ## What can it see of you right now (0..1)
 func _perceive(dt: float) -> void:
 	see_t -= dt
@@ -259,7 +327,7 @@ func _perceive(dt: float) -> void:
 	var eye := global_position + Vector3(0, 1.6, 0)
 	var to := tgt - eye
 	var d := to.length()
-	var rng := 32.0 if kind == "zombie" else 75.0
+	var rng := 32.0 if kind == "zombie" else (130.0 if ride_car else 75.0)
 	if in_car: rng *= 2.0
 	if d > rng:
 		return
@@ -279,6 +347,14 @@ func _perceive(dt: float) -> void:
 	elif Input.is_action_pressed("sprint") and p.velocity.length() > 3.0: stance = 1.35
 	if in_car: stance = 2.2
 	if p.velocity.length() < 0.3 and not in_car: stance *= 0.7      # keeping still helps
+	# 0.2.90: cover (in the cane, the scrub, long grass) hides you, crouched far better; the dark hides you unless
+	# you've a light on
+	if not in_car and main and main.get("veg") and main.veg.has_method("cover_at"):
+		var cv: float = main.veg.cover_at(p.global_position.x, p.global_position.z)
+		stance *= lerpf(1.0, 0.18 if p.crouching else 0.55, cv)
+	if SkyCycle.inst and SkyCycle.inst.night > 0.3:
+		var lit: bool = in_car and p.vehicle.get("lights") != null and not (p.vehicle.lights as Array).is_empty() and (p.vehicle.lights[0] as Node3D).visible
+		if not lit: stance *= lerpf(1.0, 0.3, SkyCycle.inst.night)
 	var periph: float = 1.0 if ang < fov * 0.3 else 0.55
 	vis = clamp(pow(1.0 - d / rng, 0.6) * stance * periph, 0.0, 1.0)
 	if close: vis = max(vis, 0.8)
@@ -1018,6 +1094,7 @@ func free_body() -> void:
 ## Cars: anything faster than a walk knocks it down, fast enough and it comes apart
 func _check_cars() -> void:
 	for c in get_tree().get_nodes_in_group("vehicles"):
+		if not (c is Car): continue          # (boats have no car def)
 		var car := c as RigidBody3D
 		if car.global_position.distance_squared_to(global_position) > 49.0:
 			continue
