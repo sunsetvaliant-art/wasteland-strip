@@ -643,6 +643,13 @@
    "date": "2026-12-01",
    "size": 206464,
    "notes": "Town brush in the Forge (key 9): click round a zone and press Enter for streets and houses in a style: suburb, old town with a main street of shops, pub, church and post office, beach village, country village, or farms. One Ctrl+Z takes it all away. Cheaper far buildings: past 420 m each block of buildings draws in one go, and nearer blocks cast their shadows from that simple version: about a quarter fewer draw calls in town."
+  },
+  {
+   "file": "patch_0.2.0_0089.pck",
+   "version": "0.2.89",
+   "date": "2026-12-01",
+   "size": 26901828,
+   "notes": "Big one: a more believable sky; soot and dust as soft lit puffs; passenger and gunner seats, an M1919 gun mount for utes; bandit patrols on the main roads that only see what they can see; an Empty map new-game option; forests by type (rainforest, wet and dry eucalypt, paperbark swamp, pine plantations) with forest floors; bush sounds and bird calls by habitat and time, footsteps by surface; birds you can see (crows, cockatoos, gulls, an eagle) that fly, perch and flush; mobs of Brahman cattle."
   }
  ],
  "full": {
