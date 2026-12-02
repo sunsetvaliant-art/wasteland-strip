@@ -692,6 +692,13 @@
    "date": "2026-12-02",
    "size": 187444,
    "notes": "Tree trunks are solid at last (the bark's shader made them half see-through since 0.2.84), and they get their simple far-off versions back. The clouds are 3D: cumulus, storm towers with anvils and dark bases, showers, rain shafts, all out in the world and lit through themselves."
+  },
+  {
+   "file": "patch_0.2.0_0096.pck",
+   "version": "0.2.96",
+   "date": "2026-12-02",
+   "size": 7452220,
+   "notes": "Walk, run and sprint are motion capture now (Mixamo), with strides matched to your speed. Clouds and rain show in front of the hills (a storm past a range is no longer cut off; from up high the clouds over the ground are there). No more chequer pattern on the clouds. The grey puffs (storm dust) only blow over bare ground now. Leaf litter and grass sit down on slopes. Frame rate: the scanned undergrowth was up to 77,000 triangles a plant, now 7x lighter; roads cast no shadows; on the lowest shadows the scrub casts none and models use their simpler versions sooner."
   }
  ],
  "full": {
