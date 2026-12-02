@@ -685,6 +685,13 @@
    "date": "2026-12-02",
    "size": 913456,
    "notes": "Valley fog with real depth: it fills the valleys after clear still nights and the morning sun burns it off only where it reaches, sunny slopes first, the valley floors under the eastern ridges last. Weather in places: showers and storms drift across with sky between them, rain only under them."
+  },
+  {
+   "file": "patch_0.2.0_0095.pck",
+   "version": "0.2.95",
+   "date": "2026-12-02",
+   "size": 187444,
+   "notes": "Tree trunks are solid at last (the bark's shader made them half see-through since 0.2.84), and they get their simple far-off versions back. The clouds are 3D: cumulus, storm towers with anvils and dark bases, showers, rain shafts, all out in the world and lit through themselves."
   }
  ],
  "full": {
