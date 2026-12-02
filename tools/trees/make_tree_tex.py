@@ -63,6 +63,11 @@ KINDS = {
     "hooppine": dict(L=(0.035, 0.055), WR=(0.22, 0.3), hang="up", curve=0.05, n=70, tw=6, col=(0.16, 0.27, 0.13), seg=0.045),
     "lantana": dict(L=(0.06, 0.09), WR=(0.5, 0.6), hang="out", curve=0.0, n=20, tw=5, col=(0.26, 0.40, 0.18), seg=0.05, fl=((0.95, 0.42, 0.55), 10, 0.022, "cluster", (0.98, 0.8, 0.25))),
     "bamboo": dict(L=(0.16, 0.24), WR=(0.1, 0.13), hang="down", curve=0.15, n=14, tw=5, col=(0.38, 0.52, 0.2), seg=0.06),
+    # 0.2.93: the mangroves. Grey: olive leaves, silvery-grey underneath (half of them show it); river: glossy, rounded,
+    # a paler flush of new ones; red (stilt): big leathery leaves in rosettes at the twig ends, the odd old yellow one
+    "greymangrove": dict(L=(0.1, 0.14), WR=(0.34, 0.42), hang="out", curve=0.12, n=20, tw=5, col=(0.27, 0.36, 0.19), seg=0.055, alt=((0.5, 0.54, 0.45), 0.16)),
+    "rivermangrove": dict(L=(0.09, 0.12), WR=(0.48, 0.58), hang="out", curve=0.05, n=20, tw=5, col=(0.20, 0.33, 0.14), seg=0.055, alt=((0.46, 0.56, 0.26), 0.1)),
+    "redmangrove": dict(L=(0.16, 0.22), WR=(0.42, 0.5), hang="up", curve=0.05, n=12, tw=4, col=(0.19, 0.33, 0.13), seg=0.07, alt=((0.74, 0.64, 0.22), 0.025)),
 }
 
 
@@ -552,3 +557,10 @@ if __name__ == "__main__":
     # 0.2.92: the slash pine's plated bark
     bark("bark_slashpine", 153, (0.36, 0.22, 0.15), [((0.24, 0.14, 0.1), 0.5), ((0.5, 0.34, 0.24), 0.62)], 3, 0.85, 0.7)
     print("0.2.92 textures done")
+    # 0.2.93: the mangroves
+    for nm, kd, sd in (("greymangrove_leaf", "greymangrove", 155), ("rivermangrove_leaf", "rivermangrove", 157), ("redmangrove_leaf", "redmangrove", 159)):
+        leaf_atlas(nm, kd, sd)
+    bark("bark_greymangrove", 161, (0.60, 0.60, 0.54), [((0.48, 0.50, 0.44), 0.55), ((0.70, 0.69, 0.62), 0.63), ((0.42, 0.40, 0.34), 0.72)], 7, 0.2, 0.12)
+    bark("bark_rivermangrove", 163, (0.40, 0.37, 0.32), [((0.32, 0.30, 0.26), 0.55), ((0.48, 0.45, 0.39), 0.63)], 5, 0.3, 0.2)
+    bark("bark_redmangrove", 165, (0.33, 0.28, 0.24), [((0.24, 0.20, 0.17), 0.5), ((0.42, 0.37, 0.31), 0.62)], 3, 0.6, 0.45)
+    print("0.2.93 textures done")

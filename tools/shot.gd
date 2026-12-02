@@ -208,9 +208,40 @@ func _ready():
 			var tx := float(a[4]); var tz := float(a[5])
 			var ty: float = main.height_at(tx, tz)
 			print("SHOT cam ground at target ", ty, " under camera ", main.height_at(float(a[2]), float(a[3])))
+			if main.player and OS.get_environment("SHOT_SHOW_PLAYER") == "": main.player.visible = false
 			fc.look_at_from_position(Vector3(float(a[2]), ty + float(a[6]), float(a[3])), Vector3(tx, ty, tz), Vector3.UP)
 			fc.current = true
 			for _i in 20: await get_tree().process_frame
+		elif mode == "airdrop":
+			# 0.2.93: an air drop aimed at (a[2], a[3]); camera a[4] m off to the south, watching; a[5] = "fall" (shoot it
+			# under the canopy) or "land" (on the ground, smoking); time runs 8x while it comes
+			var tq := Vector3(float(a[2]), 0, float(a[3]))
+			tq.y = main.height_at(tq.x, tq.z)
+			var fa := Camera3D.new(); fa.far = 48000.0; main.add_child(fa)
+			var off := float(a[4]) if a.size() > 4 else 60.0
+			var cp := tq + Vector3(0, 0, off)
+			cp.y = main.height_at(cp.x, cp.z) + 2.0
+			fa.look_at_from_position(cp, tq + Vector3(0, 35.0, 0), Vector3.UP)
+			fa.current = true; force_cam = fa
+			main.air_drops.start_at(tq)
+			Engine.time_scale = 8.0
+			var phase := str(a[5]) if a.size() > 5 else "land"
+			for _i in 4000:
+				await get_tree().process_frame
+				var ad = main.air_drops
+				if phase == "fall" and ad._crate != null and ad._chute != null and ad._fall_t > 4.0 and ad._crate.global_position.y < tq.y + 70.0:
+					fa.look_at_from_position(cp, ad._crate.global_position + Vector3(0, 3.0, 0), Vector3.UP)
+					ad.set_process(false)          # hold it there for the picture
+					break
+				if phase == "land" and ad._landed.size() > 0 and ad._landed[-1].t > 25.0:
+					var lp: Vector3 = ad._landed[-1].pos
+					print("SHOT airdrop landed ", lp, " ", Vector2(lp.x - tq.x, lp.z - tq.z).length(), " m from the aim")
+					var c2 := lp + (cp - tq).normalized() * off
+					c2.y = main.height_at(c2.x, c2.z) + 2.0
+					fa.look_at_from_position(c2, lp + Vector3(0, 6.0, 0), Vector3.UP)
+					break
+			Engine.time_scale = 1.0
+			print("SHOT airdrop crate ", main.air_drops._crate != null, " landed ", main.air_drops._landed.size())
 		elif mode == "storm":
 			# 0.2.90: storm cells at the given distances (a[4], "+"-separated, m) ahead of a camera at (a[2], a[3])
 			var sx := float(a[2]); var sz := float(a[3])

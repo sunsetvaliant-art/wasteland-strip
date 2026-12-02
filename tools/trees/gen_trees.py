@@ -62,6 +62,16 @@ SPECIES = {
     "lomandra": dict(form="clump", h=1.0, n=55, L=(0.7, 1.1), w=0.06, elev=(40, 82), droop=0.35, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
     "bladygrass": dict(form="clump", h=1.2, n=60, L=(0.8, 1.3), w=0.055, elev=(72, 88), droop=0.15, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
     "spinifex": dict(form="clump", h=0.5, n=45, L=(0.4, 0.7), w=0.028, elev=(8, 50), droop=0.02, seg=2, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
+    # 0.2.93: the mangroves of the Tweed's estuaries. Grey (Avicennia marina): a low spreading tree, often several
+    # stems, pale grey bark, and a carpet of pencil roots (pneumatophores) poking up out of the mud all round it. River
+    # (Aegiceras corniculatum): a dense many-stemmed shrub on the creek banks and the landward edge. Red / stilt
+    # (Rhizophora stylosa): on arching prop roots at the water's edge, aerial roots dropping from the branches.
+    "greymangrove": dict(h=6.5, r=0.2, crown=0.22, limbs=(6, 8), limb_len=0.55, limb_ang=(40, 72), rise=0.3, subs=(3, 5), cards=(9, 12), card=1.6, bark="bark_greymangrove", leaf="greymangrove_leaf", lean=10, wig=0.15, bark_v=1.6, flare=1.2, stems=(1, 3)),
+    "rivermangrove": dict(h=3.2, r=0.07, crown=0.1, limbs=(4, 6), limb_len=0.62, limb_ang=(25, 60), rise=0.35, subs=(2, 3), cards=(6, 8), card=1.2, bark="bark_rivermangrove", leaf="rivermangrove_leaf", lean=8, wig=0.2, bark_v=1.0, flare=1.0, stems=(2, 4)),
+    # the grey mangrove's pencil roots, a patch of them on their own (scattered near you under the mangroves: in the
+    # trees' own mesh they were most of the triangles out to the horizon)
+    "pneu": dict(form="pneu", h=0.3, r=0.015, wig=0.0, lean=0, bark="bark_greymangrove", leaf="greymangrove_leaf", bark_v=1.0, pneu=(75, 95), pneu_r=2.6),
+    "redmangrove": dict(h=7.0, r=0.19, crown=0.42, limbs=(6, 8), limb_len=0.45, limb_ang=(35, 65), rise=0.35, subs=(3, 5), cards=(11, 15), card=1.9, bark="bark_redmangrove", leaf="redmangrove_leaf", lean=6, wig=0.12, bark_v=1.4, flare=1.0, props=(10, 16), drops=(3, 6)),
     "bamboo": dict(form="bamboo", h=11.0, r=0.05, wig=0.02, lean=8, bark="bark_bamboo", leaf="bamboo_leaf", bark_v=2.0, card=1.4),
 }
 VARIANTS = 2
@@ -187,12 +197,80 @@ class Tree:
 
     def grow(self):
         sp, r = self.sp, self.r
+        self.limbs = []
+        self.trunks = []
         H = sp["h"] * r.uniform(0.85, 1.12)
         lean = math.radians(sp["lean"]) * r.uniform(0.3, 1.0)
         la = r.uniform(0, 2 * math.pi)
+        ns = r.randint(*sp["stems"]) if "stems" in sp else 1          # (no extra draw: the old trees come out the same)
+        for k in range(ns):
+            if k == 0:
+                self._grow_one(Vector((0, 0, -0.3)), H, lean, la, 1.0)
+            else:
+                # 0.2.93: more stems from the same root, leaning out, a bit shorter, thinner
+                a = r.uniform(0, 2 * math.pi)
+                base = Vector((math.cos(a), math.sin(a), 0)) * r.uniform(0.1, 0.45) + Vector((0, 0, -0.3))
+                self._grow_one(base, H * r.uniform(0.6, 0.92), lean + math.radians(r.uniform(10, 28)), a, r.uniform(0.6, 0.85))
+        if sp.get("pneu"): self.pneumatophores()
+        if sp.get("props"): self.prop_roots()
+        if sp.get("drops"): self.drop_roots()
+
+    def pneumatophores(self):
+        """0.2.93: the grey mangrove's pencil roots: hundreds of thin pegs standing up out of the mud round the tree"""
+        sp, r = self.sp, self.r
+        for i in range(r.randint(*sp["pneu"])):
+            a = r.uniform(0, 2 * math.pi)
+            d = (0.5 if sp.get("form") != "pneu" else 0.0) + (sp["pneu_r"] - (0.5 if sp.get("form") != "pneu" else 0.0)) * math.sqrt(r.random())
+            p0 = Vector((math.cos(a) * d, math.sin(a) * d, -0.06))
+            hgt = r.uniform(0.08, 0.32) * (1.0 - 0.4 * d / sp["pneu_r"])
+            tip = p0 + Vector((r.gauss(0, 0.02), r.gauss(0, 0.02), hgt))
+            self.tube([p0, tip], r.uniform(0.01, 0.016), 0.005, 0.02, 0.02, 0.0, 4)
+
+    def prop_roots(self):
+        """0.2.93: the red mangrove's stilts: roots arching out and down from the lower trunk, some forking"""
+        sp, r = self.sp, self.r
+        trunk = self.trunks[0]
+        n = r.randint(*sp["props"])
+        for i in range(n):
+            a = i * 2 * math.pi / n + r.uniform(-0.25, 0.25)
+            hgt = r.uniform(0.6, 2.4)
+            k = min(int(hgt / (trunk[-1].z - trunk[0].z) * (len(trunk) - 1)), len(trunk) - 2)
+            p0 = trunk[k]
+            out = Vector((math.cos(a), math.sin(a), 0))
+            R = r.uniform(0.9, 2.6) * (0.6 + 0.4 * hgt / 2.4)
+            p1 = Vector((0, 0, -0.15)) + out * R + Vector((p0.x, p0.y, 0))
+            c = p0 + out * R * 0.55 + Vector((0, 0, 0.25 + hgt * 0.15))
+            pts = []
+            for j in range(7):
+                u = j / 6
+                pts.append(p0 * (1 - u) ** 2 + c * 2 * u * (1 - u) + p1 * u * u)
+            rad = r.uniform(0.035, 0.055)
+            self.tube(pts, rad, rad * 0.8, 0.0, 0.0, 0.0, 6)
+            if r.random() < 0.45:
+                # a fork near the mud
+                q0 = pts[4]
+                a2 = a + r.choice([-1, 1]) * r.uniform(0.35, 0.8)
+                q1 = Vector((q0.x, q0.y, 0)) + Vector((math.cos(a2), math.sin(a2), 0)) * r.uniform(0.4, 0.9) + Vector((0, 0, -0.15))
+                qc = q0.lerp(q1, 0.5) + Vector((0, 0, 0.15))
+                self.tube([q0, qc, q1], rad * 0.7, rad * 0.6, 0.0, 0.0, 0.0, 5)
+
+    def drop_roots(self):
+        """0.2.93: aerial roots hanging straight down from the red mangrove's branches into the mud"""
+        sp, r = self.sp, self.r
+        for i in range(r.randint(*sp["drops"])):
+            if not self.limbs: break
+            limb = r.choice(self.limbs)
+            p0 = limb[r.randint(1, max(1, len(limb) // 2))]
+            if p0.z < 1.0: continue
+            pts = [p0 + Vector((r.gauss(0, 0.04), r.gauss(0, 0.04), 0)) * k + Vector((0, 0, -(p0.z + 0.15) * k / 4)) for k in range(5)]
+            self.tube(pts, 0.025, 0.02, 0.3, 0.0, 0.0, 4)
+
+    def _grow_one(self, base, H, lean, la, rs):
+        sp, r = self.sp, self.r
         d0 = Vector((math.sin(lean) * math.cos(la), math.sin(lean) * math.sin(la), math.cos(lean)))
-        trunk = self.path(Vector((0, 0, -0.3)), d0, H * 0.98, 14, sp["wig"] * 0.6, 0.6)
-        R0 = sp["r"] * r.uniform(0.85, 1.15)
+        trunk = self.path(base, d0, H * 0.98, 14, sp["wig"] * 0.6, 0.6)
+        self.trunks.append(trunk)
+        R0 = sp["r"] * r.uniform(0.85, 1.15) * rs
         self.tube(trunk, R0, R0 * 0.32, 0.0, 0.2, r.random(), 12)
         nl = r.randint(*sp["limbs"])
         for i in range(nl):
@@ -206,6 +284,7 @@ class Tree:
             rl = R0 * (1.0 - t) * r.uniform(0.55, 0.8) + 0.04
             ph = r.random()
             limb = self.path(p, d, ll, 7, sp["wig"], sp["rise"])
+            self.limbs.append(limb)
             self.tube(limb, rl, rl * 0.3, 0.2 * t, 0.45, ph, 8)
             ns = r.randint(*sp["subs"])
             for j in range(ns):
@@ -482,6 +561,7 @@ if __name__ == "__main__":
             elif form == "bamboo": t.bamboo()
             elif form == "clump": t.clump()
             elif form == "log": t.log()
+            elif form == "pneu": t.crown_c = Vector((0, 0, 0.2)); t.pneumatophores()
             else: t.grow()
             nb, nl = len(t.bm_bark.faces), len(t.bm_leaf.faces)
             objs = t.build(key)

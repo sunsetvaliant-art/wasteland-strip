@@ -2,7 +2,29 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0092, 2026-12-02.
+Newest requests at the top of each section. Last updated: patch 0093, 2026-12-02.
+
+## Mangroves, ground cover on slopes, air drops, rifle moves 2026-12-02 (0093)
+User: "I want various mangroves, and I want them placed in realistic locations. Can you do that? Also can you make
+grass and forest floor decals please stick to the ground. They're stuck horizontal which means that float out on
+sloped terrain. I also want air drops please. Please also fix gun animations. Fanks."
+- [x] 0093 Mangroves, three kinds: grey mangroves (low spreading trees, several stems, a carpet of pencil roots round
+      them), river mangroves (dense many-stemmed shrubs on the creek banks and the landward edge) and red / stilt
+      mangroves (on arching prop roots at the water's edge, aerial roots hanging from the branches), with young ones
+      coming up under them and mud underfoot
+- [x] 0093 Placed where they really grow, from the Tweed Shire vegetation map (its "Mangrove Open Forest" areas):
+      Terranora Broadwater and Inlet, the lower Tweed (Chinderah, Fingal, Barneys Point), Cudgen, Cudgera and Mooball
+      creeks; red ones out on the water's edge, grey through the forest, river mangroves on the landward side
+- [x] 0093 Grass, scrub and the forest floor's litter follow the slope (they stood level, so the downhill side hung
+      out over the ground); stems and trunks still stand upright
+- [x] 0093 Air drops, about once a game day: a transport plane drones over, a crate comes down on a parachute, red
+      smoke pours off it (a strobe at night), and it's full of army supplies (rifles, ammo, medkits, rations, water);
+      the HUD says where it came down; the thump draws zombies and often a bandit patrol
+- [x] 0093 Rifle walk, jog, sprint and idle: the new motion-captured legs with the arms carrying the rifle (the old
+      hunched march and stilted run are gone)
+- [ ] Air drop crates aren't saved with the world (a drop you haven't opened is gone after a reload)
+- [ ] Rifle crouch, shoot and reload moves are still the old soldier clips
+- [ ] Saltmarsh (the Tweed map has it too: low succulents behind the mangroves) not done
 
 ## Animations, Kingscliff coast, soft water edges, beach swash 2026-12-02 (0092)
 User: "Need better walk, run and idles animations for player. And zombie walk needs to be a proper zombie shamble, it's
@@ -12,8 +34,7 @@ is there a way to get rid of the hard edges of any body of water? And can we get
 beaches that dashes to the sand and leaves a wet shiny mark then retreats?"
 - [x] 0092 Player on foot (gun away): new idle, walk, jog and sprint, crouch idle and crouch walk (Quaternius
       Universal Animation Library, CC0); a jog between the walk and the sprint
-- [ ] Player with a rifle out: still the old army-pack walk/run/idle (the new library has no rifle moves; needs a
-      rifle locomotion set)
+- [x] 0093 Player with a rifle out: the new legs with the rifle carried (walk, jog, sprint, idle)
 - [x] 0092 Zombies shamble (a proper zombie walk, a zombie idle and a scratching attack), slower
 - [x] 0092 The coast follows the NSW aerial photos' waterline wherever they cover it (the whole NSW coast): Kingscliff's
       wide beach in front of the town was under the sea, the beaches south of Cudgen Creek were 30-60 m too wide, and
@@ -1137,7 +1158,7 @@ owSpawnPatrol) still has the code; its strip game is still in it behind ?strip.
 - [ ] Cooking, boiling water, farming
 - [ ] Bite infection + antibiotics
 - [ ] Traders (2-3 outposts, bottle caps) and trader jobs
-- [ ] Airdrops / crashed convoys, about once a game day
+- [x] 0093 Airdrops, about once a game day (crashed convoys still to do)
 - [ ] Bed respawn
 - [ ] Scav tactical AI (cover, flank, call help, retreat) and armed scav vehicles on roads
 - [ ] Animals: roos/wallabies, feral cattle and boar, ducks, chooks, rabbits

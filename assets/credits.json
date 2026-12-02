@@ -450,5 +450,11 @@
   "author": "Quaternius",
   "license": "CC0",
   "url": "https://quaternius.com/packs/universalanimationlibrary.html"
+ },
+ "map_tweed_veg_mangroves": {
+  "title": "Tweed LGA Vegetation 2012, VIS_ID 3912 (where the mangroves grow)",
+  "author": "Tweed Shire Council / NSW Department of Climate Change, Energy, the Environment and Water",
+  "license": "CC BY 3.0 AU",
+  "url": "https://data.nsw.gov.au/data/dataset/eb169607-b1b2-46e6-87f2-c9a46c7f1e6f"
  }
 }

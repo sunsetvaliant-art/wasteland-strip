@@ -11,12 +11,15 @@ const RIVERS := "res://assets/world/river_fix.bin"
 const GROUND := "res://assets/world/ground_fix.bin"
 ## 0.2.85: beds under the rivers and creeks deep enough to float a boat (tools/water_beds.py)
 const BEDS := "res://assets/world/river_bed.bin"
+## 0.2.93: mud under the mangroves (tools/mangrove_floor.py)
+const MANGROVES := "res://assets/world/mangrove_floor.bin"
 
 static func apply(terrain: Terrain3D) -> void:
 	if terrain == null or terrain.data == null: return
 	_ctl_patch(terrain, GROUND, "GFX1", "GROUND fix")
 	_rivers(terrain)
 	_beds(terrain)
+	_ctl_patch(terrain, MANGROVES, "GFX1", "MANGROVE floor")
 	if not FileAccess.file_exists(PATH): return
 	var t0 := Time.get_ticks_msec()
 	var f := FileAccess.open(PATH, FileAccess.READ)

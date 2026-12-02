@@ -15,9 +15,11 @@ const SETS := {
 	# a breathing idle and the crouches (was Meshy's stiff walk and run and a fidgety idle). Speeds match the strides.
 	"unarmed": {"idle": "Idle", "walk": "Walk", "jog": "Jog_Fwd", "run": "Sprint", "crouch_idle": "Crouch_Idle", "crouch_walk": "Crouch_Fwd",
 		"walk_speed": 1.25, "jog_speed": 3.2, "run_speed": 6.0, "crouch_speed": 0.9},
-	"rifle": {"idle": "aclip_army__idle_simple", "walk": "aclip_army__simple_walk", "run": "aclip_soldier__Rifle_run", "crouch_idle": "aclip_army__crouch_idle",
+	# 0.2.93: the new legs with the rifle carried (Rig._rifle_mixes); the crouches, the shot and the reloads are the
+	# soldier clips still
+	"rifle": {"idle": "rifle_idle_mix", "walk": "rifle_walk_mix", "jog": "rifle_jog_mix", "run": "rifle_run_mix", "crouch_idle": "aclip_army__crouch_idle",
 		"crouch_walk": "aclip_army__walk_crouch", "shoot": "aclip_army__simple_shoot", "reload": "aclip_army__reload_idle", "reload_walk": "aclip_army__reload_walk",
-		"walk_speed": 1.5, "run_speed": 5.0, "crouch_speed": 1.1},
+		"walk_speed": 1.25, "jog_speed": 3.2, "run_speed": 6.0, "crouch_speed": 1.1},
 	# Zombies move on the Hollow Walker's clips. Each set is a different kind of zombie, and its speeds match its
 	# clips' strides (measured off the clips) so the feet don't skate: wander/chase_speed are how fast it goes.
 	# walker: walks with purpose, breaks into a run when it's close
@@ -105,7 +107,47 @@ static func _pool() -> Dictionary:
 				clip.resource_name = a
 				_strip_root_motion(clip)
 				clip_pool[a] = clip
+		_rifle_mixes()
 	return clip_pool
+
+## 0.2.93: the rifle moves on the new legs: the motion-captured walk, jog, sprint and idle (UAL) from the waist down
+## and through the body, the soldier clips' arms carrying the rifle (they had a stiff marching walk and a stilted run)
+const ARM_BONES := ["Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
+const RIFLE_MIX := {"rifle_idle_mix": ["Idle", "aclip_army__idle_simple"], "rifle_walk_mix": ["Walk", "aclip_army__simple_walk"],
+	"rifle_jog_mix": ["Jog_Fwd", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["Sprint", "aclip_soldier__Rifle_run"]}
+
+static func _rifle_mixes() -> void:
+	for nm in RIFLE_MIX:
+		var lo: Animation = clip_pool.get(RIFLE_MIX[nm][0])
+		var up: Animation = clip_pool.get(RIFLE_MIX[nm][1])
+		if lo == null or up == null: continue
+		clip_pool[nm] = _mix(lo, up, nm)
+
+static func _is_arm(path: String) -> bool:
+	var bone := path.substr(path.find(":") + 1)
+	for b in ARM_BONES:
+		if bone.contains(b): return true
+	return false
+
+## lower's clip with upper's arms in it (upper's timing stretched to lower's length, so both loop together)
+static func _mix(lower: Animation, upper: Animation, nm: String) -> Animation:
+	var out: Animation = lower.duplicate()
+	out.resource_name = nm
+	for t in range(out.get_track_count() - 1, -1, -1):
+		if _is_arm(str(out.track_get_path(t))): out.remove_track(t)
+	var k := lower.length / maxf(upper.length, 0.01)
+	for t in upper.get_track_count():
+		var path := str(upper.track_get_path(t))
+		if not _is_arm(path): continue
+		var ty := upper.track_get_type(t)
+		if ty != Animation.TYPE_ROTATION_3D and ty != Animation.TYPE_POSITION_3D: continue
+		var nt := out.add_track(ty)
+		out.track_set_path(nt, upper.track_get_path(t))
+		out.track_set_interpolation_type(nt, upper.track_get_interpolation_type(t))
+		for i in upper.track_get_key_count(t):
+			out.track_insert_key(nt, minf(upper.track_get_key_time(t, i) * k, out.length), upper.track_get_key_value(t, i))
+	out.loop_mode = Animation.LOOP_LINEAR
+	return out
 
 ## Mixamo clips walk the hips forward; we move the body ourselves, so keep the hips over the feet
 static func _strip_root_motion(a: Animation) -> void:

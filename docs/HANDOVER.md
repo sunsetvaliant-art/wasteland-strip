@@ -543,3 +543,24 @@ From the user's lists and the docs:
   /tmp/tdn name:x0:z0:x1:z1 ... draws the game's water (red) against the photo's (yellow) -> /tmp/wc_<name>.png
   (the yellow blobs inland are trees and roofs the photo test takes for water). tools/coast_check.py reads the 16-bit
   sea_dist now.
+- 0093: Mangroves: tools/mangroves.py fetches the Tweed LGA vegetation map (VIS 3912, CC BY) as a raster from
+  mapprod3.environment.nsw.gov.au (MapServer export, layer 2, EPSG:4283; rows = N * KX / KZ or the server stretches it
+  to square degrees) and writes assets/world/mangrove.png (10 m from (-8960, -20480): r mangrove, g metres to open
+  water x4, b metres in from the landward edge x4; imported as Image). Veg: mangrove_at / _mangrove_kind /
+  _mangrove_ground; in the mangroves the tree layer places greymangrove0 / rivermangrove0 / redmangrove0 (ground -0.7
+  to 2.6 m, not under more than 0.8 m of water), the small layer young ones, no grass. Models: gen_trees.py stems /
+  pneu / props / drops keys (grow() split into _grow_one; "stems" draws no random number unless set, so the old trees
+  regenerate the same); textures in make_tree_tex.py (0.2.93 section). tools/mangrove_floor.py writes
+  assets/world/mangrove_floor.bin (control patch "GFX1": wet mud under river mud) laid by CoastFix after the beds.
+  Ground cover on slopes: veg._build shears grass cards, scan clumps, the small layer and the litter by the ground's
+  gradient over each one's footprint (Basis columns (1, gx, 0), (0, 1, 0), (0, gz, 1)): the foot follows the slope,
+  verticals stay vertical.
+  AirDrops (scripts/world/air_drops.gd): _start picks dry open ground 400 m - 1.4 km off, start_at(tgt) flies a
+  procedural Hercules (assets/audio/airdrop/plane.ogg from tools/synth_plane.py) over at ALT over the highest ground on
+  the track, releases 170 m short, canopy opens, lands -> StaticBody with container "airdrop" (Items LOOT "airdrop"),
+  red PuffFX smoke SMOKE_T s, strobe at night, Hearing.emit "crash", Bandits._spawn near it (60 %). Env AIRDROP_NOW,
+  AIRDROPS_OFF. Shot mode "airdrop:x:z:cam_off:fall|land" (time runs 8x while it comes).
+  Rifle set: Rig._rifle_mixes builds rifle_idle/walk/jog/run_mix in the clip pool: the UAL clip with the soldier
+  clip's arm tracks (ARM_BONES) stretched to its length.
+  Shots: cam mode hides the player (SHOT_SHOW_PLAYER=1 keeps him); veg-heavy shots with WORLD_KIND=empty (a full
+  forest plus a town OOMs the sandbox).

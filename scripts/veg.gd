@@ -55,6 +55,8 @@ const DEF := {
 	"tussock0": {"edge": 0.7, "dune": 0.15}, "bladygrass0": {"edge": 0.45}, "lomandra0": {"edge": 0.25, "under": 0.1, "dune": 0.2},
 	"spinifex0": {"dune": 1.0},
 	"slashpine0": {}, "log0": {},
+	# 0.2.93: the mangroves, placed by their own map (assets/world/mangrove.png, tools/mangroves.py), not by group
+	"greymangrove0": {}, "rivermangrove0": {}, "redmangrove0": {}, "pneu0": {},
 	"bush1": {"edge": 1.0, "under": 0.5}, "shrub1": {"edge": 0.8, "under": 0.25}, "shrub4": {"edge": 0.8, "under": 0.25}, "weed": {"edge": 0.7},
 }
 ## 0.2.92: the forest is five forests, by where it is (forest_type): rainforest in the gullies and up on the caldera,
@@ -85,7 +87,7 @@ const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut"
 	"tallowwood0", "brushbox0", "camphor0", "fig0", "poinciana0", "jacaranda0", "banksia0", "casuarina0", "cottonwood0",
 	"bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0",
 	"scribblygum0", "ironbark0", "blackbutt0", "swampmahogany0", "hooppine0", "lillypilly0", "flametree0", "mango0",
-	"frangipani0", "bottlebrush0", "macadamia0", "banana0", "bamboo0"]
+	"frangipani0", "bottlebrush0", "macadamia0", "banana0", "bamboo0", "greymangrove0", "rivermangrove0", "redmangrove0"]
 const SMALL := ["fern", "fern2", "monstera", "elephant", "bush1", "shrub1", "shrub4", "weed", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
 
 var terrain: Terrain3D
@@ -97,6 +99,7 @@ const ZN := -19960.0
 var mask_n: Image
 var mask2_n: Image
 var roadmask: Image       # 5 m clearance from the nearest road edge: (m + 10) x 10
+var mangmask: Image       # 0.2.93: the mangroves (tools/mangroves.py): r mangrove, g metres to open water, b metres in from the landward edge
 var meshes := {}
 var groups := {}        # group -> [[key, weight], ...]
 var scan_meshes: Array = []     # photogrammetry grass and weed clumps, one mesh per variant
@@ -147,6 +150,7 @@ func _u16(b: PackedByteArray) -> PackedInt32Array:
 
 ## Live from the settings menu. A density change regrows the scrub and grass.
 func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
+	if OS.get_environment("VEG_TREE_R") != "": tree_r = float(OS.get_environment("VEG_TREE_R"))      # (shots: the sandbox's memory)
 	TREE_R = tree_r
 	GRASS_R = grass_r
 	UNDER_R = max(grass_r * 1.8, 80.0)
@@ -168,6 +172,7 @@ func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 
 func setup(t: Terrain3D) -> void:
 	terrain = t
+	if OS.get_environment("VEG_TREE_R") != "": TREE_R = float(OS.get_environment("VEG_TREE_R"))
 	mask = load("res://assets/vegmask.png")
 	mask2 = load("res://assets/vegmask2.png")
 	if ResourceLoader.exists("res://assets/vegmask_north.png"):
@@ -175,9 +180,12 @@ func setup(t: Terrain3D) -> void:
 		mask2_n = load("res://assets/vegmask2_north.png")
 	if ResourceLoader.exists("res://assets/roadmask.png"):
 		roadmask = load("res://assets/roadmask.png")
+	if ResourceLoader.exists("res://assets/world/mangrove.png"):
+		mangmask = load("res://assets/world/mangrove.png")
 	var t_solid := Time.get_ticks_msec()
 	for k in DEF:
-		meshes[k] = _solid_trunks(load("res://assets/veg/%s.res" % k))
+		# (the mangroves keep their bark's LODs: their trunks are hidden in the crowns and their roots are most of them)
+		meshes[k] = load("res://assets/veg/%s.res" % k) if k.contains("mangrove") or k == "pneu0" else _solid_trunks(load("res://assets/veg/%s.res" % k))
 		for g in DEF[k]:
 			if not groups.has(g):
 				groups[g] = []
@@ -333,8 +341,43 @@ func road_clearance(x: float, z: float) -> float:
 	var b := lerpf(roadmask.get_pixel(ix, iz + 1).r, roadmask.get_pixel(ix + 1, iz + 1).r, tx)
 	return lerpf(a, b, tz) * 25.5 - 10.0
 
+# ---------------------------------------------------------------- 0.2.93: mangroves
+## The mangrove map here: Color(in the mangroves 0/1, metres to open water, metres in from the landward edge, 0), or
+## r = 0 off them. 10 m pixels from (-8960, -20480).
+func mangrove_at(x: float, z: float) -> Color:
+	if mangmask == null: return Color(0, 0, 0, 0)
+	var px := int((x + 8960.0) / 10.0)
+	var pz := int((z + 20480.0) / 10.0)
+	if px < 0 or pz < 0 or px >= mangmask.get_width() or pz >= mangmask.get_height(): return Color(0, 0, 0, 0)
+	var c := mangmask.get_pixel(px, pz)
+	if c.r < 0.5: return Color(0, 0, 0, 0)
+	return Color(1.0, c.g * 63.0, c.b * 63.0, 0.0)
+
+## Which mangrove: red (stilt) mangroves out on the water's edge, grey everywhere through the forest, river mangroves
+## along the landward edge and up the creeks, away from the open water
+func _mangrove_kind(rng: RandomNumberGenerator, mg: Color) -> String:
+	var dw := mg.g
+	var de := mg.b
+	var w_red := 0.55 if dw < 14.0 else (0.15 if dw < 30.0 else 0.02)
+	var w_river := 0.12 + (0.55 if de < 14.0 else 0.0) + (0.25 if dw > 45.0 else 0.0)
+	var w_grey := 1.0
+	var r := rng.randf() * (w_red + w_river + w_grey)
+	if r < w_red: return "redmangrove0"
+	if r < w_red + w_river: return "rivermangrove0"
+	return "greymangrove0"
+
+## Ground a mangrove can stand on: the mud between the tides (a little under the sea sheet to a metre or two over it),
+## not out in a channel
+func _mangrove_ground(x: float, z: float) -> float:
+	var h := _height(x, z)
+	if is_nan(h) or h < -0.7 or h > 2.6: return NAN
+	var w := WaterLevel.at(x, z)
+	if w > h + 0.8: return NAN
+	return h
+
 # ---------------------------------------------------------------- 0.2.92: forest types, plantations, litter
 var _ft_cache := {}
+var _no_shear := OS.get_environment("VEG_NO_SHEAR") != ""          # (tests)
 var _ft_noise: FastNoiseLite
 ## Which forest grows here: by height, whether it's a gully, the wet, a slow noise for patchiness; pine plantations
 ## are 600 m blocks (a few percent of them in forest country), each with its own row direction
@@ -492,6 +535,38 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 			var z: float = z0 + (j + rng.randf()) * step
 			var m := sample(x, z)          # r canopy, g sand, b town, a wet
 			var m2 := sample2(x, z)        # r short grass, g cane, b water
+			# 0.2.93: in the mangroves: their own trees, seedlings under them, no grass or cane
+			var mg := mangrove_at(x, z) if layer != "cane" else Color(0, 0, 0, 0)
+			if mg.r > 0.5:
+				if layer == "grass" or layer == "scan": continue
+				if layer == "small" and rng.randf() > 0.16: continue
+				var mh := _mangrove_ground(x, z)
+				if is_nan(mh): continue
+				if Buildings.blocked(x, z, 3.0) or road_clearance(x, z) < 3.5: continue
+				if layer == "tree" and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
+				var mk := _mangrove_kind(rng, mg)
+				var msc := rng.randf_range(0.75, 1.25)
+				if layer == "small":
+					if rng.randf() < 0.75 and meshes.get("pneu0") != null:
+						mk = "pneu0"                                 # a patch of the grey mangroves' pencil roots
+						msc = rng.randf_range(0.8, 1.25)
+					else:
+						mk = "rivermangrove0" if rng.randf() < 0.6 else "greymangrove0"
+						msc = rng.randf_range(0.22, 0.45)            # young ones coming up through the pencil roots
+				elif rng.randf() > 0.5: continue
+				if not per.has(mk): per[mk] = []
+				per[mk].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * msc), Vector3(x, mh - 0.04, z)))
+				if layer == "tree" and rng.randf() < 0.12:
+					# a closed canopy: another in this spot's cell
+					var x2 := x0 + (i + rng.randf()) * step
+					var z2 := z0 + (j + rng.randf()) * step
+					var mg2 := mangrove_at(x2, z2)
+					var h2 := _mangrove_ground(x2, z2) if mg2.r > 0.5 else NAN
+					if not is_nan(h2) and not Buildings.blocked(x2, z2, 3.0):
+						var k2 := _mangrove_kind(rng, mg2)
+						if not per.has(k2): per[k2] = []
+						per[k2].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.2)), Vector3(x2, h2 - 0.04, z2)))
+				continue
 			if m2.b > 0.45 or m.b > 0.55:
 				continue
 			var kind := ""
@@ -623,28 +698,36 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				basis = basis.rotated(Vector3(rng.randf() - 0.5, 0, rng.randf() - 0.5).normalized(), rng.randf() * 0.15)
 			if not per.has(kind): per[kind] = []
 			var sink := 0.05
-			if layer == "grass": sink = 0.07 + 0.11 * sc        # cards: wide flat quads, so on any slope the low side shows
-			if kind.begins_with("_litter_"):
-				# litter lies on the slope: tilted to the plane through the ground at its own corners (0.2.90: was the
-				# slope over 5 m, and the 2.5 m cards stood off bumps and ridges), sat a little into it, and none on
-				# the steep bits where a flat card can't lie
-				var r := 0.5 * 0.95 * sc
-				var hx0: float = _height(x - r, z)
-				var hx1: float = _height(x + r, z)
-				var hz0: float = _height(x, z - r)
-				var hz1: float = _height(x, z + r)
+			# 0.2.93: everything that sits on the ground follows its slope: the grass cards and clumps, the scrub and the
+			# forest floor's litter are sheared so their foot lies on the plane through the ground round them (they
+			# stood level, so on a slope the downhill side hung out over the ground). A shear, not a tilt: stems and
+			# trunks stay upright, only the base follows the ground. The plane's from the ground at the corners of each
+			# one's own footprint.
+			if layer != "tree" and layer != "cane" and not _no_shear:
+				var fr: float = float({"grass": 0.32, "scan": 0.3, "small": 0.55}.get(layer, 0.3)) * sc
+				if kind.begins_with("_litter_"): fr = 0.5 * 0.95 * sc
+				var hx0: float = _height(x - fr, z)
+				var hx1: float = _height(x + fr, z)
+				var hz0: float = _height(x, z - fr)
+				var hz1: float = _height(x, z + fr)
 				if is_nan(hx0) or is_nan(hx1) or is_nan(hz0) or is_nan(hz1): continue
-				var nrm := Vector3(-(hx1 - hx0) / (2.0 * r), 1.0, -(hz1 - hz0) / (2.0 * r)).normalized()
-				if nrm.y < 0.8: continue
-				# bent ground (a ridge or a gully under the card): the plane misses its middle, so set it by the lowest
-				var hc := minf(h, (hx0 + hx1 + hz0 + hz1) * 0.25)
-				if absf(h - (hx0 + hx1 + hz0 + hz1) * 0.25) > 0.08 * sc: sc *= 0.6
-				var bx := Basis(Vector3.UP, rng.randf() * TAU)
-				var axis := Vector3.UP.cross(nrm)
-				if axis.length() > 0.001: bx = Basis(axis.normalized(), Vector3.UP.angle_to(nrm)) * bx
-				basis = bx.scaled(Vector3.ONE * sc)
-				sink = 0.015 + (h - hc)
-			elif layer == "scan": sink = 0.04 + 0.03 * sc
+				var gx: float = (hx1 - hx0) / (2.0 * fr)
+				var gz: float = (hz1 - hz0) / (2.0 * fr)
+				var gl := Vector2(gx, gz).length()
+				if kind.begins_with("_litter_") and gl > 0.75: continue          # too steep for leaves to lie (37 deg)
+				if gl > 1.2:                    # (cliffs: as far as 50 deg)
+					gx *= 1.2 / gl
+					gz *= 1.2 / gl
+				basis = Basis(Vector3(1.0, gx, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, gz, 1.0)) * basis
+				# bent ground (a ridge or a gully under it): the plane through the corners misses the middle; sit it by
+				# whichever's lower
+				var mid := (hx0 + hx1 + hz0 + hz1) * 0.25
+				var low := minf(0.0, mid - h)
+				match layer:
+					"grass": sink = (0.015 if kind.begins_with("_litter_") else 0.04 + 0.02 * sc) - low
+					"scan": sink = 0.03 + 0.02 * sc - low
+					"small": sink = 0.06 - low
+				if kind.begins_with("_litter_") and absf(h - mid) > 0.08 * sc: basis = basis.scaled(Vector3(0.6, 1.0, 0.6))
 			if layer == "tree" and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
 			per[kind].append(Transform3D(basis, Vector3(x, h - sink, z)))
 			# bananas, bamboo and palms come in clumps; ferns in drifts
@@ -680,6 +763,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 		mmi.visibility_range_end_margin = 30.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		if layer == "cane": mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "pneu0":
+			# the pencil roots only close up
+			mmi.visibility_range_end = 70.0
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if layer == "grass" or layer == "scan":
 			# no cell-by-cell cut-off (that made rings): the shaders thin the grass out clump by clump
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -181,6 +181,11 @@ const LOOT := {
 	"military": [["machete", 0.25, 1, 1], ["water_bottle", 0.5, 1, 3], ["gunpowder", 0.5, 1, 3], ["brass", 0.5, 4, 10], ["ammo_762", 0.7, 15, 40], ["ammo_303", 0.5, 10, 30], ["gun_slr", 0.12, 1, 1], ["gun_enfield", 0.12, 1, 1], ["gun_hunter", 0.08, 1, 1], ["jacket_army", 0.3, 1, 1],
 		["pack_large", 0.12, 1, 1], ["medkit", 0.25, 1, 1], ["long_life", 0.5, 1, 2], ["gas_mask", 0.2, 1, 1], ["gun_sks", 0.08, 1, 1], ["ammo_762x39", 0.4, 10, 30]],
 	"fuel": [["jerry_fuel", 0.9, 1, 1]],
+	# 0.2.93: an air drop's crate: the army's resupply
+	"airdrop": [["ammo_762", 0.85, 30, 80], ["ammo_303", 0.5, 20, 50], ["ammo_12g", 0.45, 12, 30], ["ammo_9mm", 0.4, 20, 50],
+		["gun_slr", 0.35, 1, 1], ["gun_sks", 0.2, 1, 1], ["gun_rem870", 0.2, 1, 1], ["gun_glock", 0.25, 1, 1],
+		["medkit", 0.8, 1, 3], ["bandage", 0.8, 2, 6], ["long_life", 0.9, 2, 6], ["food_can", 0.6, 2, 5],
+		["water_bottle", 0.9, 2, 6], ["torch", 0.4, 1, 1], ["pack_large", 0.2, 1, 1], ["jacket_army", 0.25, 1, 1], ["gas_mask", 0.2, 1, 1]],
 	"planks": [["tin_sheet", 0.4, 1, 3], ["brick", 0.3, 4, 12], ["plank", 1.0, 2, 6], ["nails", 0.25, 1, 1]],
 	"none": [],
 	# on the dead: what people had on them when it happened (pockets, a belt, a bag)
@@ -237,7 +242,7 @@ const CONTAINERS := {
 	"medical_box": ["medical", [4, 3]],
 	"crate": ["crate", [6, 4]], "wcrate": ["crate", [6, 4]], "mcrate": ["crate", [6, 5]], "wooden_crate_01": ["crate", [6, 4]], "wooden_crate_02": ["crate", [6, 4]],
 	"plastic_crate_01": ["crate", [5, 3]], "cardboard_box_01": ["food", [4, 3]],
-	"old_military_crate": ["military", [8, 4]], "wooden_military_crate": ["military", [8, 4]],
+	"airdrop": ["airdrop", [9, 5]], "old_military_crate": ["military", [8, 4]], "wooden_military_crate": ["military", [8, 4]],
 	"toolbox": ["tools", [5, 3]], "htoolbox": ["tools", [4, 2]], "metal_toolbox": ["tools", [5, 3]], "metal_tool_chest": ["tools", [6, 5]], "tool_cart": ["tools", [6, 4]],
 	"cabinet": ["crate", [5, 6]], "vintage_cabinet_01": ["food", [5, 5]], "steel_frame_shelves_01": ["crate", [8, 6]], "worn_metal_rack": ["crate", [8, 6]],
 	"metal_trash_can": ["food", [4, 4]], "trashbag": ["food", [3, 3]], "pack": ["crate", [5, 6]],
