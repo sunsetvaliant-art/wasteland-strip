@@ -611,3 +611,7 @@ From the user's lists and the docs:
   PERF: roads' tiles cast no shadows; Vegetation.low_shadows (shadow_quality 0: no scrub shadows); viewport
   mesh_lod_threshold 4 / 2 / 1 / 1 by shadow_quality. Bug reports' frame_ms is Performance.TIME_PROCESS. Storm dust
   (Storms._dust_tick) only on bare ground.
+- 0097: ROADS HD: Roads._setup_overlay's terrain blend lays road_asph_alb / nrm / rgh (the road material's asphalt)
+  over the cascade colour at world uv * asph_scale: the albedo as a multiplier round its own top-mip average, skipped
+  on bright or saturated pixels (the paint). BOAT DECKS: BoatGen._deck wound its triangles the wrong way (culled from
+  above): [0, 2, 1, 0, 3, 2]. tools/_boatlab.gd renders BoatGen's boats (HULLS=..., CAM=top|side|q, OUT=).

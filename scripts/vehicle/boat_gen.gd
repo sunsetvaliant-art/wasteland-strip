@@ -296,7 +296,8 @@ static func _deck(st: SurfaceTool, h: Dictionary, dy: float, col: Color, t0: flo
 		var a := section(h, ta); var b := section(h, tb)
 		var ya := minf(a.z, dy + (a.z - h.D) * 0.6); var yb := minf(b.z, dy + (b.z - h.D) * 0.6)
 		var q := [Vector3(-a.x, ya, ta * L * 0.5), Vector3(-b.x, yb, tb * L * 0.5), Vector3(b.x, yb, tb * L * 0.5), Vector3(a.x, ya, ta * L * 0.5)]
-		for k in [0, 1, 2, 0, 2, 3]:
+		# (0.2.97: this way round: the other faced down and the deck vanished from above, bug "boats have no floors")
+		for k in [0, 2, 1, 0, 3, 2]:
 			st.set_color(col); st.set_normal(Vector3.UP); st.add_vertex(q[k])
 
 static func _keelfin(st: SurfaceTool, h: Dictionary, col: Color) -> void:

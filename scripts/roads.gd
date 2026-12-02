@@ -323,6 +323,10 @@ uniform sampler2D road_c2 : source_color, filter_linear, repeat_disable;
 uniform vec4 road_r0 = vec4(0.0, 0.0, -1.0, 0.0);
 uniform vec4 road_r1 = vec4(0.0, 0.0, -1.0, 0.0);
 uniform vec4 road_r2 = vec4(0.0, 0.0, -1.0, 0.0);
+uniform sampler2D road_asph_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D road_asph_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D road_asph_rgh : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float road_detail_scale = 0.28;
 vec4 road_cascade(sampler2D t, vec4 r, vec2 p, out float inside) {
 	vec2 uv = (p - r.xy) / max(r.z, 1.0);
 	vec2 e = min(uv, vec2(1.0) - uv);
@@ -344,10 +348,23 @@ vec4 road_paint(vec2 p) {
 	vec4 rp = road_paint(v_vertex.xz);
 	if (rp.a > 0.003) {
 		vec3 rc = rp.rgb / max(rp.a, 0.003);
+		// 0.2.97: HD up close. The picture is 8 cm a pixel at best, so the seal was a soft smear with no relief: the
+		// asphalt's own photo, normal and roughness laid over it at full resolution (its grain as a multiplier round
+		// its average, so the picture's colour, wear and patches stay), not over the paint lines
+		vec2 duv = v_vertex.xz * road_detail_scale;
+		vec3 da = texture(road_asph_alb, duv).rgb;
+		vec3 dm = textureLod(road_asph_alb, duv, 11.0).rgb;
+		float lum = dot(rc, vec3(0.299, 0.587, 0.114));
+		float sat = max(rc.r, max(rc.g, rc.b)) - min(rc.r, min(rc.g, rc.b));
+		float paint = clamp(smoothstep(0.45, 0.62, lum) + smoothstep(0.2, 0.32, sat), 0.0, 1.0);
+		float dk = 1.0 - paint;
+		rc *= mix(vec3(1.0), clamp(da / max(dm, vec3(0.03)), vec3(0.4), vec3(1.8)), dk * 0.85);
 		ALBEDO = mix(ALBEDO, rc, rp.a);
-		ROUGHNESS = mix(ROUGHNESS, 0.82, rp.a);
+		float drg = texture(road_asph_rgh, duv).r;
+		ROUGHNESS = mix(ROUGHNESS, mix(0.82, clamp(drg, 0.55, 1.0), dk * 0.8), rp.a);
 		SPECULAR = mix(SPECULAR, 0.3, rp.a);
-		NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), rp.a * 0.85);
+		vec3 dn = texture(road_asph_nrm, duv).rgb;
+		NORMAL_MAP = mix(NORMAL_MAP, mix(vec3(0.5, 0.5, 1.0), dn, mix(0.35, 1.0, dk)), rp.a * 0.9);
 		AO = mix(AO, 1.0, rp.a);
 	}
 """
@@ -359,6 +376,11 @@ vec4 road_paint(vec2 p) {
 		var nsh := Shader.new()
 		nsh.code = tc
 		tm.shader_override = nsh
+	tm.set_shader_param("road_asph_alb", road_mat.get_shader_parameter("asph_alb"))
+	tm.set_shader_param("road_asph_nrm", road_mat.get_shader_parameter("asph_nrm"))
+	tm.set_shader_param("road_asph_rgh", road_mat.get_shader_parameter("asph_rgh"))
+	var asc = road_mat.get_shader_parameter("asph_scale")          # (null: the shader's own 0.28)
+	tm.set_shader_param("road_detail_scale", float(asc) if asc != null else 0.28)
 	print("ROADS painted into the terrain")
 
 var _ov_t := 0.0

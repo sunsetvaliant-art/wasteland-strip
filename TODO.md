@@ -2,7 +2,16 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0096, 2026-12-02.
+Newest requests at the top of each section. Last updated: patch 0097, 2026-12-02.
+
+## HD roads, boat floors 2026-12-02 (0097)
+User (22:32, going to sleep): "Can you make the roads look HD as last. Also can you make sure boat models have
+floors, they appear to be missing."
+- [x] 0097 Roads up close: the asphalt's own photo, bumps and shine laid over the painted roads at full resolution
+      (they were a picture at 8 cm a pixel at best: a soft smear with no relief); the paint lines stay clean
+- [x] 0097 Boat decks: the fishing boat's, the yachts', the ferry's and the tug's decks faced down (you looked
+      straight through to the inside of the hull); the tinny and punt floors were fine
+- [ ] Roads, more: worn wheel tracks, potholes, puddles in the rain, weeds in the cracks up close
 
 ## Mixamo walk and run, clouds in front of the hills, frame rate 2026-12-02 (0096)
 User: "I'm logged into mixamo" / bug 21:47 "storms are masked by terrain ... clouds cannot go in front of terrain" /
