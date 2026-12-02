@@ -22,6 +22,9 @@ beaches that dashes to the sand and leaves a wet shiny mark then retreats?"
       lake read as still water, not surf
 - [x] 0092 Soft edges on the sea, rivers, creeks and lakes: the water fades in over its first few cm of depth, no hard
       line where it meets the ground
+- [ ] Check in game (renderer here can't draw the sea): the swash, the wet sand's shine at low sun, the soft edges
+- [ ] Inland of Bogangar / Cabarita the game shows a big patch of still water where the photo shows swamp forest
+      (the survey's ground is under sea level there); left as it is for now
 - [x] 0092 Little waves running up the beaches: a sheet of clear water rushes up the sand with foam at its front,
       stops, drains back, and leaves the sand it covered dark and shiny, drying over half a minute; every wave reaches
       a different height and they're out of step along the beach
@@ -64,6 +67,10 @@ the ground when on a slope, and trees are still see through"
       their leaves further off (no more see-through canopies at a low render scale)
 - [ ] Sonniss gun recordings to replace the old SSE ones, if the user links the desktop app or drops them in Drive
 - [ ] Camps: building one near you can stall a frame for about a second (Prof "camps" 1047 ms in a bug report)
+- [ ] "The sun is moving super fast by itself": not changed. The day is a 60 minute cycle by design (45 min of
+      daylight, 15 of night), so the sun crosses the sky in 45 minutes. Longer days if wanted: the user's call
+- [ ] Check in game: tree trunks no longer see-through (0091); the other birds (crows, cockatoos, gulls) showing up
+      as well as the eagle (0090)
 
 ## Sky, smoke, bandits, empty map, forests, birds, cows 2026-12-01
 User: "Can you make the Skybox more believable? Whilst still working with the clouds we have? Also noticed soot and
