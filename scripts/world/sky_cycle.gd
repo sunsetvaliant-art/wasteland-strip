@@ -257,10 +257,12 @@ func _process_inner(dt: float) -> void:
 	fogd = lerpf(fogd, _target_fog(), clampf(dt / 3.0, 0.0, 1.0) if ValleyFog.inst and ValleyFog.inst.cam_in > fogd else k)
 	vfog = lerpf(vfog, _target_vfog(), clampf(dt / (4.0 if manual else 60.0), 0.0, 1.0))
 	wet = clampf(wet + (rain * dt / 60.0 if rain > 0.1 else -dt / 400.0), 0.0, 1.0)
+	if OS.get_environment("WET") != "": wet = float(OS.get_environment("WET"))        # (tests: the puddles)
 	# 0.2.80: the trees, cane and big plants sway with the weather (foliage.gdshader's global veg_wind)
 	var gst: float = Storms.inst.gust if Storms.inst else 0.0
 	_wind = lerpf(_wind, 0.6 + cloud * 0.4 + rain * 1.4 + gst * 1.8, clampf(dt / (6.0 if gst > _wind - 0.6 else 20.0), 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set("veg_wind", _wind)
+	RenderingServer.global_shader_parameter_set("ground_wet", wet)
 	_apply_light(dt)
 	_apply_rain(dt)
 	_storm(dt)

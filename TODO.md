@@ -2,7 +2,15 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0097, 2026-12-02.
+Newest requests at the top of each section. Last updated: patch 0098, 2026-12-03.
+
+## Tree detail, worn roads 2026-12-03 (0098)
+User: "Fix the tree lod. Make the roads look not real with cracks, pot holes and puddles"
+- [x] 0098 Trees: each tree drawn at the detail its own distance calls for (full up to 45 m, simpler to 130 m,
+      simplest beyond). Before, every tree in the 256 m block you were in was drawn at full detail
+- [x] 0098 Roads worn out: crocodile cracking where a stretch is bad, long cracks everywhere, potholes (gravel in
+      the bottom, a bowl to them), and puddles: a third of the potholes hold water even in the dry, all of them and the
+      low spots fill when it rains, and the whole seal goes darker and shiny when it's wet, with ripples in the rain
 
 ## HD roads, boat floors 2026-12-02 (0097)
 User (22:32, going to sleep): "Can you make the roads look HD as last. Also can you make sure boat models have
@@ -11,7 +19,8 @@ floors, they appear to be missing."
       (they were a picture at 8 cm a pixel at best: a soft smear with no relief); the paint lines stay clean
 - [x] 0097 Boat decks: the fishing boat's, the yachts', the ferry's and the tug's decks faced down (you looked
       straight through to the inside of the hull); the tinny and punt floors were fine
-- [ ] Roads, more: worn wheel tracks, potholes, puddles in the rain, weeds in the cracks up close
+- [x] 0098 Roads: potholes, cracks, puddles in the rain
+- [ ] Roads, more: worn wheel tracks, weeds growing in the cracks up close
 
 ## Mixamo walk and run, clouds in front of the hills, frame rate 2026-12-02 (0096)
 User: "I'm logged into mixamo" / bug 21:47 "storms are masked by terrain ... clouds cannot go in front of terrain" /
@@ -31,8 +40,8 @@ bug 21:51 "What are these random puffs?" / bug 21:53 "Floating leaf piles arent 
       shrubs) was full scan detail, up to 77,000 triangles a plant, millions in the bush: cut 7x with no visible
       change; roads no longer cast shadows (400+ shadow draws); on the lowest shadows the scrub casts none and every
       model drops to its simpler versions sooner
-- [ ] Frame rate, next: the trees' level of detail is picked per 256 m block (every tree in your block at full
-      detail); the dandelion scans are 23,000 triangles a clump
+- [x] 0098 Frame rate, next: the trees' level of detail per tree (was per 256 m block)
+- [ ] Frame rate: the dandelion scans are 23,000 triangles a clump
 
 ## See-through trees, 3D clouds 2026-12-02 (0095)
 User (bug report 20:05, Medium settings): "this tree is clearly still see through" / "the weather systems need to be

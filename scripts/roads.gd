@@ -327,6 +327,57 @@ uniform sampler2D road_asph_alb : source_color, filter_linear_mipmap_anisotropic
 uniform sampler2D road_asph_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D road_asph_rgh : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float road_detail_scale = 0.28;
+uniform float road_wear = 1.0;
+global uniform float ground_wet;
+// 0.2.98: twenty years without a road crew. Cracking (crocodile cracks where it's worst, wide blocks elsewhere),
+// potholes, and puddles in them and in the low spots after rain (ground_wet: SkyCycle.wet)
+vec2 rd_h2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+float rd_n(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	float a = rd_h2(i).x; float b = rd_h2(i + vec2(1.0, 0.0)).x; float c = rd_h2(i + vec2(0.0, 1.0)).x; float d = rd_h2(i + vec2(1.0)).x;
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float rd_fbm(vec2 p) { return rd_n(p) * 0.5 + rd_n(p * 2.03 + 7.1) * 0.3 + rd_n(p * 4.1 + 3.3) * 0.2; }
+// distance to the nearest crack (Voronoi cell edge) in cell units
+float rd_edge(vec2 x) {
+	vec2 n = floor(x); vec2 f = fract(x);
+	vec2 mg; vec2 mr; float md = 8.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 g = vec2(float(i), float(j)); vec2 o = rd_h2(n + g);
+		vec2 r = g + o - f; float d = dot(r, r);
+		if (d < md) { md = d; mr = r; mg = g; }
+	}
+	md = 8.0;
+	for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+		vec2 g = mg + vec2(float(i), float(j)); vec2 o = rd_h2(n + g);
+		vec2 r = g + o - f;
+		if (dot(mr - r, mr - r) > 0.00001) md = min(md, dot(0.5 * (mr + r), normalize(r - mr)));
+	}
+	return md;
+}
+// the nearest pothole: x how deep you are in it (0 rim .. 1 bottom), y its rim band, z holds water when dry (0/1)
+vec3 rd_pothole(vec2 p, float dmg) {
+	vec2 c0 = floor(p / 4.0);
+	vec3 best = vec3(0.0);
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 cc = c0 + vec2(float(i), float(j));
+		vec2 h = rd_h2(cc * 1.37 + 11.0);
+		if (h.x > 0.04 + dmg * 0.3) continue;
+		vec2 h2 = rd_h2(cc + 3.7);
+		vec2 c = (cc + 0.2 + 0.6 * h2) * 4.0;
+		float r = 0.22 + 0.75 * h.y * h.y;
+		vec2 v = p - c;
+		float an = atan(v.y, v.x);
+		float rr = r * (1.0 + 0.22 * sin(an * 3.0 + h2.x * 6.3) + 0.12 * sin(an * 5.0 + h2.y * 6.3));
+		float dd = length(v) / rr;
+		if (dd < 1.35) {
+			float depth = 1.0 - clamp(dd * dd, 0.0, 1.0);
+			float rim = smoothstep(1.35, 1.0, dd) * step(1.0, dd);
+			if (depth > best.x || (best.x == 0.0 && rim > best.y)) best = vec3(depth, rim, step(0.45, h2.x));
+		}
+	}
+	return best;
+}
 vec4 road_cascade(sampler2D t, vec4 r, vec2 p, out float inside) {
 	vec2 uv = (p - r.xy) / max(r.z, 1.0);
 	vec2 e = min(uv, vec2(1.0) - uv);
@@ -366,6 +417,49 @@ vec4 road_paint(vec2 p) {
 		vec3 dn = texture(road_asph_nrm, duv).rgb;
 		NORMAL_MAP = mix(NORMAL_MAP, mix(vec3(0.5, 0.5, 1.0), dn, mix(0.35, 1.0, dk)), rp.a * 0.9);
 		AO = mix(AO, 1.0, rp.a);
+		// 0.2.98: the wear. dmg: how far gone this stretch is; seal: asphalt rather than a gravel or dirt track
+		vec2 wp = v_vertex.xz;
+		float px = length(fwidth(wp));                                   // metres a pixel here
+		float seal = 1.0 - smoothstep(0.08, 0.16, sat) * (1.0 - paint);
+		float dmg = clamp(smoothstep(0.25, 0.65, rd_fbm(wp * 0.025)) * road_wear, 0.0, 1.0);
+		float wet = clamp(ground_wet, 0.0, 1.0);
+		vec2 warp = vec2(rd_n(wp * 1.3), rd_n(wp * 1.3 + 5.2)) - 0.5;
+		// crocodile cracking (40 cm plates) where it's bad, long blocks (2.5 m) everywhere a little
+		float e1 = rd_edge(wp / 0.42 + warp * 0.6) * 0.42;
+		float e2 = rd_edge(wp / 2.6 + warp * 0.25) * 2.6;
+		float w1 = 0.008 + 0.012 * dmg;
+		float w2 = 0.008 + 0.008 * dmg;
+		float aa = px * 0.75;
+		float c1 = (1.0 - smoothstep(w1, w1 + aa, e1)) * smoothstep(0.35, 0.65, dmg) * step(0.25, rd_n(wp * 0.7));
+		float c2 = (1.0 - smoothstep(w2, w2 + aa, e2)) * smoothstep(0.08, 0.3, dmg + 0.15) * step(0.35, rd_n(wp * 0.33 + 2.0));
+		float crack = clamp(max(c1, c2), 0.0, 1.0) * (1.0 - smoothstep(0.03, 0.09, px)) * seal;
+		// potholes, more where it's worse
+		vec3 ph = rd_pothole(wp, dmg);
+		float hole = smoothstep(0.0, 0.12, ph.x);
+		// puddles: potholes fill first (a third of them hold water even in the dry), then the low spots when it's wet
+		float fill = ph.z > 0.5 ? max(wet, 0.55) : wet;
+		float pool = hole * smoothstep(1.0 - fill, 1.05 - fill, ph.x);
+		float low = smoothstep(0.77 - wet * 0.08, 0.8 - wet * 0.08, rd_fbm(wp * 0.17 + 9.0)) * smoothstep(0.1, 0.35, wet);
+		float water = clamp(max(pool, low), 0.0, 1.0) * rp.a;
+		// what that does to the surface
+		vec3 gravel = da * vec3(0.62, 0.58, 0.52) * 0.75;
+		vec3 road_now = ALBEDO;
+		road_now = mix(road_now, road_now * 0.25, crack * rp.a);
+		road_now = mix(road_now, mix(gravel, gravel * 0.6, ph.x), hole * rp.a);
+		road_now = mix(road_now, road_now * 0.78, ph.y * 0.6 * rp.a);
+		road_now *= mix(1.0, 0.72, wet * rp.a);                         // wet seal's darker
+		ALBEDO = mix(road_now, road_now * 0.45, water);
+		ROUGHNESS = mix(ROUGHNESS, ROUGHNESS * mix(1.0, 0.45, wet), rp.a);
+		ROUGHNESS = mix(ROUGHNESS, 0.95, hole * rp.a * (1.0 - wet));
+		ROUGHNESS = mix(ROUGHNESS, 0.04, water);
+		SPECULAR = mix(SPECULAR, 0.5, water);
+		// the bowl of a pothole and the edges of the cracks, in the normal; still water's flat (a ripple in the rain)
+		vec2 gp = vec2(dFdx(ph.x), dFdy(ph.x)) / max(px, 0.002);
+		vec3 bowl = normalize(vec3(-gp.x * 0.25, gp.y * 0.25, 1.0)) * 0.5 + 0.5;
+		NORMAL_MAP = mix(NORMAL_MAP, bowl, hole * rp.a * 0.8);
+		NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 0.82), crack * rp.a * 0.6);
+		vec2 rip = vec2(rd_n(wp * 9.0 + TIME * 1.7), rd_n(wp * 9.0 - TIME * 1.3 + 4.0)) - 0.5;
+		NORMAL_MAP = mix(NORMAL_MAP, normalize(vec3(rip * 0.25 * wet, 1.0)) * 0.5 + 0.5, water);
 	}
 """
 		var fi := tc.find("void fragment()")

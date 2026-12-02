@@ -615,3 +615,13 @@ From the user's lists and the docs:
   over the cascade colour at world uv * asph_scale: the albedo as a multiplier round its own top-mip average, skipped
   on bright or saturated pixels (the paint). BOAT DECKS: BoatGen._deck wound its triangles the wrong way (culled from
   above): [0, 2, 1, 0, 3, 2]. tools/_boatlab.gd renders BoatGen's boats (HULLS=..., CAM=top|side|q, OUT=).
+- 0098: TREE LOD BANDS (veg.gd): tree cells keep their transforms (meta "tx") and get three MultiMeshInstances per
+  kind (meta "mm_<kind>" = [near, mid, far]); _rebucket sorts the trees by distance (BAND_NEAR 45, BAND_MID 130) into
+  the multimesh buffers (12 floats a tree); _rebucket_some re-sorts up to 2 cells a frame once you've moved
+  BAND_STEP (12 m), only cells near enough to hold near/mid trees. Band meshes: _lod_mesh(mesh, frac) = the baked
+  LOD nearest frac of the triangles, keeping the deeper LODs (_bands_of caches, 0.4 and 0.25). Felling re-sorts the
+  cell (felled ones skipped). The headless (dummy) renderer doesn't keep multimesh buffers: test under xvfb.
+  ROAD WEAR (roads.gd terrain blend): rd_edge Voronoi cracks (0.42 m crocodile plates where dmg is high, 2.6 m
+  blocks), rd_pothole (4 m grid, chance by dmg; x depth, y rim, z holds water in the dry), puddles from ground_wet
+  (global shader param, SkyCycle.wet; env WET= forces it) in potholes and noise low spots; road_wear uniform scales
+  it all. seal = grey (asphalt) vs a saturated dirt track (no cracks there).

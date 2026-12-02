@@ -512,6 +512,7 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 		want.sort_custom(func(a, b): return a[0] < b[0])
 		for w in want.slice(0, budget):
 			L.cells[w[1]] = _build(name, w[1], cs)
+		if name == "tree": _rebucket_some(L, cam_pos)
 		for key in L.cells.keys():
 			var ox: float = key.x * cs + cs * 0.5
 			var oz: float = key.y * cs + cs * 0.5
@@ -770,7 +771,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				if is_nan(ch) or ch < 0.4: continue
 				per[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc * rng.randf_range(0.7, 1.15)), Vector3(cx, ch - 0.05, cz)))
 	var node := Node3D.new()
+	if layer == "tree":
+		_tree_bands(node, per)
 	for kind in per:
+		if layer == "tree": continue          # (0.2.98: _tree_bands made them)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		if kind.begins_with("_scan"):
@@ -847,6 +851,115 @@ func trees_near(p: Vector3, r: float, most := 12) -> Array:
 	out.shuffle()
 	return out.slice(0, most)
 
+# ---------------------------------------------------------------- 0.2.98: the trees' level of detail, tree by tree
+## A MultiMesh picks one level of detail for all of it, by how near its box comes to the camera, and a tree cell is
+## 256 m across: so every tree in the cell you're in (and the ones round it) was drawn at full detail out to 250 m,
+## millions of triangles in a forest. Each kind in each cell is now three MultiMeshes, near / middle / far, and
+## the trees are sorted into them by their own distance as you move (a few cells a frame): full detail to BAND_NEAR,
+## a simpler mesh to BAND_MID, the simplest beyond (and those keep their deeper LODs for the distance).
+const BAND_NEAR := 45.0
+const BAND_MID := 130.0
+const BAND_STEP := 12.0            # sort again once you've moved this far
+var _band_meshes := {}            # kind -> [near, mid, far]
+
+func _bands_of(kind: String) -> Array:
+	if _band_meshes.has(kind): return _band_meshes[kind]
+	var m: Mesh = meshes[kind]
+	var out := [m, m, m]
+	if m is ArrayMesh:
+		out = [m, _lod_mesh(m as ArrayMesh, 0.4), _lod_mesh(m as ArrayMesh, 0.25)]
+	_band_meshes[kind] = out
+	return out
+
+## the mesh's own simpler version with about `frac` of its triangles (the baked LOD nearest that from above),
+## carrying the LODs below it
+func _lod_mesh(am: ArrayMesh, frac: float) -> Mesh:
+	var out := ArrayMesh.new()
+	var any := false
+	for i in am.get_surface_count():
+		var arr := am.surface_get_arrays(i)
+		var full: int = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+		var lods := _lods_of(am, i)
+		var ks := lods.keys()
+		ks.sort()
+		var pick := -1.0
+		for e in ks:
+			if (lods[e] as PackedInt32Array).size() >= full * frac: pick = e
+		var deeper := {}
+		if pick >= 0.0:
+			arr[Mesh.ARRAY_INDEX] = lods[pick]
+			any = true
+			for e in ks:
+				if e > pick: deeper[e] = lods[e]
+		else:
+			deeper = lods
+		out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], deeper)
+		out.surface_set_material(i, am.surface_get_material(i))
+	out.resource_name = am.resource_name
+	return out if any else am
+
+func _tree_bands(node: Node3D, per: Dictionary) -> void:
+	node.set_meta("tx", per)
+	for kind in per:
+		var bm := _bands_of(kind)
+		var trio := []
+		for b in 3:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = bm[b]
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.visibility_range_end = layers.tree.r + 40.0
+			mmi.visibility_range_end_margin = 30.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			if kind == "pneu0":
+				mmi.visibility_range_end = 70.0
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(mmi)
+			trio.append(mmi)
+		node.set_meta("mm_" + kind, trio)
+	_rebucket(node, cam_last)
+
+## sort a cell's trees into its near / middle / far MultiMeshes by their distance from p
+func _rebucket(node: Node3D, p: Vector3) -> void:
+	var per: Dictionary = node.get_meta("tx")
+	var mixed := false
+	for kind in per:
+		var xs: Array = per[kind]
+		var trio: Array = node.get_meta("mm_" + kind)
+		var bufs := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+		for xf: Transform3D in xs:
+			if not felled.is_empty() and felled.has(Vector3i(roundi(xf.origin.x * 2.0), 0, roundi(xf.origin.z * 2.0))): continue
+			var d := Vector2(xf.origin.x - p.x, xf.origin.z - p.z).length()
+			var b := 0 if d < BAND_NEAR else (1 if d < BAND_MID else 2)
+			if b < 2: mixed = true
+			var bs: Basis = xf.basis
+			(bufs[b] as PackedFloat32Array).append_array([bs.x.x, bs.y.x, bs.z.x, xf.origin.x, bs.x.y, bs.y.y, bs.z.y, xf.origin.y,
+				bs.x.z, bs.y.z, bs.z.z, xf.origin.z])
+		for b in 3:
+			var mm: MultiMesh = (trio[b] as MultiMeshInstance3D).multimesh
+			var buf: PackedFloat32Array = bufs[b]
+			mm.instance_count = buf.size() / 12
+			if buf.size() > 0: mm.buffer = buf
+			(trio[b] as MultiMeshInstance3D).visible = buf.size() > 0
+	node.set_meta("bk", p)
+	node.set_meta("mixed", mixed)
+
+func _rebucket_some(L: Dictionary, p: Vector3, most := 2) -> void:
+	var cs: float = L.cell
+	var due := []
+	for key in L.cells:
+		var node: Node3D = L.cells[key]
+		if node == null or not node.has_meta("bk"): continue
+		var moved: float = (node.get_meta("bk") as Vector3).distance_to(p)
+		if moved < BAND_STEP: continue
+		var d := Vector2(key.x * cs + cs * 0.5 - p.x, key.y * cs + cs * 0.5 - p.z).length() - cs * 0.71
+		# only the cells that have (or could now have) trees inside the middle distance
+		if d > BAND_MID + BAND_STEP and not bool(node.get_meta("mixed")): continue
+		due.append([d, node])
+	due.sort_custom(func(a, b): return a[0] < b[0])
+	for e in due.slice(0, most): _rebucket(e[1], p)
+
 # ---------------------------------------------------------------- chopping trees
 ## felled trees (x*2, 0, z*2 rounded): they don't grow back, saved with the world
 var felled := {}
@@ -868,11 +981,8 @@ func chop(cs: CollisionShape3D, weapon: String, who: Node3D) -> String:
 	felled[key] = true
 	# out of the multimesh and the collision, and over it goes
 	var cell: Node = cs.get_parent().get_parent()
-	var mmi: MultiMeshInstance3D = cell.get_meta("mm_" + str(info[0]), null)
-	var mesh: Mesh = null
-	if mmi:
-		mmi.multimesh.set_instance_transform(int(info[1]), Transform3D(Basis().scaled(Vector3.ONE * 0.0001), xf.origin))
-		mesh = mmi.multimesh.mesh
+	var mesh: Mesh = meshes.get(str(info[0]))
+	if cell.has_meta("tx"): _rebucket(cell, cam_last)      # (0.2.98: the felled one's left out of the bands)
 	cs.disabled = true
 	if mesh: _topple(mesh, xf, who.global_position)
 	return "felled"

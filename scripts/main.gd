@@ -72,6 +72,9 @@ var road_pilot: Node3D        # RoadPilot, loaded by path so a broken road addon
 static func ensure_globals() -> void:
 	if not "veg_wind" in RenderingServer.global_shader_parameter_get_list():
 		RenderingServer.global_shader_parameter_add("veg_wind", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0)
+	# 0.2.98: how wet the ground is (SkyCycle.wet), for the puddles on the roads (roads.gd's terrain blend)
+	if not "ground_wet" in RenderingServer.global_shader_parameter_get_list():
+		RenderingServer.global_shader_parameter_add("ground_wet", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 
 func _ready() -> void:
 	ensure_globals()
