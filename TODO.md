@@ -4,6 +4,17 @@ This is the one list. Every Claude session reads it first and updates it before 
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
 Newest requests at the top of each section. Last updated: patch 0093, 2026-12-02.
 
+## Real vegetation and land use, gone wild (asked 2026-12-02, next)
+User: "You know how you've just found the mangroves map somehow? Can you do that for other tree types? Or anything
+else real world that is worth translating into an overgrown believable game version of the Tweed?"
+- [ ] Forest types from the Tweed vegetation map (VIS 3912, 57 classes) instead of the guess: rainforest, wet and dry
+      sclerophyll, paperbark / swamp she-oak swamps, littoral rainforest, camphor laurel, heath, foredune scrub,
+      saltmarsh, sedgeland, freshwater wetlands, plantations, cleared paddocks
+- [ ] Farms from the NSW land use map (2017, tertiary classes with commodities), all gone feral: banana plantations
+      on the hillsides, macadamia / avocado / stone fruit / pecan orchards in rows, cane, tea tree, turf farms, dams
+- [ ] Places from it worth making wild: quarries, landfill, sewage works, the airport, golf courses and sports fields
+      gone to scrub and long grass, glasshouses and shadehouses, dairies, poultry sheds, horse studs
+
 ## Mangroves, ground cover on slopes, air drops, rifle moves 2026-12-02 (0093)
 User: "I want various mangroves, and I want them placed in realistic locations. Can you do that? Also can you make
 grass and forest floor decals please stick to the ground. They're stuck horizontal which means that float out on
