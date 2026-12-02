@@ -142,7 +142,8 @@ void fragment() {
 	// lines as they break in the last 40 m
 	float fn = texture(foam_tex, mod(q, 4096.0) / 3.0 + vec2(t * 0.03, -t * 0.02)).r;
 	float fn2 = texture(foam_tex, mod(q, 4096.0) / 11.0 - vec2(t * 0.01, t * 0.015)).r;
-	float edge = (1.0 - smoothstep(0.0, 0.06 + 0.05 * (0.5 + 0.5 * heave), vdep)) * fade * (1.0 - smoothstep(15.0, 40.0, d));   // offshore the flat bed is thin too: only at the beach
+	// 0.2.92: a band just in from the waterline (the sheet itself fades out over the last few cm: see ALPHA)
+	float edge = smoothstep(0.004, 0.03, vdep) * (1.0 - smoothstep(0.05, 0.1 + 0.05 * (0.5 + 0.5 * heave), vdep)) * fade * (1.0 - smoothstep(15.0, 40.0, d));   // offshore the flat bed is thin too: only at the beach
 	// the swell breaking: white on the crests in the last ~45 m, more on the big ones of a set, and broken white water
 	// trailing behind them in towards the sand
 	float brk = (1.0 - smoothstep(35.0, 95.0, d)) * smoothstep(1.0, 5.0, d) * mix(0.5, 1.0, group) * mix(0.45, 1.0, broken);
@@ -167,5 +168,7 @@ void fragment() {
 	ROUGHNESS = 0.1 + foam * 0.5;
 	METALLIC = 0.0;
 	SPECULAR = 0.12;          // sun glints, not the whole pale sky
-	ALPHA = 1.0;
+	// 0.2.92: no hard line where the water meets the land: the sheet fades in over its first ~6 cm of depth (a couple of
+	// metres up a beach), so the sand shows through to nothing at the very edge
+	ALPHA = mix(1.0, smoothstep(0.0, 0.06, vdep), fade);
 }

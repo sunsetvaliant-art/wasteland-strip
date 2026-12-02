@@ -101,6 +101,7 @@ func _ready() -> void:
 	if OS.get_environment("COAST_OFF") == "": CoastFix.apply(terrain)        # 0.2.73: the beaches
 	if OS.get_environment("WATER_OFF") == "":
 		_build_water()
+		_swash_later()
 	_build_backdrop()
 	roads = Roads.new()
 	roads.name = "Roads"
@@ -661,6 +662,15 @@ func _build_water() -> void:
 	floods.name = "Floods"
 	add_child(floods)
 	floods.setup(self)
+
+## 0.2.92: the little waves running up the beaches (scripts/world/swash.gd): Terrain3D makes its shader a frame after
+## it's in the tree, and the swash goes into that
+func _swash_later() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(terrain) or sea_mat == null: return
+	var ok := Swash.apply(self, terrain.material, sea_mat.get_shader_parameter("foam_tex"))
+	if ok: print("swash: on")
 
 # ---------------------------------------------------------------- hud
 func _build_hud() -> void:

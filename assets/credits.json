@@ -444,5 +444,11 @@
   "license": "CC0 1.0",
   "url": "https://archive.org/details/SSE_Library_WEATHER",
   "used": "assets/audio/weather/thunder_*.ogg"
+ },
+ "anim_quaternius_ual": {
+  "title": "Universal Animation Library 1 & 2 (walk, jog, sprint, idle, crouch, zombie walk / idle / scratch)",
+  "author": "Quaternius",
+  "license": "CC0",
+  "url": "https://quaternius.com/packs/universalanimationlibrary.html"
  }
 }

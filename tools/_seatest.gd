@@ -6,6 +6,7 @@ extends Node3D
 func _ready() -> void:
 	var info := FileAccess.get_file_as_string("/tmp/seatest.txt").split(" ")
 	var w := int(info[0]); var h := int(info[1]); var x0 := float(info[2]); var z0 := float(info[3])
+	var sp := float(info[4]) if info.size() > 4 else 5.0          # grid spacing (m)
 	var hb := FileAccess.get_file_as_bytes("/tmp/seatest_h.bin")
 	var cb := FileAccess.get_file_as_bytes("/tmp/seatest_c.bin")
 	var st := SurfaceTool.new()
@@ -15,7 +16,7 @@ func _ready() -> void:
 			var k := j * w + i
 			st.set_color(Color8(cb[k * 3], cb[k * 3 + 1], cb[k * 3 + 2]))
 			st.set_uv(Vector2(i, j) * 0.25)
-			st.add_vertex(Vector3(x0 + i * 5.0, hb.decode_float(k * 4), z0 + j * 5.0))
+			st.add_vertex(Vector3(x0 + i * sp, hb.decode_float(k * 4), z0 + j * sp))
 	for j in h - 1:
 		for i in w - 1:
 			var a := j * w + i
@@ -31,6 +32,18 @@ func _ready() -> void:
 	mat.detail_enabled = true; mat.detail_albedo = nz; mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 	gm.material_override = mat
 	add_child(gm)
+	if OS.get_environment("SWASH") != "":
+		# 0.2.92: the ground with the swash on it (scripts/world/swash.gd: what's added to the terrain's own shader)
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nvarying vec3 v_vertex;\n" + Swash.UNIFORMS + "\nvoid vertex() { v_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }\nvoid fragment() {\n\tALBEDO = COLOR.rgb * (0.85 + 0.3 * _sw_n(v_vertex.xz * 2.0));\n\tROUGHNESS = 0.92;\n\tSPECULAR = 0.3;\n\tNORMAL_MAP = vec3(0.5, 0.5, 1.0);\n" + Swash.BLOCK.replace("SW_Y", "v_vertex.y") + "}\n"
+		var swm := ShaderMaterial.new()
+		swm.shader = sh
+		var sd0: Texture2D = load("res://assets/world/sea_dist.png")
+		swm.set_shader_parameter("_sw_dist", sd0)
+		swm.set_shader_parameter("_sw_rect", Vector4(12000.0, -20480.0, sd0.get_width() * 10.0, sd0.get_height() * 10.0))
+		swm.set_shader_parameter("_sw_on", true)
+		gm.material_override = swm
+		set_meta("swm", swm)
 	var env := Environment.new()
 	var sky := Sky.new(); sky.sky_material = ProceduralSkyMaterial.new()
 	env.background_mode = Environment.BG_SKY; env.sky = sky
@@ -48,6 +61,7 @@ func _ready() -> void:
 	sea.mesh = pm
 	var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/sea.gdshader")
 	sm.set_shader_parameter("ripple_tex", rt); sm.set_shader_parameter("foam_tex", ft)
+	if has_meta("swm"): (get_meta("swm") as ShaderMaterial).set_shader_parameter("_sw_foam", ft)
 	var sd: Texture2D = load("res://assets/world/sea_dist.png")
 	sm.set_shader_parameter("dist_tex", sd)
 	sm.set_shader_parameter("dist_rect", Vector4(12000.0, -20480.0, sd.get_width() * 10.0, sd.get_height() * 10.0))
@@ -61,7 +75,8 @@ func _ready() -> void:
 		cam.rotation = Vector3(float(a[5]), float(a[4]), 0)
 		for _i in 20: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("/tmp/shots/sea_%s_a.png" % a[0])
-		await get_tree().create_timer(3.0).timeout
-		get_viewport().get_texture().get_image().save_png("/tmp/shots/sea_%s_b.png" % a[0])
+		for k in ["b", "c", "d"]:
+			await get_tree().create_timer(float(OS.get_environment("SEA_GAP")) if OS.get_environment("SEA_GAP") != "" else 3.0).timeout
+			get_viewport().get_texture().get_image().save_png("/tmp/shots/sea_%s_%s.png" % [a[0], k])
 		print("SEA shot ", a[0])
 	get_tree().quit()

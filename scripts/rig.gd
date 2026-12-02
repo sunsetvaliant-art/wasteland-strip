@@ -7,23 +7,26 @@ extends Node3D
 const HEIGHT := 1.78
 ## Every file with clips worth having. All characters are imported with Godot's humanoid retarget (one bone map,
 ## rests fixed), so a clip from any of them plays on any body.
-const CLIP_SOURCES := ["player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
+const CLIP_SOURCES := ["ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
 	"zombie_runner", "zombie_soldier", "zombie_mx", "zclip_agony", "zclip_dying", "zombie_hollow"]
 ## Clip sets: which clip does what for each kind of body
 const SETS := {
-	"unarmed": {"idle": "Idle_8", "walk": "Walking", "run": "Running", "crouch_idle": "aclip_army__crouch_idle", "crouch_walk": "aclip_army__walk_crouch",
-		"walk_speed": 1.4, "run_speed": 5.0, "crouch_speed": 1.1},
+	# 0.2.92: Quaternius' Universal Animation Library (CC0, motion captured): a relaxed walk, a jog, a flat-out sprint,
+	# a breathing idle and the crouches (was Meshy's stiff walk and run and a fidgety idle). Speeds match the strides.
+	"unarmed": {"idle": "Idle", "walk": "Walk", "jog": "Jog_Fwd", "run": "Sprint", "crouch_idle": "Crouch_Idle", "crouch_walk": "Crouch_Fwd",
+		"walk_speed": 1.25, "jog_speed": 3.2, "run_speed": 6.0, "crouch_speed": 0.9},
 	"rifle": {"idle": "aclip_army__idle_simple", "walk": "aclip_army__simple_walk", "run": "aclip_soldier__Rifle_run", "crouch_idle": "aclip_army__crouch_idle",
 		"crouch_walk": "aclip_army__walk_crouch", "shoot": "aclip_army__simple_shoot", "reload": "aclip_army__reload_idle", "reload_walk": "aclip_army__reload_walk",
 		"walk_speed": 1.5, "run_speed": 5.0, "crouch_speed": 1.1},
 	# Zombies move on the Hollow Walker's clips. Each set is a different kind of zombie, and its speeds match its
 	# clips' strides (measured off the clips) so the feet don't skate: wander/chase_speed are how fast it goes.
 	# walker: walks with purpose, breaks into a run when it's close
-	"zombie_a": {"idle": "hollow__Head_Hold_in_Pain", "walk": "hollow__Walking", "run": "hollow__Running", "attack": "zombie_soldier__zombie_02_Attack",
-		"spot": "hollow__Zombie_Scream", "walk_speed": 1.4, "run_speed": 4.2, "wander_speed": 0.75, "chase_speed": 1.35, "close_speed": 3.0},
+	# 0.2.92: the walkers and shamblers shamble (UAL's zombie walk: dragging feet, lolling, arms hanging), not walk
+	"zombie_a": {"idle": "hollow__Head_Hold_in_Pain", "walk": "Zombie_Walk_Fwd", "run": "hollow__Running", "attack": "Zombie_Scratch",
+		"spot": "hollow__Zombie_Scream", "walk_speed": 0.72, "run_speed": 4.2, "wander_speed": 0.55, "chase_speed": 1.05, "close_speed": 3.0},
 	# shambler: an unsteady drag when it's wandering, a lurching walk when it's after you
-	"zombie_b": {"idle": "hollow__Mummy_Stagger", "walk": "hollow__Unsteady_Walk", "run": "hollow__Walking", "attack": "zombie_runner__FEMALE_ZOMBIE_ATTACK",
-		"spot": "hollow__Zombie_Scream", "walk_speed": 0.45, "run_speed": 1.4, "wander_speed": 0.4, "chase_speed": 1.15},
+	"zombie_b": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Zombie_Walk_Fwd", "attack": "Zombie_Scratch",
+		"spot": "hollow__Zombie_Scream", "walk_speed": 0.62, "run_speed": 0.62, "wander_speed": 0.38, "chase_speed": 0.85},
 	# lurcher: a dragging zombie walk (0.2.74: was the elderly shaky walk), then a head-down charge
 	"zombie_c": {"idle": "zombie_runner__FEMALE_ZOMBIE_IDLE", "walk": "zombie_mx__walk", "run": "hollow__Male_Head_Down_Charge",
 		"attack": "zombie_soldier__zombie_02_Attack", "spot": "hollow__Zombie_Scream", "walk_speed": 0.34, "run_speed": 4.8, "wander_speed": 0.3,
@@ -168,7 +171,7 @@ func load_model(key: String) -> void:
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	play("Idle_8")
+	play("Idle")
 	mods = BodyMods.new()
 	mods.rig = self
 	skel.add_child(mods)
@@ -327,6 +330,8 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 		play(st.idle, 0.3)
 	elif speed < float(st.walk_speed) * 1.9:
 		play(st.walk, 0.3, dir * clamp(speed / float(st.walk_speed), 0.4, 1.7))
+	elif st.has("jog") and speed < float(st.jog_speed) * 1.4:
+		play(st.jog, 0.3, dir * clamp(speed / float(st.jog_speed), 0.6, 1.5))
 	else:
 		play(st.run, 0.3, dir * clamp(speed / float(st.run_speed), 0.6, 1.5))
 

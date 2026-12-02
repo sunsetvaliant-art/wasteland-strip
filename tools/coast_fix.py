@@ -33,24 +33,13 @@ valid = ~np.isnan(H)
 Hn = np.where(valid, H, np.float32(99.0)).astype(np.float32)
 del H
 edt = lambda m: ndimage.distance_transform_edt(m).astype(np.float32)
-# the ocean: water under 0.15 m joined to the east edge of the map (the Pacific); the rest of the map's edges are
-# padding round the survey and inland
-lab, n = ndimage.label(Hn < 0.15)
-east = np.unique(lab[:, -1]); east = east[east > 0]
-ocean = np.isin(lab, east)
-wx = (np.arange(W) + CX0 + xs[0] * R) * 5.0                # world x of each column
-east_side = np.broadcast_to(wx > 9000.0, Hn.shape)
-print("ocean px", ocean.sum())
-# open ocean: 300 m (60 px) from anything that isn't ocean
-d_land = edt(ocean)
-open_sea = d_land > 60
-d_open = edt(~open_sea); del d_land
-coast = (d_open < 110) & east_side         # within 550 m of open ocean (open: 300 m from any land)
 # 0.2.74: checked against the NSW aerial photos (docs/ref/sat/coast_z16_rgb.png, tools/coast_check.py): along
 # Bogangar, Cabarita and down to Hastings Point the survey has ground standing 150-400 m out where the photos show
 # surf. Where the photo shows sea or breaking surf (joined to the open ocean), that's sea.
 SATP = os.path.join(os.path.dirname(__file__), "..", "docs", "ref", "sat", "coast_z16_rgb.png")
 psea_g = np.zeros(Hn.shape, bool)
+pcov = np.zeros(Hn.shape, bool)          # where the photo covers the coast band
+pwat_g = np.zeros(Hn.shape, bool)
 if os.path.exists(SATP):
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
@@ -61,14 +50,39 @@ if os.path.exists(SATP):
     pw = ndimage.binary_opening(pw, iterations=1)
     labp, _ = ndimage.label(pw)
     ep = np.unique(labp[:, -1]); ep = ep[ep > 0]
-    psea = ndimage.binary_erosion(np.isin(labp, ep), iterations=2)
+    psea = np.isin(labp, ep)          # 0.2.92: not eroded (it's what the shoreline follows now, not just a fix-up)
+    # 0.2.92: still water inland, by a stricter test (the one above takes every paddock for water: it only works
+    # joined to the sea): the creeks' clear green over sand, or dark and not brown
+    gr_, br_ = g_ - r_, b_ - r_
+    pall = ((gr_ > 18) & (br_ > -12) & (r_ < 150)) | ((lum_ < 70) & (br_ > -8) & (gr_ > 4) & (gr_ < 25))
+    pall = ndimage.binary_closing(ndimage.binary_opening(pall, iterations=1), iterations=1)
+    del gr_, br_
     del sat, r_, g_, b_, lum_, pw, labp
     c_off = int(15000 / 5) - (CX0 + xs[0] * R)          # the photo's first column in this grid (it's 5 m a pixel too)
     nr = min(psea.shape[0], Hn.shape[0])
     psea_g[:nr, c_off:c_off + psea.shape[1]] = psea[:nr]
+    pwat_g[:nr, c_off:c_off + psea.shape[1]] = pall[:nr]
+    pcov[:nr, c_off + 2:c_off + psea.shape[1] - 2] = True
     psea_g[:int((-16960.0 - zs[0] * R * 5.0) / 5.0), :] = False     # not the north strip (its own data)
-    psea_g &= coast & valid & (Hn < 3.0)
-    del psea
+    pcov[:int((-16960.0 - zs[0] * R * 5.0) / 5.0), :] = False
+    del psea, pall
+# 0.2.92: the survey has the sea's own surface at 0.1-0.3 m in places (the bay north of Fingal Head): the photo's sea
+# counts as ocean too, or the coast band stopped short and left half a kilometre of flat 0.3 m "sand" out in the bay
+# the ocean: water under 0.15 m joined to the east edge of the map (the Pacific); the rest of the map's edges are
+# padding round the survey and inland
+lab, n = ndimage.label((Hn < 0.15) | (psea_g & (Hn < 0.8)))
+east = np.unique(lab[:, -1]); east = east[east > 0]
+ocean = np.isin(lab, east)
+wx = (np.arange(W) + CX0 + xs[0] * R) * 5.0                # world x of each column
+east_side = np.broadcast_to(wx > 9000.0, Hn.shape)
+print("ocean px", ocean.sum())
+# open ocean: 300 m (60 px) from anything that isn't ocean
+d_land = edt(ocean)
+open_sea = d_land > 60
+d_open = edt(~open_sea); del d_land
+coast = (d_open < 110) & east_side         # within 550 m of open ocean (open: 300 m from any land)
+psea_g &= coast & valid & (Hn < 3.0)
+pcov &= coast & valid
 H0 = Hn.copy()
 # 0.2.77: the open-coast beach, rebuilt from one smooth shoreline. 0.2.73-74 reshaped whatever the survey and the
 # photo said point by point: the waterline came out ragged (5 m stair steps, the photo's surf and wet sand speckle),
@@ -83,7 +97,16 @@ H0 = Hn.copy()
 #     the survey's triangles of low ground behind Cabarita and the like (the creeks and lakes run further in)
 # (the photo's line is blurred more: its surf and wet sand leave 20-50 m scallops; it's only wanted where it's out by
 # a long way from the survey's)
-fsea = np.maximum(ndimage.gaussian_filter(ocean.astype(np.float32), 2.5), ndimage.gaussian_filter(psea_g.astype(np.float32), 8.0))
+# 0.2.92: where the photo covers the coast, ITS waterline (the landward edge of the water and the surf), blurred only
+# ~15 m: the survey's own (blurred and joined with the photo's 40 m blur, 0.2.77) drowned the whole wide beach at
+# Kingscliff (the survey has it under the sea: the sand comes and goes there) and left the beaches south of Cudgen
+# Creek 30-60 m too wide. The survey's still the line where there's no photo.
+# The creeks: the survey's ocean where the photo has still water (or within 15 m of it: the mouths between the
+# training walls), or the beach got built straight across Cudgen Creek's mouth.
+pwat_d = ndimage.binary_dilation(pwat_g, iterations=3)
+pled = psea_g | ((ocean | (Hn < 0.15)) & pwat_d)
+fsea = np.where(pcov, ndimage.gaussian_filter(pled.astype(np.float32), 3.0),
+	np.maximum(ndimage.gaussian_filter(ocean.astype(np.float32), 2.5), ndimage.gaussian_filter(psea_g.astype(np.float32), 8.0))).astype(np.float32)
 sea1 = np.where(coast, fsea > 0.5, ocean)
 labs, _ = ndimage.label(sea1)
 es = np.unique(labs[:, -1]); es = es[es > 0]
@@ -124,12 +147,12 @@ base = (C >> 27) & 0x1F
 rock = (base == 5) | (Hn >= 3.5)
 # a headland: rock or high ground right at the water; its beach band is left alone
 headland = ndimage.binary_dilation(land & rock & (s < 15.0), iterations=4)
-band = land & (s < WB + BL) & ~headland
+band = land & (s < WB + BL) & ~headland & ~pwat_d     # (0.2.92: and never across a creek the photo shows)
 tgt = 0.02 + 0.045 * s        # (meets the shelf at the line: a step there put the waterline on the pixel edges)
 w = np.clip((s - WB) / BL, 0.0, 1.0)
 newH = np.where(band, tgt * (1.0 - w) + Hn * w, newH).astype(np.float32)
 # hollows behind the beach that would show the sea sheet through
-low = land & (newH < 0.35)
+low = land & (newH < 0.35) & ~ndimage.binary_dilation(pwat_g, iterations=2)     # 0.2.92: not the creeks the photo shows (it filled the lower end of Cudgen Creek)
 labh, nh = ndimage.label(low)
 if nh:
     idx = np.arange(1, nh + 1)
@@ -142,6 +165,27 @@ if nh:
 else:
     pool = np.zeros_like(low)
 del labh, low
+# 0.2.92: the creeks and lagoons near the coast where the photo has water and the ground stands over the sea sheet
+# (the lower end of Cudgen Creek: no river mesh, the survey's sand at 0.5-1 m): put the ground under, so the still
+# water shows (the sea shader draws it as a pool: it's "inland" in sea_dist). Big patches only (a hectare: not blue
+# roofs or pools), low ground, kept back from the open coast's water so they don't join it and turn into surf.
+pwat_g[:int((-16960.0 - zs[0] * R * 5.0) / 5.0), :] = False
+near_coast = d_open < 500                                    # 2.5 km of open ocean
+# Only grown out from water the game already has (ground under the sea sheet: the creeks' carved beds, lakes), up to
+# 300 m from it.
+have = valid & (newH < 0.1) & near_coast
+est = pwat_g & near_coast & valid & ~sea1 & (newH < 2.5) & (newH > 0.05)
+labe, ne = ndimage.label(est | have)
+if ne:
+    idx = np.arange(1, ne + 1)
+    joined = np.zeros(ne + 1, bool); joined[1:] = ndimage.maximum(have, labe, idx) > 0
+    sze = ndimage.sum(est, labe, idx)
+    ok = joined & (np.concatenate([[0], sze]) >= 40)
+    est = est & ok[labe] & (edt(~have) < 60) & (edt(~sea1) > 20)       # 100 m from the sea
+    din = edt(est) * 5.0                                     # metres in from its edge
+    newH = np.where(est, np.minimum(newH, 0.04 - np.minimum(0.06 * din, 0.9)), newH).astype(np.float32)
+    print("creeks and lagoons put under the water", int(est.sum()), "px in", int(np.unique(labe[est]).size), "patches")
+del labe
 moved = (band | pool) & (np.abs(newH - Hn) > 0.005)
 sm = ndimage.uniform_filter(newH, 3)
 newH = np.where(moved & (band | pool), sm, newH).astype(np.float32)
@@ -169,7 +213,9 @@ print("beach band", int(band.sum()), "wet", int(wet_s.sum()), "dry", int(dry_s.s
 # deep blue, and the swell lines running in to the beach). assets/world/sea_dist.png: 10 m a pixel from world
 # (SEA_X0, grid z0); red/green = sqrt(metres from land / 4000) in 16 bits, blue = metres inland (to 255).
 from PIL import Image
-lab3, n3 = ndimage.label(newH < 0.1)
+# (0.2.92: the creeks the photo shows still water in aren't the sea, even where they're open to it: Cudgen Creek and
+# its lake came out surf-turquoise once the beach stopped damming the mouth. They're "inland" water: still, dark)
+lab3, n3 = ndimage.label((newH < 0.1) & ~(pwat_d & ~ndimage.binary_dilation(psea_g, iterations=2)))
 e3 = np.unique(lab3[:, -1]); e3 = e3[e3 > 0]
 sea_w = np.isin(lab3, e3); del lab3
 # anything still standing out in the sea (small, off the coast band): count it, put it under
@@ -221,7 +267,7 @@ if os.environ.get("CF_DEBUG"):
     gx = lambda x: int(x / 5.0) - (CX0 + xs[0] * R); gz = lambda z: int(z / 5.0) - zs[0] * R
     sl = slice(gz(z0_), gz(z1_)), slice(gx(x0_), gx(x1_))
     np.savez_compressed("/tmp/cf_debug.npz", raw=(H0 if "H0" in globals() else Hn)[sl], new=newH[sl], c=newC[sl], c0=C[sl],
-        psea=psea_g[sl], band=band[sl], s=s[sl], headland=headland[sl], pool=pool[sl], wet=sea1[sl], coast=coast[sl], origin=np.array([x0_, z0_]))
+        psea=psea_g[sl], band=band[sl], s=s[sl], headland=headland[sl], pool=pool[sl], wet=sea1[sl], coast=coast[sl], pwat=pwat_g[sl], pled=pled[sl], ocean=ocean[sl], pcov=pcov[sl], origin=np.array([x0_, z0_]))
     print("debug crop saved")
 changed_h = valid & (np.abs(newH - H0) > 0.005)
 changed_c = valid & (newC != C)

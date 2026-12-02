@@ -18,7 +18,8 @@ wet = ndimage.binary_opening(wet, iterations=1)
 lab, n = ndimage.label(wet)
 east = np.unique(lab[:, -1]); east = east[east > 0]
 sea_p = np.isin(lab, east)
-sd = np.asarray(Image.open(os.path.join(here, "..", "assets", "world", "sea_dist.png"))).astype(int)
+sd = np.asarray(Image.open(os.path.join(here, "..", "assets", "world", "sea_dist.png")).convert("RGB")).astype(int)
+sd = sd[..., 0] * 256 + sd[..., 1]          # 16-bit distance out (0.2.77); blue is inland
 # sea_dist: 10 m a pixel from x 12000, z -20480; the photo: 5 m from meta x0, z0
 x0, z0 = meta["x0"], meta["z0"]
 H, W = sea_p.shape

@@ -207,6 +207,7 @@ func _ready():
 			main.add_child(fc)
 			var tx := float(a[4]); var tz := float(a[5])
 			var ty: float = main.height_at(tx, tz)
+			print("SHOT cam ground at target ", ty, " under camera ", main.height_at(float(a[2]), float(a[3])))
 			fc.look_at_from_position(Vector3(float(a[2]), ty + float(a[6]), float(a[3])), Vector3(tx, ty, tz), Vector3.UP)
 			fc.current = true
 			for _i in 20: await get_tree().process_frame

@@ -2,7 +2,29 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0084, 2026-11-30.
+Newest requests at the top of each section. Last updated: patch 0092, 2026-12-02.
+
+## Animations, Kingscliff coast, soft water edges, beach swash 2026-12-02 (0092)
+User: "Need better walk, run and idles animations for player. And zombie walk needs to be a proper zombie shamble, it's
+just an old man walk animation. Reckon we can also HAVE A LOOK AGAIN at the Kingscliff satellite, cudgen creek. It's
+just not matching reality. The shape of the waters edge doesn't match satellite. Same goes for the rest of coast. Also,
+is there a way to get rid of the hard edges of any body of water? And can we get some realistic small tumbling waves on
+beaches that dashes to the sand and leaves a wet shiny mark then retreats?"
+- [x] 0092 Player on foot (gun away): new idle, walk, jog and sprint, crouch idle and crouch walk (Quaternius
+      Universal Animation Library, CC0); a jog between the walk and the sprint
+- [ ] Player with a rifle out: still the old army-pack walk/run/idle (the new library has no rifle moves; needs a
+      rifle locomotion set)
+- [x] 0092 Zombies shamble (a proper zombie walk, a zombie idle and a scratching attack), slower
+- [x] 0092 The coast follows the NSW aerial photos' waterline wherever they cover it (the whole NSW coast): Kingscliff's
+      wide beach in front of the town was under the sea, the beaches south of Cudgen Creek were 30-60 m too wide, and
+      a half-kilometre slab of flat "sand" stood out in the bay north of Fingal Head
+- [x] 0092 Cudgen Creek: the beach no longer dams its mouth (the lower creek was filled in to 0.6 m); the creek and its
+      lake read as still water, not surf
+- [x] 0092 Soft edges on the sea, rivers, creeks and lakes: the water fades in over its first few cm of depth, no hard
+      line where it meets the ground
+- [x] 0092 Little waves running up the beaches: a sheet of clear water rushes up the sand with foam at its front,
+      stops, drains back, and leaves the sand it covered dark and shiny, drying over half a minute; every wave reaches
+      a different height and they're out of step along the beach
 
 ## Forge undo, clear-all leftovers, trunks, wet sand 2026-12-02 (0091)
 User: "When I have cleared all buildings, fences and sero canopies remain. Tree trunks are still see through. When I

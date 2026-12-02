@@ -520,3 +520,26 @@ From the user's lists and the docs:
   roadblocks off the patrol graph; Bandits._lane / _drive ask blocked(). ScavCamps._beacons: smoke plume and night
   glow per camp within 7 km. Shot modes "storm", "roadblock", "wreck", "plume". Sky shader: no pow() of negatives
   (NaN spread to the sky light: black ground).
+- 0091: Forge Z: press = undo (_undo, ui_undo / ui_nope sounds), hold past Z_HOLD (0.45 s) = toggle. main.wipe_extras()
+  (servos, yards, landmarks, Streets.fences_off) on clear-all. Veg._solid_trunks: bark LODs stripped (seam cracks).
+- 0092: Animations: assets/characters/ual_loco.glb and ual_zombie.glb, trimmed from Quaternius UAL1/UAL2 (CC0, the
+  originals in /home/claude/ual) by tools/ual_trim.py (Blender); tools/setup_ual.gd writes ual_bonemap.tres and the
+  retarget .import settings. Rig.CLIP_SOURCES starts with them; "unarmed" has a jog tier (locomote). The rifle set is
+  still the army pack (UAL has no rifle locomotion).
+  Swash (scripts/world/swash.gd): Swash.apply() adds UNIFORMS before fragment() and BLOCK at the very end of
+  Terrain3D's generated shader (after the roads' and the ground key's blends), main._swash_later() two frames after
+  the terrain's in. Textures go to Terrain3DMaterial.set_shader_param as RIDs (an Object errors in the compat
+  renderer). Heights in the block come from interpolated_height() (the triangles zigzag the run-up line); only on
+  the open coast (sea_dist: near the line, and 90 m east / north-east well out to sea). SWASH_OFF=1. Look at it
+  under Vulkan with tools/_seatest.tscn SWASH=1 (the ground gets the same block; /tmp/seatest.txt can carry a 5th
+  number, the grid spacing: a 1 m bicubic crop looks like the terrain's filtered heights). SEA_GAP = seconds between
+  the 4 frames.
+  Soft water edges: sea.gdshader and water.gdshader ALPHA from the vertical depth (fades over 6 / 8 cm), edge foam a
+  band just in from the line.
+  Coast: tools/coast_fix.py takes the waterline from the photo wherever it covers the coast band (blur 3 px), the
+  survey's only past it; the photo's sea counts as ocean too (the survey's sea surface sits at 0.1-0.3 m in the bay
+  north of Fingal Head); creeks the photo shows (pwat_g: a stricter still-water colour test) are never dammed by the
+  beach band, never filled as hollows, and are "inland" in sea_dist (dark still water, no surf). tools/water_check.py
+  /tmp/tdn name:x0:z0:x1:z1 ... draws the game's water (red) against the photo's (yellow) -> /tmp/wc_<name>.png
+  (the yellow blobs inland are trees and roofs the photo test takes for water). tools/coast_check.py reads the 16-bit
+  sea_dist now.

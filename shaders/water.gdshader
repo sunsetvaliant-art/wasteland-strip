@@ -60,14 +60,20 @@ void fragment() {
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
 	v.xyz /= v.w;
 	float thick = max(0.0, VERTEX.z - v.z);
-	float k = 1.0 - exp(-(thick + base_depth) / clarity);
+	// 0.2.92: straight down to the bed (the line of sight's many times that at a low angle), for a soft edge
+	vec3 bed_w = (INV_VIEW_MATRIX * vec4(v.xyz, 1.0)).xyz;
+	vec3 surf_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float vdep = max(0.0, surf_w.y - bed_w.y);
+	float near = clamp(1.0 + VERTEX.z / 600.0, 0.0, 1.0);     // the depth buffer's no good a long way off
+	float k = 1.0 - exp(-(thick + base_depth * mix(1.0, smoothstep(0.0, 0.6, vdep), near)) / clarity);
 	vec2 ruv = SCREEN_UV + n.xz * 0.02 * k;
 	vec3 under = texture(screen_tex, ruv).rgb;
 	vec3 col = mix(under * shallow * 2.2, deep, k);
-	float foam = (1.0 - smoothstep(0.0, foam_max, thick)) * clamp(1.0 + VERTEX.z / 250.0, 0.0, 1.0) * (0.5 + 0.5 * texture(foam_tex, mod(q, 4096.0) / 2.5 + t * 0.02).r);
+	float foam = smoothstep(0.004, 0.03, vdep) * (1.0 - smoothstep(0.0, foam_max, thick)) * clamp(1.0 + VERTEX.z / 250.0, 0.0, 1.0) * (0.5 + 0.5 * texture(foam_tex, mod(q, 4096.0) / 2.5 + t * 0.02).r);
 	ALBEDO = mix(col, vec3(0.85, 0.88, 0.85), foam * 0.5);
 	ROUGHNESS = rough + foam * 0.4;
 	METALLIC = 0.0;
 	SPECULAR = 0.55;
-	ALPHA = 1.0;
+	// 0.2.92: no hard line at the bank: the water fades in over its first ~8 cm of depth
+	ALPHA = mix(1.0, smoothstep(0.0, 0.08, vdep), near);
 }
