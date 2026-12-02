@@ -74,6 +74,9 @@ func apply(main: Node) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v.vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(v.fps_cap)
 	vp.use_occlusion_culling = bool(v.get("occlusion", true)) and OS.get_environment("OCC_OFF") == ""
+	# 0.2.96: simpler versions of the models sooner on the lower shadow settings (the trees, rocks, buildings and cars
+	# all have them): far fewer triangles for the card to push, at a distance it hardly shows
+	vp.mesh_lod_threshold = [4.0, 2.0, 1.0, 1.0][clampi(int(v.shadow_quality), 0, 3)]
 	vp.scaling_3d_scale = float(v.render_scale)
 	vp.scaling_3d_mode = [Viewport.SCALING_3D_MODE_BILINEAR, Viewport.SCALING_3D_MODE_FSR, Viewport.SCALING_3D_MODE_FSR2][clampi(int(v.upscaler), 0, 2)] if float(v.render_scale) < 0.999 or int(v.upscaler) == 2 else Viewport.SCALING_3D_MODE_BILINEAR
 	# 0 off, 1 FXAA, 2 TAA, 3 TAA + FXAA
@@ -99,6 +102,7 @@ func apply(main: Node) -> void:
 	main.sun.directional_shadow_max_distance = float(v.shadow_distance)
 	# 0.2.68: two shadow cascades on low and medium (every shadow caster was drawn four times over)
 	main.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if int(v.shadow_quality) <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	main.veg.low_shadows = int(v.shadow_quality) <= 0
 	main.veg.set_ranges(float(v.tree_distance), float(v.grass_distance), float(v.grass_density))
 	for c in main.get_tree().get_nodes_in_group("cameras"):
 		(c as Camera3D).far = max(float(v.view_distance) + 2000.0, 48000.0)      # the backdrop's skyline is always in view

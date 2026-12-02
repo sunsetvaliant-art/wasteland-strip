@@ -11,15 +11,17 @@ const CLIP_SOURCES := ["ual_loco", "ual_zombie", "player", "warbringer", "scav_h
 	"zombie_runner", "zombie_soldier", "zombie_mx", "zclip_agony", "zclip_dying", "zombie_hollow"]
 ## Clip sets: which clip does what for each kind of body
 const SETS := {
-	# 0.2.92: Quaternius' Universal Animation Library (CC0, motion captured): a relaxed walk, a jog, a flat-out sprint,
-	# a breathing idle and the crouches (was Meshy's stiff walk and run and a fidgety idle). Speeds match the strides.
-	"unarmed": {"idle": "Idle", "walk": "Walk", "jog": "Jog_Fwd", "run": "Sprint", "crouch_idle": "Crouch_Idle", "crouch_walk": "Crouch_Fwd",
-		"walk_speed": 1.25, "jog_speed": 3.2, "run_speed": 6.0, "crouch_speed": 0.9},
+	# 0.2.96: Mixamo's motion capture (tools/bake_mixamo.gd, the FBX on the user's Drive): a walk, a run (your
+	# everyday pace), a sprint, a breathing idle and a crouched walk. UAL's (0.2.92) were goofy: its jog was played at
+	# two thirds speed. The speeds are the ground speeds the clips were captured at (tools/_stride.gd) so the feet
+	# don't skate: the player's 1.6 / 3.2 / 5.8 m/s plays them at 1.14 / 0.89 / 1.2. The crouched idle is still UAL's.
+	"unarmed": {"idle": "loco_idle", "walk": "loco_walk", "jog": "loco_run", "run": "loco_sprint", "crouch_idle": "Crouch_Idle", "crouch_walk": "loco_crouch_walk",
+		"walk_speed": 1.4, "jog_speed": 3.6, "run_speed": 4.8, "crouch_speed": 1.09},
 	# 0.2.93: the new legs with the rifle carried (Rig._rifle_mixes); the crouches, the shot and the reloads are the
 	# soldier clips still
 	"rifle": {"idle": "rifle_idle_mix", "walk": "rifle_walk_mix", "jog": "rifle_jog_mix", "run": "rifle_run_mix", "crouch_idle": "aclip_army__crouch_idle",
 		"crouch_walk": "aclip_army__walk_crouch", "shoot": "aclip_army__simple_shoot", "reload": "aclip_army__reload_idle", "reload_walk": "aclip_army__reload_walk",
-		"walk_speed": 1.25, "jog_speed": 3.2, "run_speed": 6.0, "crouch_speed": 1.1},
+		"walk_speed": 1.4, "jog_speed": 3.6, "run_speed": 4.8, "crouch_speed": 1.1},
 	# Zombies move on the Hollow Walker's clips. Each set is a different kind of zombie, and its speeds match its
 	# clips' strides (measured off the clips) so the feet don't skate: wander/chase_speed are how fast it goes.
 	# walker: walks with purpose, breaks into a run when it's close
@@ -113,8 +115,9 @@ static func _pool() -> Dictionary:
 ## 0.2.93: the rifle moves on the new legs: the motion-captured walk, jog, sprint and idle (UAL) from the waist down
 ## and through the body, the soldier clips' arms carrying the rifle (they had a stiff marching walk and a stilted run)
 const ARM_BONES := ["Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
-const RIFLE_MIX := {"rifle_idle_mix": ["Idle", "aclip_army__idle_simple"], "rifle_walk_mix": ["Walk", "aclip_army__simple_walk"],
-	"rifle_jog_mix": ["Jog_Fwd", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["Sprint", "aclip_soldier__Rifle_run"]}
+## (0.2.96: the legs are Mixamo's now, like the unarmed set's)
+const RIFLE_MIX := {"rifle_idle_mix": ["loco_idle", "aclip_army__idle_simple"], "rifle_walk_mix": ["loco_walk", "aclip_army__simple_walk"],
+	"rifle_jog_mix": ["loco_run", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["loco_sprint", "aclip_soldier__Rifle_run"]}
 
 static func _rifle_mixes() -> void:
 	for nm in RIFLE_MIX:
@@ -159,7 +162,7 @@ static func _strip_root_motion(a: Animation) -> void:
 				a.track_set_key_value(t, k, Vector3(0, v.y, 0))
 	var n := a.resource_name.to_lower()
 	for w in ["run", "walk", "idle", "crouch", "stagger", "charge", "head_hold"]:
-		if n.contains(w) and not n.contains("death") and not n.contains("to_") and not n.contains("reload"):
+		if (n.contains(w) or n.begins_with("loco_")) and not n.contains("death") and not n.contains("to_") and not n.contains("reload"):
 			a.loop_mode = Animation.LOOP_LINEAR
 
 func load_model(key: String) -> void:

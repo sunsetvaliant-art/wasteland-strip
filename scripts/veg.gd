@@ -148,6 +148,8 @@ func _u16(b: PackedByteArray) -> PackedInt32Array:
 	for k in o.size(): o[k] = b.decode_u16(k * 2)
 	return o
 
+var low_shadows := false             # 0.2.96: main sets it from the settings (the scrub casts none then)
+
 ## Live from the settings menu. A density change regrows the scrub and grass.
 func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 	if OS.get_environment("VEG_TREE_R") != "": tree_r = float(OS.get_environment("VEG_TREE_R"))      # (shots: the sandbox's memory)
@@ -522,6 +524,25 @@ func _height(x: float, z: float) -> float:
 	var h := terrain.data.get_height(Vector3(x, 0, z))
 	return h
 
+## 0.2.96: the ground as Terrain3D draws it: its squares (vertex_spacing across) are two flat triangles each, and
+## which diagonal depends on its mesh; the lower of the two (get_height is the smooth surface through the corners)
+func _tri_low(x: float, z: float) -> float:
+	var vs: float = terrain.vertex_spacing
+	var i := floorf(x / vs)
+	var j := floorf(z / vs)
+	var fx := x / vs - i
+	var fz := z / vs - j
+	var h00 := terrain.data.get_height(Vector3(i * vs, 0, j * vs))
+	var h10 := terrain.data.get_height(Vector3((i + 1.0) * vs, 0, j * vs))
+	var h01 := terrain.data.get_height(Vector3(i * vs, 0, (j + 1.0) * vs))
+	var h11 := terrain.data.get_height(Vector3((i + 1.0) * vs, 0, (j + 1.0) * vs))
+	if is_nan(h00) or is_nan(h10) or is_nan(h01) or is_nan(h11): return 1e9
+	# split 00-11
+	var a := (h00 + (h10 - h00) * fx + (h11 - h10) * fz) if fx >= fz else (h00 + (h11 - h01) * fx + (h01 - h00) * fz)
+	# split 10-01
+	var b := (h00 + (h10 - h00) * fx + (h01 - h00) * fz) if fx + fz <= 1.0 else (h11 + (h01 - h11) * (1.0 - fx) + (h10 - h11) * (1.0 - fz))
+	return minf(a, b)
+
 func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(key.x, key.y, layer.hash()))
@@ -723,7 +744,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				# bent ground (a ridge or a gully under it): the plane through the corners misses the middle; sit it by
 				# whichever's lower
 				var mid := (hx0 + hx1 + hz0 + hz1) * 0.25
-				var low := minf(0.0, mid - h)
+				# 0.2.96: and the terrain's drawn in flat triangles 5 m across, which on a bending hillside lie as much as
+				# half a metre under the smooth surface the heights are read off (bug 215302: leaves and grass floating):
+				# sit it by the lower of the two ways the square it's in can be split
+				var low := minf(0.0, minf(mid - h, _tri_low(x, z) - h))
 				match layer:
 					"grass": sink = (0.015 if kind.begins_with("_litter_") else 0.04 + 0.02 * sc) - low
 					"scan": sink = 0.03 + 0.02 * sc - low
@@ -764,6 +788,9 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 		mmi.visibility_range_end_margin = 30.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		if layer == "cane": mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# 0.2.96: on the lowest shadows the scrub and ferns don't cast (the trees still do): their shadow draws for
+		# both cascades were most of the plants' on a slow card
+		if layer == "small" and low_shadows: mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "pneu0":
 			# the pencil roots only close up
 			mmi.visibility_range_end = 70.0

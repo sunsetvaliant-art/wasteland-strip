@@ -332,15 +332,18 @@ func _dust_tick(_dt: float, cam: Camera3D) -> void:
 	var sky: SkyCycle = SkyCycle.inst
 	var wet: float = sky.wet if sky else 0.0
 	var hab: Dictionary = Ambience.inst.hab if Ambience.inst else {}
-	var open: float = float(hab.get("open", 1.0)) + float(hab.get("beach", 0.0))
+	# 0.2.96: only bare ground throws dust (beach sand, town dirt, open paddock): grey puffs drifting through forest and
+	# up green slopes read as smoke (bug 215116)
+	var open: float = float(hab.get("beach", 0.0)) * 1.5 + float(hab.get("town", 0.0)) * 0.6 + float(hab.get("open", 0.0)) * 0.5 \
+		- float(hab.get("canopy", 0.0)) * 3.0
 	var amt := gust * clampf(1.0 - wet * 2.0, 0.0, 1.0) * clampf(1.0 - local_rain * 2.0, 0.0, 1.0) * clampf(open, 0.0, 1.0)
 	if amt < 0.08:
 		if _dust: _dust.emitting = false
 		return
 	if _dust == null:
-		_dust = PuffFX.make("dust", 70, 5.0, 4.0)
+		_dust = PuffFX.make("dust", 50, 3.0, 2.5)
 		_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		_dust.emission_box_extents = Vector3(45, 0.5, 45)
+		_dust.emission_box_extents = Vector3(25, 0.3, 25)
 		var wv := Vector3(STEER.x, 0.0, STEER.y)
 		_dust.direction = wv + Vector3(0, 0.12, 0)
 		_dust.spread = 12.0
@@ -348,10 +351,10 @@ func _dust_tick(_dt: float, cam: Camera3D) -> void:
 		_dust.initial_velocity_max = 12.0
 		_dust.gravity = Vector3(0, 0.2, 0)
 		_dust.damping_min = 0.2; _dust.damping_max = 0.6
-		_dust.scale_amount_min = 0.6; _dust.scale_amount_max = 1.8
-		_dust.color = Color(0.7, 0.6, 0.48, 0.45)
+		_dust.scale_amount_min = 0.4; _dust.scale_amount_max = 1.1
+		_dust.color = Color(0.72, 0.62, 0.5, 0.22)
 		main.add_child(_dust)
-	var dp := cam.global_position - Vector3(STEER.x, 0, STEER.y) * 25.0
+	var dp := cam.global_position - Vector3(STEER.x, 0, STEER.y) * 15.0
 	var gh: float = main.height_at(dp.x, dp.z)
 	dp.y = (gh if not is_nan(gh) else dp.y - 1.5) + 0.6
 	_dust.global_position = dp

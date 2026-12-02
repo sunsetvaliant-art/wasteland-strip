@@ -2,7 +2,28 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0095, 2026-12-02.
+Newest requests at the top of each section. Last updated: patch 0096, 2026-12-02.
+
+## Mixamo walk and run, clouds in front of the hills, frame rate 2026-12-02 (0096)
+User: "I'm logged into mixamo" / bug 21:47 "storms are masked by terrain ... clouds cannot go in front of terrain" /
+bug 21:51 "What are these random puffs?" / bug 21:53 "Floating leaf piles arent fixed on slopes yet. Same with grass." /
+"my framerate is just so ass. Any ideas? ... Im on low low low and 60% render"
+- [x] 0096 Walk, run, sprint, idle and crouched walk are Mixamo motion capture (downloaded through the user's Chrome,
+      on his Drive in WASTELAND/mixamo, baked into mx_clips.res): the everyday pace is a proper run now, Shift a real
+      sprint; speeds matched to each clip's stride so the feet don't skate. The rifle moves use the same legs
+- [x] 0096 Clouds and rain shafts drawn in front of the hills and the ground: a storm past a range isn't cut off by
+      the skyline any more, and from up high the clouds under you are there over the country
+- [x] 0096 The coarse chequer pattern over the clouds is gone
+- [x] 0096 The grey puffs were the storm's gust-front dust: only on bare ground now (beach, dirt, open paddock), never
+      in the bush, and fainter
+- [x] 0096 Leaf litter and grass sit down into the ground: the terrain is drawn in flat 5 m triangles that lay up to
+      half a metre under the smooth surface they were placed on
+- [x] 0096 Frame rate: the scanned undergrowth (anthurium, pachira, mossy rock, stump, nettle, periwinkle, calathea,
+      shrubs) was full scan detail, up to 77,000 triangles a plant, millions in the bush: cut 7x with no visible
+      change; roads no longer cast shadows (400+ shadow draws); on the lowest shadows the scrub casts none and every
+      model drops to its simpler versions sooner
+- [ ] Frame rate, next: the trees' level of detail is picked per 256 m block (every tree in your block at full
+      detail); the dandelion scans are 23,000 triangles a clump
 
 ## See-through trees, 3D clouds 2026-12-02 (0095)
 User (bug report 20:05, Medium settings): "this tree is clearly still see through" / "the weather systems need to be
@@ -14,9 +35,8 @@ User (bug report 20:05, Medium settings): "this tree is clearly still see throug
       cumulus with flat grey bases, storms as towers up to 10 km with their anvils spread downwind and dark bases,
       showers as greyer heaps, rain shafts under them, lightning lighting them from inside; they drift with the wind
 - [x] 0095 Roads, kerbs and paint marks get tangents (the log was full of warnings about them)
-- [ ] Walk and run: Mixamo's motion capture (walk, jog, run, idle; rifle walk, run, idle) in place of the cartoony
-      library: waiting on the user's go-ahead to download them through his Chrome (signed in to mixamo.com)
-- [ ] Clouds drawn in front of mountains (they're the sky's, so a hill always covers them, even a cloud on its top)
+- [x] 0096 Walk and run: Mixamo's motion capture in place of the cartoony library
+- [x] 0096 Clouds drawn in front of mountains
 
 ## Valley fog, weather in places 2026-12-02 (0094)
 User: "Volumetric valley fog??? Also when I drag the weather slider to storm, it just fills the whole sky with cloud.

@@ -590,3 +590,24 @@ From the user's lists and the docs:
   (premultiplied) over the sky; the radiance cubemap gets only an overcast tint. SkyCycle.drift moves them. Not in
   the compat renderer (no quarter-res pass: shots show no clouds). tools/_skylab.gd: the sky alone under Vulkan,
   cells placed by hand. Roads.tangents_x / with_tangents for meshes drawn with normal maps.
+- 0096: LOCOMOTION is Mixamo (rig.gd SETS unarmed/rifle: loco_idle / loco_walk / loco_run / loco_sprint /
+  loco_crouch_walk; crouch idle still UAL's Crouch_Idle). Pipeline: download in the user's Chrome (FBX Binary, Without
+  Skin, 30 fps, In Place; the dialog forgets "Without Skin" in a new tab), he drags them to Drive WASTELAND/mixamo
+  (folder 1AIOqwyKEiOiNAkAsVMlZB-fGamvPLmqy; the Drive connector's search_files lists the file ids, curl fetches them)
+  -> assets/characters/mx_src/*.fbx (git-ignored, export-excluded) with the Mixamo retarget in the .import
+  (_subresources "PATH:Skeleton3D", mixamo_bonemap.tres) -> tools/bake_mixamo.gd, which now ADDS to mx_clips.res (the
+  melee FBX aren't in the workspace; same name replaces). Clip names starting loco_ loop (Rig._strip_root_motion).
+  SETS speeds = the ground speed each clip was captured at: tools/_stride.gd (the planted foot's slide with the hips
+  held). Mixamo's "Jogging" was 1.5 m/s (unused, kept out). tools/_mxlab.gd renders poses (Rig works under -s).
+  CLOUDS IN FRONT: shaders/clouds.gdshaderinc holds the cloud and rain code (clouds(... tmax, N, NL), rain_shafts(...
+  tmax)); sky.gdshader includes it (64 / 5 steps, nearly no dither: the per-pixel one showed as a chequer scaled up
+  from the quarter-res pass); scripts/world/cloud_front.gd + shaders/cloud_front.gdshader is a fullscreen quad
+  (render_priority 110, under the valley fog's 120) marching only to the scene depth on non-sky pixels, with an early
+  out when the line of sight can't reach the cloud layer before the ground. It copies the sky material's uniforms each
+  frame (CloudFront.SHARED). Off in compat. tools/_skylab.gd TERRAIN=1 adds a plain, a ridge and the quad.
+  VEG: _tri_low() = the lower of the two triangulations of the 5 m terrain square (Terrain3D draws flat triangles,
+  get_height is bilinear): ground cover sinks to it. tools/decimate_veg.gd swapped the scanned undergrowth's full
+  detail for its own LOD (KEYS=key:target; DRY=1 lists the LODs; leafy plants lose their leaves past ~25%).
+  PERF: roads' tiles cast no shadows; Vegetation.low_shadows (shadow_quality 0: no scrub shadows); viewport
+  mesh_lod_threshold 4 / 2 / 1 / 1 by shadow_quality. Bug reports' frame_ms is Performance.TIME_PROCESS. Storm dust
+  (Storms._dust_tick) only on bare ground.

@@ -18,3 +18,5 @@
 
 # NSW aerial photo mosaics (re-fetch with tools/sat_fetch.py; the commands are in docs/HANDOVER.md)
 /docs/ref/sat/*_rgb.png
+# Mixamo source FBX (on the user Drive, WASTELAND/mixamo): baked into assets/characters/mx_clips.res
+/assets/characters/mx_src/

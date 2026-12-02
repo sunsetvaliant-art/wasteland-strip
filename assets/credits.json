@@ -446,7 +446,7 @@
   "used": "assets/audio/weather/thunder_*.ogg"
  },
  "anim_quaternius_ual": {
-  "title": "Universal Animation Library 1 & 2 (walk, jog, sprint, idle, crouch, zombie walk / idle / scratch)",
+  "title": "Universal Animation Library 1 & 2 (crouched idle, zombie walk / idle / scratch)",
   "author": "Quaternius",
   "license": "CC0",
   "url": "https://quaternius.com/packs/universalanimationlibrary.html"
@@ -456,5 +456,11 @@
   "author": "Tweed Shire Council / NSW Department of Climate Change, Energy, the Environment and Water",
   "license": "CC BY 3.0 AU",
   "url": "https://data.nsw.gov.au/data/dataset/eb169607-b1b2-46e6-87f2-c9a46c7f1e6f"
+ },
+ "anim_mixamo_loco": {
+  "title": "Mixamo motion capture: walking, running, sprint, breathing idle, crouched walking; melee kicks, punches and swings; zombie hit reactions and get-ups",
+  "author": "Adobe Mixamo",
+  "license": "Mixamo terms (free for use in games)",
+  "url": "https://www.mixamo.com"
  }
 }

@@ -87,7 +87,9 @@ func setup(m) -> void:
 		mi.visibility_range_end = DRAW
 		mi.visibility_range_end_margin = 200.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# 0.2.96: no shadows: the road tiles lie flush on the ground (the bridges are the kit's, with their own), and
+		# their shadow draws were a fifth of the frame's (both cascades, 400+ surfaces round you)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		td.mi = mi
 		td.mesh = mesh
 

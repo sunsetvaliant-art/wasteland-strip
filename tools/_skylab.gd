@@ -40,6 +40,20 @@ func _init():
 	var sun := DirectionalLight3D.new(); w.add_child(sun); sun.global_basis = Basis.looking_at(-s, Vector3.UP)
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(4000, 4000); g.mesh = pm; w.add_child(g)
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.3, 0.42, 0.2); g.material_override = gm
+	# 0.2.96 TERRAIN=1: a 60 km plain and a ridge 12 km off to the north, with the cloud quad over them (CloudFront)
+	if OS.get_environment("TERRAIN") != "":
+		pm.size = Vector2(120000, 120000)
+		var rg := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(40000, 1600, 3000); rg.mesh = bm
+		rg.position = Vector3(0, 0, -12000); rg.rotation.x = 0.0; w.add_child(rg)
+		var rm := StandardMaterial3D.new(); rm.albedo_color = Color(0.25, 0.33, 0.22); rg.material_override = rm
+		var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/cloud_front.gdshader"); fm.render_priority = 110
+		for k in ["top", "horizon", "cloud_col", "sun_col", "night", "cover", "noise", "shape3d", "detail3d", "drift", "cells", "cellx"]:
+			var v = sm.get_shader_parameter(k)
+			if v != null: fm.set_shader_parameter(k, v)
+		fm.set_shader_parameter("sun_dir", s)
+		var fq := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(2, 2); fq.mesh = qm; fq.material_override = fm
+		fq.custom_aabb = AABB(Vector3(-1e6, -1e6, -1e6), Vector3(2e6, 2e6, 2e6)); w.add_child(fq)
+		if OS.get_environment("NOFRONT") != "": fq.visible = false
 	var cam := Camera3D.new(); cam.far = 60000.0; w.add_child(cam); cam.current = true
 	var out := OS.get_environment("OUT") if OS.get_environment("OUT") != "" else "/tmp/shots"
 	for c in OS.get_environment("CAMS").split(";", false):
