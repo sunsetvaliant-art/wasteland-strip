@@ -664,6 +664,13 @@
    "date": "2026-12-02",
    "size": 7413616,
    "notes": "Forge: Z undoes now (with a click), hold Z to go back to human. Clearing all buildings also takes the servo canopies, wreckers' yards, landmarks and back yard fences. Tree trunks no longer see-through. Footstep sounds removed. Camps and roadblocks now come up under the Forge camera. Wet beach sand looks like wet sand, not mud."
+  },
+  {
+   "file": "patch_0.2.0_0092.pck",
+   "version": "0.2.92",
+   "date": "2026-12-02",
+   "size": 10811316,
+   "notes": "New walk, jog, sprint and idle for the player on foot; zombies shamble. The coast follows the aerial photos: Kingscliff's beach is back, Cudgen Creek's mouth is open and its water is still. Soft edges on all water. Little waves run up the beaches and leave the sand wet and shiny."
   }
  ],
  "full": {
