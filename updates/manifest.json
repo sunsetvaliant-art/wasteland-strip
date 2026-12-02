@@ -706,6 +706,13 @@
    "date": "2026-12-02",
    "size": 106712,
    "notes": "Roads look sharp up close: the asphalt's own texture, bumps and shine over the painted roads at full resolution, with the paint lines kept clean. Boat decks are back: the fishing boat, yachts, ferry and tug decks faced the wrong way and vanished from above."
+  },
+  {
+   "file": "patch_0.2.0_0098.pck",
+   "version": "0.2.98",
+   "date": "2026-12-03",
+   "size": 163496,
+   "notes": "Trees now each get the detail their own distance needs (full detail close up, simpler further out) instead of every tree in your 256 m block being drawn at full detail: a big cut in what your card draws in the bush. Roads are worn out: cracking, potholes with gravel in them, and puddles: some potholes always hold water, and when it rains the seal goes dark and shiny, the low spots fill and the puddles ripple."
   }
  ],
  "full": {
