@@ -678,6 +678,13 @@
    "date": "2026-12-02",
    "size": 9700676,
    "notes": "Mangroves (grey, river and red stilt mangroves) where they really grow in the Tweed's estuaries, with pencil roots and mud. Grass, scrub and leaf litter follow the slope. Air drops about once a game day: a plane, a crate on a parachute, red smoke, army supplies. New rifle walk, jog, sprint and idle."
+  },
+  {
+   "file": "patch_0.2.0_0094.pck",
+   "version": "0.2.94",
+   "date": "2026-12-02",
+   "size": 913456,
+   "notes": "Valley fog with real depth: it fills the valleys after clear still nights and the morning sun burns it off only where it reaches, sunny slopes first, the valley floors under the eastern ridges last. Weather in places: showers and storms drift across with sky between them, rain only under them."
   }
  ],
  "full": {
