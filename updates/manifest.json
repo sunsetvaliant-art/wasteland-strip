@@ -671,6 +671,13 @@
    "date": "2026-12-02",
    "size": 10811316,
    "notes": "New walk, jog, sprint and idle for the player on foot; zombies shamble. The coast follows the aerial photos: Kingscliff's beach is back, Cudgen Creek's mouth is open and its water is still. Soft edges on all water. Little waves run up the beaches and leave the sand wet and shiny."
+  },
+  {
+   "file": "patch_0.2.0_0093.pck",
+   "version": "0.2.93",
+   "date": "2026-12-02",
+   "size": 9700676,
+   "notes": "Mangroves (grey, river and red stilt mangroves) where they really grow in the Tweed's estuaries, with pencil roots and mud. Grass, scrub and leaf litter follow the slope. Air drops about once a game day: a plane, a crate on a parachute, red smoke, army supplies. New rifle walk, jog, sprint and idle."
   }
  ],
  "full": {
