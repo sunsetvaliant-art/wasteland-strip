@@ -310,12 +310,12 @@ func _build_tile(t: Dictionary) -> Node3D:
 				ist.add_vertex(v)
 				faces.append(v)
 		var imi := MeshInstance3D.new()
-		imi.mesh = ist.commit()
+		imi.mesh = Roads.with_tangents(ist.commit())
 		imi.material_override = _fill.get(str(isl.fill), _kmat)
 		imi.visibility_range_end = KERB_R + 60.0
 		root.add_child(imi)
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = Roads.with_tangents(st.commit())
 	mi.material_override = _kmat
 	mi.visibility_range_end = KERB_R + 60.0
 	root.add_child(mi)

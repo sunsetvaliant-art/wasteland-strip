@@ -579,3 +579,14 @@ From the user's lists and the docs:
   (SkyCycle.base_cloud / _base_cover), `cover_here` the local one (sun disc, stars). Storms._systems keeps 4 showers
   ("rain": the Forge's 0.55-0.85 or the day's weather) or 3 storms (the Forge's > 0.85), one coming over; rain only
   from the cells when Storms runs. tools/_birdlab.gd renders the bird models side by side.
+- 0095: SEE-THROUGH TRUNKS were foliage.gdshader: ALPHA_ANTIALIASING_EDGE / ALPHA_TEXTURE_COORDINATE were only set in
+  the leaf branch, so on the bark the edge test divided by the slope of a zero coordinate. All four are set for both
+  now (bark: ALPHA 1, edge 0). tools/_trunklab.gd reproduces such things under Vulkan (a tree as veg.gd draws it).
+  veg.gd uses the baked meshes as they are again (_solid_trunks unused).
+  3D clouds: sky.gdshader render_mode use_quarter_res_pass; in AT_QUARTER_RES_PASS clouds() marches 64 steps from
+  POSITION through BASE 1500 .. TOP_MAX 11500 (cover_at: the cover noise + Storms' cells: storms flat-topped at 10.5 km
+  with anvils, showers to 4.8 km; cloud_d: shape3d / detail3d NoiseTexture3D from SkyCycle), 5 light steps toward the
+  sun; rain_shafts() are cylinders under the cells worked out analytically; the main pass lays QUARTER_RES_COLOR
+  (premultiplied) over the sky; the radiance cubemap gets only an overcast tint. SkyCycle.drift moves them. Not in
+  the compat renderer (no quarter-res pass: shots show no clouds). tools/_skylab.gd: the sky alone under Vulkan,
+  cells placed by hand. Roads.tangents_x / with_tangents for meshes drawn with normal maps.

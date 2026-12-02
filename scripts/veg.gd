@@ -185,7 +185,8 @@ func setup(t: Terrain3D) -> void:
 	var t_solid := Time.get_ticks_msec()
 	for k in DEF:
 		# (the mangroves keep their bark's LODs: their trunks are hidden in the crowns and their roots are most of them)
-		meshes[k] = load("res://assets/veg/%s.res" % k) if k.contains("mangrove") or k == "pneu0" else _solid_trunks(load("res://assets/veg/%s.res" % k))
+		# (0.2.95: the bark keeps its LODs again: the see-through trunks were the shader's (foliage.gdshader), not seams)
+		meshes[k] = load("res://assets/veg/%s.res" % k)
 		for g in DEF[k]:
 			if not groups.has(g):
 				groups[g] = []

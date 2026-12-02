@@ -276,7 +276,7 @@ func _build(k: Vector2i) -> Dictionary:
 		await _slice("slab")
 	if nv > 0 or not d.slab.is_empty():
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		mi.mesh = Roads.with_tangents(st.commit())
 		mi.material_override = _kmat
 		mi.visibility_range_end = DRAW_KERB
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -315,7 +315,7 @@ func _build(k: Vector2i) -> Dictionary:
 			await _slice("fences")
 		await _slice("fences")
 		var fmi := MeshInstance3D.new()
-		fmi.mesh = fg.commit()
+		fmi.mesh = Roads.with_tangents(fg.commit())
 		fmi.visibility_range_end = 120.0
 		root.add_child(fmi)
 	await _slice("after furniture")
@@ -351,6 +351,7 @@ func _build(k: Vector2i) -> Dictionary:
 			if vs.is_empty(): continue
 			var arr := []; arr.resize(Mesh.ARRAY_MAX)
 			arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_TEX_UV2] = uv2; arr[Mesh.ARRAY_COLOR] = cs
+			arr[Mesh.ARRAY_TANGENT] = Roads.tangents_x(vs.size())
 			var am := ArrayMesh.new()
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			var pmi := MeshInstance3D.new()

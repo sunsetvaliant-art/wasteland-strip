@@ -22,6 +22,7 @@ var rain := 0.0
 var _wind := 0.8
 var fogd := 0.0
 var _rate := float(OS.get_environment("TOD_RATE")) if OS.get_environment("TOD_RATE") != "" else 1.0
+var _drift := Vector2.ZERO
 var base_cloud := 0.0                 # 0.2.94: the cover between the weather systems (the sky's own)
 var vfog := 0.0                       # 0.2.94: tonight's valley fog (ValleyFog): 0 none .. 1 the valleys full
 # Forge World tab: weather set by hand (a slider from clear to storm, and fog), and the clock stopped
@@ -60,6 +61,29 @@ func setup(m) -> void:
 	nt.seamless = true
 	nt.noise = fn
 	sky_sh.set_shader_parameter("noise", nt)
+	# 0.2.95: the volumetric clouds' 3D noises: soft heaps for their shapes, and cells inverted for the billows on them
+	var f3 := FastNoiseLite.new()
+	f3.noise_type = FastNoiseLite.TYPE_PERLIN
+	f3.fractal_octaves = 4
+	f3.frequency = 0.045
+	var s3 := NoiseTexture3D.new()
+	s3.width = 64; s3.height = 64; s3.depth = 64
+	s3.seamless = true
+	s3.normalize = true
+	s3.noise = f3
+	var c3 := FastNoiseLite.new()
+	c3.noise_type = FastNoiseLite.TYPE_CELLULAR
+	c3.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	c3.fractal_octaves = 2
+	c3.frequency = 0.12
+	var d3 := NoiseTexture3D.new()
+	d3.width = 32; d3.height = 32; d3.depth = 32
+	d3.seamless = true
+	d3.invert = true
+	d3.normalize = true
+	d3.noise = c3
+	sky_sh.set_shader_parameter("shape3d", s3)
+	sky_sh.set_shader_parameter("detail3d", d3)
 	main.env.sky.sky_material = sky_sh
 	moon = DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.7, 0.95)
@@ -287,6 +311,9 @@ func _apply_light(dt: float) -> void:
 		sky_sh.set_shader_parameter("cover", clampf(maxf(base_cloud, 0.16), 0.0, 1.0))
 		sky_sh.set_shader_parameter("cover_here", clampf(maxf(cloud, 0.16) + fogd * 0.2, 0.0, 1.0))
 		sky_sh.set_shader_parameter("wind", 1.0 + rain * 1.5)
+		# the clouds drift with the wind (the same way as the storms: Storms.WIND)
+		_drift += Vector2(1.0, 0.35).normalized() * (6.0 + rain * 8.0) * dt
+		sky_sh.set_shader_parameter("drift", -_drift)
 		var cc := Color(1.0, 1.0, 1.0).lerp(Color(0.5, 0.52, 0.56), cloud * 0.9).lerp(Color(1.0, 0.7, 0.5), dusk_t * 0.6)
 		sky_sh.set_shader_parameter("cloud_col", cc.lerp(Color(0.06, 0.07, 0.1), night) + Color(_flash, _flash, _flash) * 0.6)
 		sky_sh.set_shader_parameter("sun_col", main.sun.light_color)

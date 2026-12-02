@@ -51,16 +51,18 @@ void fragment() {
 		vec2 ddx = dFdx(UV * tsz), ddy = dFdy(UV * tsz);
 		float mip = max(0.0, 0.5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
 		c.a *= 1.0 + mip * 0.28;
-		ALPHA = c.a;
-		ALPHA_SCISSOR_THRESHOLD = alpha_cut;
-		ALPHA_ANTIALIASING_EDGE = 0.25;
-		ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(albedo_tex, 0));
 		BACKLIGHT = c.rgb * translucency;
 		// a little darker deep in the crown and lower down: cheap self-shadowing
 		ALBEDO *= mix(0.78, 1.05, clamp(v_flex, 0.0, 1.0));
 	} else if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+	// 0.2.95: the alpha test and its soft edges for the bark too, solid: set only for the leaves, the bark's edge test
+	// worked from a zero texture coordinate (no slope: a divide by zero), and every trunk came out half see-through
+	ALPHA = leaf ? c.a : 1.0;
+	ALPHA_SCISSOR_THRESHOLD = leaf ? alpha_cut : 0.0;
+	ALPHA_ANTIALIASING_EDGE = leaf ? 0.25 : 0.0;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(albedo_tex, 0));
 	if (has_normal) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 		NORMAL_MAP_DEPTH = leaf ? 0.6 : 1.0;

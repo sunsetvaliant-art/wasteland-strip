@@ -228,10 +228,33 @@ func _flush_mesh(t: Dictionary) -> ArrayMesh:
 	arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_COLOR] = cs
 	arr[Mesh.ARRAY_INDEX] = idx
+	arr[Mesh.ARRAY_TANGENT] = Roads.tangents_x(vs.size())      # 0.2.95: its shader's normal map wants them
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	am.surface_set_material(0, overlay_mat)
 	return am
+
+## 0.2.95: a tangent along x for n vertices (meshes drawn by shaders with a normal map need some: Godot warns for every
+## one without)
+static func tangents_x(n: int) -> PackedFloat32Array:
+	var t := PackedFloat32Array()
+	t.resize(n * 4)
+	for i in n:
+		t[i * 4] = 1.0
+		t[i * 4 + 3] = 1.0
+	return t
+
+## The same for a mesh a SurfaceTool made without (kerbs, islands)
+static func with_tangents(m: ArrayMesh) -> ArrayMesh:
+	if m == null: return m
+	var out := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var arr := m.surface_get_arrays(i)
+		if arr[Mesh.ARRAY_TANGENT] == null:
+			arr[Mesh.ARRAY_TANGENT] = tangents_x((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(i, m.surface_get_material(i))
+	return out
 
 # ------------------------------------------------------------------ the roads, painted into the terrain
 # The road skins live in a world of their own and are drawn from straight above into three textures that follow

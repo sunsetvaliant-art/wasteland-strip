@@ -2,7 +2,21 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0094, 2026-12-02.
+Newest requests at the top of each section. Last updated: patch 0095, 2026-12-02.
+
+## See-through trees, 3D clouds 2026-12-02 (0095)
+User (bug report 20:05, Medium settings): "this tree is clearly still see through" / "the weather systems need to be
+3d big dog. Like, need! Also the new walk and run animation are goofy asf"
+- [x] 0095 Tree trunks solid at last: the bark's material worked out leaf-edge softening from nothing (a divide by
+      zero) and drew every trunk half see-through, on every setting, since 0.2.84. The trunks get their far-off simple
+      versions back too (0.2.91 had thrown them away chasing the wrong cause): a bit more frame rate
+- [x] 0095 The clouds are 3D: volumes out in the world with depth and parallax, lit through themselves: fair-weather
+      cumulus with flat grey bases, storms as towers up to 10 km with their anvils spread downwind and dark bases,
+      showers as greyer heaps, rain shafts under them, lightning lighting them from inside; they drift with the wind
+- [x] 0095 Roads, kerbs and paint marks get tangents (the log was full of warnings about them)
+- [ ] Walk and run: Mixamo's motion capture (walk, jog, run, idle; rifle walk, run, idle) in place of the cartoony
+      library: waiting on the user's go-ahead to download them through his Chrome (signed in to mixamo.com)
+- [ ] Clouds drawn in front of mountains (they're the sky's, so a hill always covers them, even a cloud on its top)
 
 ## Valley fog, weather in places 2026-12-02 (0094)
 User: "Volumetric valley fog??? Also when I drag the weather slider to storm, it just fills the whole sky with cloud.
@@ -23,7 +37,7 @@ distance' even though it's the wrong bird model."
 - [ ] Birds: the real species (sulphur-crested cockatoo, galah, kookaburra, magpie, ibis, pelican, a dark wedge-tailed
       eagle) instead of other birds' models recoloured: perched models of the real birds, a wings-spread one for flight
 - [ ] Sound muffled in the fog
-- [ ] Clouds you can fly up into (the cloud layer's drawn on the sky, not in the world)
+- [x] 0095 Clouds you can fly up into (3D now)
 
 ## Real vegetation and land use, gone wild (asked 2026-12-02, next)
 User: "You know how you've just found the mangroves map somehow? Can you do that for other tree types? Or anything
@@ -122,7 +136,7 @@ the ground when on a slope, and trees are still see through"
 - [ ] Camps: building one near you can stall a frame for about a second (Prof "camps" 1047 ms in a bug report)
 - [ ] "The sun is moving super fast by itself": not changed. The day is a 60 minute cycle by design (45 min of
       daylight, 15 of night), so the sun crosses the sky in 45 minutes. Longer days if wanted: the user's call
-- [ ] Check in game: tree trunks no longer see-through (0091); the other birds (crows, cockatoos, gulls) showing up
+- [x] 0095 Tree trunks no longer see-through (it was the bark's shader); the other birds (crows, cockatoos, gulls) showing up
       as well as the eagle (0090)
 
 ## Sky, smoke, bandits, empty map, forests, birds, cows 2026-12-01
