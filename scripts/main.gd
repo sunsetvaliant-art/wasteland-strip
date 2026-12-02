@@ -57,6 +57,7 @@ var birds: Birds
 var storms: Storms
 var road_wrecks: RoadWrecks
 var air_drops: AirDrops
+var valley_fog: ValleyFog
 var zombies: ZombieDirector
 var inv_ui: InventoryUI
 var craft_ui: CraftUI
@@ -178,6 +179,10 @@ func _ready() -> void:
 	air_drops.name = "AirDrops"
 	add_child(air_drops)
 	air_drops.setup(self)
+	valley_fog = ValleyFog.new()
+	valley_fog.name = "ValleyFog"
+	add_child(valley_fog)
+	valley_fog.setup(self)
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)

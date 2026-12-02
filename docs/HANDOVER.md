@@ -564,3 +564,18 @@ From the user's lists and the docs:
   clip's arm tracks (ARM_BONES) stretched to its length.
   Shots: cam mode hides the player (SHOT_SHOW_PLAYER=1 keeps him); veg-heavy shots with WORLD_KIND=empty (a full
   forest plus a town OOMs the sandbox).
+- 0094: Valley fog: tools/valley_fog.py (from /tmp/tdn) writes assets/world/valley_fog.png (20 m from (-10240, -20480),
+  1792 px: r top / 2, g hour the morning sun first lights the ground ((h - 5.5) / 6.5 x 255; horizons toward the sun's
+  path at 4-degree azimuth steps), b floor / 2, a land; imported lossless, no mipmaps). ValleyFog
+  (scripts/world/valley_fog.gd) draws shaders/valley_fog.gdshader on a full-screen quad (POSITION = vec4(VERTEX.xy,
+  1, 1), render_priority 120): 28 steps from the eye to the depth buffer inside the slab under y_top (the highest top
+  within 9 km, worked out every 0.5 s); burn = (tod - sun_hour - 0.2) / 2.2 h, none while the clock's stopped. at()
+  is the same in GDScript; cam_in -> SkyCycle._target_fog (the near fog). SkyCycle.vfog: weather "fog" is now a
+  foggy night (often picked on clear evenings, builds from 19:00, ends at noon); the Forge's "Valley fog" slider.
+  Test it under Vulkan in tools/_seatest.tscn with VFOG=amount VFOG_TOD=hour VFOG_TOP=m (it works in compat shots
+  too). Env VFOG_OFF, MANUAL_WX="amount,fog" (the Forge's sliders), TOD_RATE (the clock's speed).
+  Weather in places: sky.gdshader's cloud ceiling is in world space (POSITION + d.xz * (2200 - y) / h) and its cover
+  rises toward Storms' cells (cellx.w 1 = a shower: no tower, no lightning); `cover` is the cover between systems
+  (SkyCycle.base_cloud / _base_cover), `cover_here` the local one (sun disc, stars). Storms._systems keeps 4 showers
+  ("rain": the Forge's 0.55-0.85 or the day's weather) or 3 storms (the Forge's > 0.85), one coming over; rain only
+  from the cells when Storms runs. tools/_birdlab.gd renders the bird models side by side.

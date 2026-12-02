@@ -14,7 +14,8 @@ uniform vec3 cloud_col : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.95, 0.85);
 uniform vec3 moon_dir = vec3(0.3, 0.8, 0.4);
 uniform float night = 0.0;
-uniform float cover = 0.2;
+uniform float cover = 0.2;         // 0.2.94: the cloud over the country round about (between the weather systems)
+uniform float cover_here = 0.2;    // ... and over you (the sun and the stars hide behind this)
 uniform float wind = 1.0;
 uniform float dusk = 0.0;          // 0 day .. 1 the sun on the horizon (with clear sky)
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
@@ -38,7 +39,7 @@ float cloud_n(vec2 uv, float t) {
 void sky() {
 	vec3 d = normalize(EYEDIR);
 	float h = d.y;
-	float clear = 1.0 - cover;
+	float clear = 1.0 - cover_here;
 	vec3 L = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
 	float sun_up = L.y;
 	float mu = dot(d, L);                         // cos of the angle to the sun
@@ -97,14 +98,14 @@ void sky() {
 		float disc = smoothstep(0.99955, 0.99975, mu);
 		float limb = sqrt(clamp((mu - 0.99955) / 0.00045, 0.0, 1.0));
 		vec3 sdisc = sun_col * disc * (4.0 + 4.0 * limb);
-		col += (sdisc + sun_col * pow(max(mu, 0.0), 900.0) * 0.9) * (1.0 - cover * 0.92) * (1.0 - night) * smoothstep(-0.02, 0.01, h);
+		col += (sdisc + sun_col * pow(max(mu, 0.0), 900.0) * 0.9) * (1.0 - cover_here * 0.92) * (1.0 - night) * smoothstep(-0.02, 0.01, h);
 	}
 
 	// ---- the moon: a pale disc with a soft ring of light
 	float md = dot(d, normalize(moon_dir));
 	float mdisc = smoothstep(0.99925, 0.9995, md);
 	float mare = 0.82 + 0.18 * texture(noise, d.xz * 9.0 + d.y * 4.0).r;
-	col = mix(col, vec3(0.92, 0.94, 1.0) * mare * 1.3, mdisc * night * (1.0 - cover * 0.75));
+	col = mix(col, vec3(0.92, 0.94, 1.0) * mare * 1.3, mdisc * night * (1.0 - cover_here * 0.75));
 	col += vec3(0.5, 0.6, 0.8) * pow(max(md, 0.0), 260.0) * 0.25 * night * clear;
 
 	// ---- 0.2.90: thunderstorms out there, where they really are: a tower climbing from a dark base to an anvil,
@@ -116,7 +117,8 @@ void sky() {
 		float I = e.x;
 		float D = c.z;
 		float R = max(c.w, 1.0);
-		if (I < 0.02 || D < R * 1.05 || D > 90000.0) continue;
+		if (I < 0.02 || D > 90000.0) continue;
+		bool shower = e.w > 0.5;
 		vec2 dh = normalize(d.xz + vec2(1e-5));
 		float daz = atan(dh.x * c.y - dh.y * c.x, dot(dh, c.xy));
 		float aw = atan(R, D);
@@ -147,6 +149,8 @@ void sky() {
 		float under = xs > tower ? 0.74 + 0.14 * out_t + (fb - 0.5) * 0.05 : (fb - 0.5) * 0.06;
 		float ctop = 1.0 + (fb - 0.5) * 0.1 - 0.06 * out_t;
 		float body = smoothstep(0.0, 0.1, inside) * smoothstep(0.0, 0.04, y - under) * smoothstep(0.0, 0.05, ctop - y);
+		// (a shower's only its low cloud and its rain; under a storm you're in it, no tower to see)
+		if (shower || D < R * 1.05) body = 0.0;
 		if (body > 0.001) {
 			vec2 sh = normalize(L.xz + vec2(1e-5));
 			float lit_side = clamp(0.5 - 0.5 * dot(sh, c.xy), 0.0, 1.0);          // 1: the sun behind us, the face lit
@@ -168,7 +172,7 @@ void sky() {
 			col = mix(col, cc, body * clamp(I * 1.4, 0.0, 1.0));
 		}
 		// the rain hanging under the base, down to the horizon
-		if (hf < 0.02 && h > -0.005) {
+		if (hf < 0.02 && h > -0.005 && D > R * 0.9) {
 			float xr = abs(daz) / max(aw, 1e-5);
 			float rag = texture(noise, vec2(xr * 0.9 + e.z * 9.0, hf * 0.35)).r;
 			float rs = smoothstep(1.05 + rag * 0.35, 0.45, xr) * (1.0 - smoothstep(-0.0, 0.03, hf));
@@ -180,12 +184,28 @@ void sky() {
 		}
 	}
 
-	// ---- clouds on a flat ceiling: the same two layers, lit
+	// ---- clouds on a ceiling 2.2 km up, where they really are over the country (0.2.94: the cover varies from
+	// place to place: thick and dark over the weather systems, Storms' cells, broken or clear between)
 	if (h > 0.0) {
-		vec2 uv = d.xz / (h + 0.14);
+		float CH = 2200.0;
+		vec2 P = POSITION.xz + d.xz * max(CH - POSITION.y, 300.0) / max(h, 0.012);
+		vec2 uv = P / CH;
 		float t = TIME * 0.0006 * wind;
 		float n = cloud_n(uv, t);
-		float th = mix(0.68, 0.2, cover);
+		float cov = cover;
+		float sys = 0.0;                  // how far into a system's cloud this is
+		for (int i = 0; i < 4; i++) {
+			vec4 c = cells[i];
+			vec4 e = cellx[i];
+			if (e.x < 0.02 || c.z > 90000.0) continue;
+			vec2 cp = POSITION.xz + c.xy * c.z;
+			float dd = length(P - cp);
+			float R = max(c.w, 1.0);
+			float k = e.x * smoothstep(R * (e.w > 0.5 ? 1.9 : 2.6), R * 0.6, dd + (n - 0.5) * R * 0.6);
+			sys = max(sys, k);
+		}
+		cov = clamp(max(cov, sys * 1.1), 0.0, 1.0);
+		float th = mix(0.68, 0.2, cov);
 		float c = smoothstep(th, th + 0.22, n) * smoothstep(0.0, 0.12, h);
 		float thick = smoothstep(th + 0.05, th + 0.5, n);
 		// self-shadow: a step toward the sun through the layer; denser there = darker here
@@ -193,11 +213,12 @@ void sky() {
 		float n2 = cloud_n(uv + toward, t);
 		float shade = clamp((n2 - n) * 3.0 + 0.5, 0.0, 1.0);
 		vec3 lit = cloud_col;
-		vec3 base = cloud_col * mix(0.72, 0.42, cover) * vec3(0.92, 0.95, 1.0);
-		vec3 cc = mix(lit, base, clamp(thick * (0.45 + 0.55 * cover) + shade * 0.35 * (1.0 - night), 0.0, 1.0));
+		vec3 base = cloud_col * mix(0.72, 0.42, cov) * vec3(0.92, 0.95, 1.0);
+		base *= 1.0 - 0.5 * sys;                            // a storm's or a shower's underside: dark
+		vec3 cc = mix(lit, base, clamp(thick * (0.45 + 0.55 * cov) + shade * 0.35 * (1.0 - night) + sys * 0.5, 0.0, 1.0));
 		// silver lining: thin edges glow with the sun behind them
 		float edge = (1.0 - thick) * c;
-		cc += sun_col * (pow(max(mu, 0.0), 10.0) * 1.4 * edge + pow(max(mu, 0.0), 3.0) * 0.12) * (1.0 - night) * (1.0 - 0.6 * cover);
+		cc += sun_col * (pow(max(mu, 0.0), 10.0) * 1.4 * edge + pow(max(mu, 0.0), 3.0) * 0.12) * (1.0 - night) * (1.0 - 0.6 * cov);
 		// dusk lights the undersides warm
 		cc = mix(cc, cc * vec3(1.25, 0.75, 0.55) + vec3(0.12, 0.03, 0.0), dusk * 0.6 * (1.0 - thick * 0.5));
 		// far away the clouds sink into the horizon haze

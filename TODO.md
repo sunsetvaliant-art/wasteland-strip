@@ -2,7 +2,28 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0093, 2026-12-02.
+Newest requests at the top of each section. Last updated: patch 0094, 2026-12-02.
+
+## Valley fog, weather in places 2026-12-02 (0094)
+User: "Volumetric valley fog??? Also when I drag the weather slider to storm, it just fills the whole sky with cloud.
+... how do we have isolated weather systems underneath clouds?? They are already volumetric. Will fog be volumetric
+too? Will you use sun direction to burn the fog out of the valley, so hidden fog stays unvaporated if it's out of
+line of sight of sun? Do you see what I'm getting at here?"
+Also: "The bird models would be better if they weren't just coloured models of other birds or 'good enough from a
+distance' even though it's the wrong bird model."
+- [x] 0094 Valley fog with depth: after a clear, still evening the valleys fill (the Tweed floodplain, its side valleys,
+      the creek flats; deeper where the hills round about are higher), the hills standing out of it; a sea of it from
+      the ridges, 50-60 m sight inside it
+- [x] 0094 The sun burns it off where it reaches it: from the real terrain's horizon, the hour the morning sun first
+      gets onto each spot; sunny slopes clear first, valley floors under the eastern ridges last, thinning from the top
+      down; it glows where the sun's on it and stays cold blue-grey where it isn't yet
+- [x] 0094 Weather in places: the clouds sit over the country where they are (thick and dark over a shower or a storm,
+      broken or clear between); "rain" is showers drifting across, "storm" is storms about with sky between them, one
+      on its way over you; rain only falls under them (the Forge's slider: Clear, Cloudy, Showers, Storms about)
+- [ ] Birds: the real species (sulphur-crested cockatoo, galah, kookaburra, magpie, ibis, pelican, a dark wedge-tailed
+      eagle) instead of other birds' models recoloured: perched models of the real birds, a wings-spread one for flight
+- [ ] Sound muffled in the fog
+- [ ] Clouds you can fly up into (the cloud layer's drawn on the sky, not in the world)
 
 ## Real vegetation and land use, gone wild (asked 2026-12-02, next)
 User: "You know how you've just found the mangroves map somehow? Can you do that for other tree types? Or anything

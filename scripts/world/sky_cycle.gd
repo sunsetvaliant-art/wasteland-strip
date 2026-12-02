@@ -21,6 +21,9 @@ var cloud := 0.0
 var rain := 0.0
 var _wind := 0.8
 var fogd := 0.0
+var _rate := float(OS.get_environment("TOD_RATE")) if OS.get_environment("TOD_RATE") != "" else 1.0
+var base_cloud := 0.0                 # 0.2.94: the cover between the weather systems (the sky's own)
+var vfog := 0.0                       # 0.2.94: tonight's valley fog (ValleyFog): 0 none .. 1 the valleys full
 # Forge World tab: weather set by hand (a slider from clear to storm, and fog), and the clock stopped
 var manual := false
 var m_amt := 0.0                      # 0 clear .. 0.3 cloudy .. 0.6 rain .. 1 storm
@@ -81,6 +84,11 @@ func setup(m) -> void:
 		cloud = _target_cloud()
 		rain = _target_rain()
 		fogd = _target_fog()
+	# (tests: TOD_RATE slows the clock; MANUAL_WX="amount,fog" is the Forge's sliders)
+	if OS.get_environment("MANUAL_WX") != "":
+		var mw := OS.get_environment("MANUAL_WX").split(",")
+		set_manual(float(mw[0]), float(mw[1]) if mw.size() > 1 else 0.0)
+		vfog = m_fog
 
 func _make_rain() -> void:
 	rain_fx = GPUParticles3D.new()
@@ -127,7 +135,7 @@ func set_manual(amt: float, fog: float) -> void:
 	elif m_fog > 0.5: weather = "fog"
 	else: weather = "clear"
 	weather_left = 1e9
-	cloud = _target_cloud(); rain = _target_rain(); fogd = _target_fog()
+	cloud = _target_cloud(); rain = _target_rain(); fogd = _target_fog(); base_cloud = _base_cover()
 
 func natural_weather() -> void:
 	manual = false
@@ -137,19 +145,45 @@ func natural_weather() -> void:
 ## "storm" day is a building, cloudy one with the storm itself on its way as a cell
 func _target_cloud() -> float:
 	var st: float = Storms.inst.local_cloud if Storms.inst and Storms.inst.enabled else 0.0
-	if manual: return maxf(maxf(lerpf(0.05, 1.0, m_amt), m_fog * 0.55), st)
-	var base: float = {"clear": 0.05, "cloudy": 0.7, "rain": 0.9, "storm": 1.0, "fog": 0.55}.get(weather, 0.0)
-	if weather == "storm" and Storms.inst and Storms.inst.enabled: base = 0.5
-	return maxf(base, st)
+	if manual: return maxf(_manual_cover(), st)
+	return maxf(_base_cover(), st)
+
+## 0.2.94: the cloud over the country round about, between the systems (the sky shader draws the systems' own cloud
+## where they are)
+func _base_cover() -> float:
+	if manual: return _manual_cover()
+	var base: float = {"clear": 0.05, "cloudy": 0.7, "rain": 0.9, "storm": 1.0, "fog": 0.1}.get(weather, 0.0)
+	if Storms.inst and Storms.inst.enabled:
+		if weather == "storm": base = 0.45
+		elif weather == "rain": base = 0.55
+	return base
+## 0.2.94: the Forge's slider sets the sky between the systems: thin to broken cloud as it goes up; at rain and
+## storm the cloud's broken (the showers and the storms are cells, Storms, with sky between them)
+func _manual_cover() -> float:
+	if m_amt <= 0.55: return lerpf(0.05, 0.55, m_amt / 0.55)
+	return lerpf(0.5, 0.35, clampf((m_amt - 0.55) / 0.45, 0.0, 1.0))
+
 func _target_rain() -> float:
 	var st: float = Storms.inst.local_rain if Storms.inst and Storms.inst.enabled else 0.0
-	if manual: return maxf(clampf((m_amt - 0.5) / 0.5, 0.0, 1.0), st)
+	if manual: return st if Storms.inst and Storms.inst.enabled else clampf((m_amt - 0.5) / 0.5, 0.0, 1.0)
 	var base: float = {"rain": 0.55, "storm": 1.0}.get(weather, 0.0)
-	if weather == "storm" and Storms.inst and Storms.inst.enabled: base = 0.0
+	if (weather == "storm" or weather == "rain") and Storms.inst and Storms.inst.enabled: base = 0.0    # (0.2.94: the cells' rain)
 	return maxf(base, st)
+## The fog right here: rain's haze, and (0.2.94) in the valley fog when you're down in it. The fog itself is out
+## in the valleys now (ValleyFog), not everywhere at once
 func _target_fog() -> float:
-	if manual: return maxf(m_fog, _target_rain() * 0.35)
-	return {"fog": 1.0, "rain": 0.25, "storm": 0.35}.get(weather, 0.0)
+	var inside: float = ValleyFog.inst.cam_in * 0.85 if ValleyFog.inst and ValleyFog.inst.enabled else 0.0
+	if manual: return maxf(inside, _target_rain() * 0.35)
+	return maxf(inside, {"rain": 0.25, "storm": 0.35}.get(weather, 0.0))
+
+## How much valley fog there is tonight: a foggy night builds it from the evening on; the Forge's fog slider sets it
+func _target_vfog() -> float:
+	if manual: return m_fog
+	if weather != "fog": return 0.0
+	# it forms through the evening and night, and the morning sun takes it (per place: ValleyFog)
+	if tod >= 19.0: return clampf((tod - 19.0) / 6.0, 0.0, 1.0) * 0.75 + 0.25
+	if tod < 12.0: return 1.0
+	return 0.0
 
 func clock() -> String:
 	var h := int(tod)
@@ -157,9 +191,11 @@ func clock() -> String:
 	return "%02d:%02d" % [h, mi]
 
 func _next_weather() -> void:
-	var morning := tod > 4.5 and tod < 8.5
-	if morning and _rng.randf() < 0.45:
-		set_weather("fog", _rng.randf_range(300, 700))
+	# 0.2.94: a clear still evening or night often turns foggy in the valleys by morning; it lasts till the sun's
+	# burned it off (noon at the latest)
+	var evening := tod > 19.0 or tod < 4.5
+	if evening and (weather == "clear" or weather == "cloudy") and _rng.randf() < 0.45:
+		set_weather("fog", 1e5)            # (till noon: the rule in _process_inner ends it)
 		return
 	var r := _rng.randf()
 	var w := "clear"
@@ -182,18 +218,20 @@ func _process_inner(dt: float) -> void:
 		# the clock: daylight hours pass slower than night ones
 		var day := tod >= 6.0 and tod < 18.0
 		if not frozen:
-			tod += dt * (12.0 / DAY_S if day else 12.0 / NIGHT_S)
+			tod += dt * (12.0 / DAY_S if day else 12.0 / NIGHT_S) * _rate
 		if tod >= 24.0: tod -= 24.0
 		weather_left -= dt
 		if weather_left <= 0.0 and not manual:
 			_next_weather()
-		if weather == "fog" and tod > 10.0 and not manual:
-			set_weather("cloudy", _rng.randf_range(200, 500))
+		if weather == "fog" and tod > 12.0 and tod < 19.0 and not manual:
+			set_weather("clear", _rng.randf_range(200, 500))
 	# ease the weather in and out over a minute or so
 	var k := clampf(dt / 50.0, 0.0, 1.0)
 	cloud = lerpf(cloud, _target_cloud(), k)
+	base_cloud = lerpf(base_cloud, _base_cover(), k)
 	rain = lerpf(rain, _target_rain(), clampf(dt / 25.0, 0.0, 1.0))
-	fogd = lerpf(fogd, _target_fog(), k)
+	fogd = lerpf(fogd, _target_fog(), clampf(dt / 3.0, 0.0, 1.0) if ValleyFog.inst and ValleyFog.inst.cam_in > fogd else k)
+	vfog = lerpf(vfog, _target_vfog(), clampf(dt / (4.0 if manual else 60.0), 0.0, 1.0))
 	wet = clampf(wet + (rain * dt / 60.0 if rain > 0.1 else -dt / 400.0), 0.0, 1.0)
 	# 0.2.80: the trees, cane and big plants sway with the weather (foliage.gdshader's global veg_wind)
 	var gst: float = Storms.inst.gust if Storms.inst else 0.0
@@ -246,7 +284,8 @@ func _apply_light(dt: float) -> void:
 		sky_sh.set_shader_parameter("ground", Color(0.16, 0.2, 0.15).lerp(Color(0.02, 0.02, 0.02), night))
 		sky_sh.set_shader_parameter("night", night)
 		sky_sh.set_shader_parameter("dusk", clampf(low * day_amt, 0.0, 1.0) * (1.0 - cloud * 0.8))
-		sky_sh.set_shader_parameter("cover", clampf(maxf(cloud, 0.16) + fogd * 0.2, 0.0, 1.0))
+		sky_sh.set_shader_parameter("cover", clampf(maxf(base_cloud, 0.16), 0.0, 1.0))
+		sky_sh.set_shader_parameter("cover_here", clampf(maxf(cloud, 0.16) + fogd * 0.2, 0.0, 1.0))
 		sky_sh.set_shader_parameter("wind", 1.0 + rain * 1.5)
 		var cc := Color(1.0, 1.0, 1.0).lerp(Color(0.5, 0.52, 0.56), cloud * 0.9).lerp(Color(1.0, 0.7, 0.5), dusk_t * 0.6)
 		sky_sh.set_shader_parameter("cloud_col", cc.lerp(Color(0.06, 0.07, 0.1), night) + Color(_flash, _flash, _flash) * 0.6)

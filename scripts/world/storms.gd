@@ -18,7 +18,7 @@ extends Node
 
 static var inst: Storms
 var main
-const MAX_CELLS := 4
+const MAX_CELLS := 6                  # (the sky draws the nearest 4)
 const SPEED := 28.0                    # m/s across the map (game time runs fast: a storm crosses in a few minutes)
 const STEER := Vector2(0.92, 0.39)     # the steering wind: toward the east-north-east
 const BASE_H := 1600.0                 # cloud base above the ground
@@ -34,7 +34,9 @@ class Cell:
 	var seed := 0.0
 	var flash := 0.0
 	var next_strike := 5.0
-	var pinned := false                 # the Forge's overhead storm
+	var pinned := false                 # (unused since 0.2.94)
+	var shower := false                 # 0.2.94: a rain shower: a low grey cloud with rain under it, no tower or lightning
+	var manual := false                 # the Forge's weather made it
 
 var cells: Array = []
 var local_cloud := 0.0
@@ -82,18 +84,15 @@ func _process(dt: float) -> void:
 	if cam == null: return
 	var me := Vector2(cam.global_position.x, cam.global_position.z)
 	var sky: SkyCycle = SkyCycle.inst
-	# the Forge's storm: one sat right over you
-	var want_pinned: bool = sky != null and sky.manual and sky.m_amt > 0.85
-	var pinned: Cell = null
-	for c in cells:
-		if c.pinned: pinned = c
-	if want_pinned and pinned == null:
-		pinned = spawn(me, 0.0, false, 1.0)
-		pinned.pinned = true
-		pinned.i = 1.0
-	elif not want_pinned and pinned != null:
-		cells.erase(pinned)
-	if pinned: pinned.pos = me
+	# 0.2.94: the Forge's weather is systems in places, not the whole sky at once: at "rain" a few showers drifting
+	# across with broken sky between them, at "storm" a few thunderstorms about, one on its way over you
+	var want := ""
+	if sky != null and sky.manual:
+		if sky.m_amt > 0.85: want = "storm"
+		elif sky.m_amt > 0.55: want = "rain"
+	elif sky != null and sky.weather == "rain":
+		want = "rain"
+	_systems(want, me, sky != null and sky.manual)
 	# a storm in the forecast: one on its way, 10-14 km upwind
 	if sky and not sky.manual and sky.weather == "storm":
 		var coming := false
@@ -141,6 +140,42 @@ func _process(dt: float) -> void:
 		_t = 0.1
 		_to_sky(cam)
 
+## 0.2.94: keep the weather's systems about: showers or storms, so many, one of them coming over
+func _systems(want: String, me: Vector2, manual: bool) -> void:
+	# the Forge moved off a kind: its cells fade out
+	for c in cells:
+		if c.manual and ((want == "storm") == c.shower or want == ""):
+			c.life = minf(c.life, c.age + 60.0)
+			c.manual = false
+	if want == "": return
+	var shower := want == "rain"
+	var n := 0
+	var coming := false
+	for c in cells:
+		if c.shower != shower or c.age > c.life - 120.0: continue
+		if (c.pos - me).length() > 30000.0: continue
+		n += 1
+		# on its way over (upwind and heading this way) or already over
+		var rel: Vector2 = me - c.pos
+		if rel.length() < c.r * 1.2 or (rel.normalized().dot(c.vel.normalized()) > 0.85 and rel.length() < 12000.0): coming = true
+	var want_n := 4 if shower else 3
+	if n < want_n and cells.size() < MAX_CELLS:
+		var c: Cell
+		if not coming:
+			# one on its way: a couple of km upwind if it's the Forge (to see it come), further off naturally
+			c = spawn(me, _rng.randf_range(3500.0, 5500.0) if manual else _rng.randf_range(8000.0, 13000.0), true, 1.0)
+		else:
+			# the others about the place, mostly off to the sides of you
+			c = spawn(me, _rng.randf_range(6000.0, 22000.0), false, 1.0)
+		c.manual = manual
+		if shower:
+			c.shower = true
+			c.r = _rng.randf_range(1400.0, 2800.0)
+			c.peak = _rng.randf_range(0.45, 0.7)
+			c.life = _rng.randf_range(450.0, 800.0)
+		if manual:
+			c.age = 150.0               # (grown already)
+
 ## The cells as the sky shader wants them: direction (x, z), distance, core radius; strength, flash, seed
 func _to_sky(cam: Camera3D) -> void:
 	var sky: SkyCycle = SkyCycle.inst
@@ -160,7 +195,7 @@ func _to_sky(cam: Camera3D) -> void:
 			var d := v.length()
 			var dirv := v / maxf(d, 1.0)
 			a.append(Vector4(dirv.x, dirv.y, d, c.r))
-			b.append(Vector4(c.i, c.flash, c.seed, 0.0))
+			b.append(Vector4(c.i, c.flash, c.seed, 1.0 if c.shower else 0.0))
 		else:
 			a.append(Vector4(1, 0, 1e6, 1.0))
 			b.append(Vector4.ZERO)
@@ -169,7 +204,7 @@ func _to_sky(cam: Camera3D) -> void:
 
 # ---------------------------------------------------------------- lightning and thunder
 func _lightning(c: Cell, dt: float, cam: Camera3D) -> void:
-	if c.i < 0.45: return
+	if c.i < 0.45 or c.shower: return
 	c.next_strike -= dt
 	if c.next_strike > 0.0: return
 	c.next_strike = _rng.randf_range(3.0, 12.0) / c.i

@@ -1126,14 +1126,15 @@ func _world_page(tabs: TabContainer) -> void:
 	ws.min_value = 0.0; ws.max_value = 1.0; ws.step = 0.01
 	ws.value = SkyCycle.inst.m_amt if SkyCycle.inst and SkyCycle.inst.manual else 0.0
 	ws.custom_minimum_size = Vector2(280, 40)
-	var r4: HBoxContainer = row.call("Fog")
+	# 0.2.94: the fog's in the valleys (ValleyFog): with the clock running the sun burns it off where it reaches it
+	var r4: HBoxContainer = row.call("Valley fog")
 	var fl := Label.new()
 	var fs := HSlider.new()
 	fs.min_value = 0.0; fs.max_value = 1.0; fs.step = 0.01
 	fs.value = SkyCycle.inst.m_fog if SkyCycle.inst and SkyCycle.inst.manual else 0.0
 	fs.custom_minimum_size = Vector2(280, 40)
 	var wname := func(v: float) -> String:
-		return "Storm" if v > 0.85 else "Rain" if v > 0.55 else "Cloudy" if v > 0.25 else "Clear"
+		return "Storms about" if v > 0.85 else "Showers" if v > 0.55 else "Cloudy" if v > 0.25 else "Clear"
 	wl.text = wname.call(ws.value)
 	fl.text = "%d%%" % int(fs.value * 100.0)
 	var apply := func():
