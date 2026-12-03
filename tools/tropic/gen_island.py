@@ -166,6 +166,8 @@ def stage_erode():
     rain = (1.0 + 0.5 * np.clip((u - 6.5) / 6.0, -0.6, 1) + 0.6 * U).astype(np.float64)
     h = E.fastscape(h0, Um, K, base, 20.0, int(os.environ.get("FS_IT", "420")), 2.5e4, m=0.45, kd=0.004, rain=rain, log=log, jitter=1.5, seed=SEED)
     h[base] = 0
+    # one-cell striping the 8-way flow routing leaves on every slope (it showed as fine diagonal ribbing on all the hills)
+    h = np.where(base, 0.0, ndimage.gaussian_filter(h, 0.85))
     top = float(h.max())
     h = h / top * 1080.0
     log("erode: max %.0f m (scaled from %.0f)" % (h.max(), top))

@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0103, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0104, 2026-12-04.
 
 ## Kinsale Island: Far Cry 3, Aus tropics edition 2026-12-03 (0102)
 User (22:53, going to sleep): "Tropical mountains with spectacular views, big long beaches that the waves take advantage
@@ -51,6 +51,10 @@ for the moment" and "I didn't know you could forage" (survival know-how).
       turns them off or back on
 - [x] 0103 Roads that share a corridor are joined, not laid twice (two road surfaces on one strip flickered and two
       bridges stood in one place); the bandits' road map is joined at those junctions too (they patrol the island)
+- [x] 0104 The dotted ribbing over every hillside (user, 06:45: "dotted noise on every part of the heightmap"): it
+      was in the heightmap: the erosion model's eight-way flow routing left a one-cell striping on every slope, and its
+      last shake of random noise was left in. Both gone (smoothed out at that stage); the slopes now show only the real
+      gullies. The distant painted canopy no longer repeats in a grid either
 - [ ] Island, next: a cassowary; bandit patrols and wrecks on the island roads (they're wired, untested in a long run);
       a lighthouse on the south-east point; jetties at Port Kinsale and Turtle Bay; distant islands on the horizon
 - [ ] Island, next: the waves' breaking crest as a real curl (now a peaked, leaning crest and white water)

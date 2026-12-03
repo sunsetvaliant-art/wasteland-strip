@@ -140,7 +140,7 @@ def fastscape(h, U, K, base, dx, iters, dt, m=0.45, kd=0.0, rain=None, log=None,
     if rain is None: rain = np.ones_like(h)
     rng = np.random.default_rng(seed)
     for it in range(iters):
-        if jitter > 0: h += np.where(base, 0.0, rng.standard_normal(h.shape) * jitter)
+        if jitter > 0 and it < iters - 40: h += np.where(base, 0.0, rng.standard_normal(h.shape) * jitter)       # (none at the end: it'd be left in)
         f, order = fill(h, base, 1e-4)
         h = f
         rcv, dist = receivers(h, base, dx)

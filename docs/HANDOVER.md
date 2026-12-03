@@ -679,3 +679,7 @@ From the user's lists and the docs:
   VEG_ONLY=key0,key1 bake_veg.gd. veg.ISLAND_ONLY keeps them off the Tweed; veg.VINE_HOST: lianas (scaled to the host's
   height) and climbers (to its trunk radius) on rainforest trees.
 - 0102 FieldGuide (scripts/field_guide.gd, J): PAGES text, HINTS once each (Settings hints / hints_seen).
+- 0104 Island terrain: fastscape's jitter stops 40 iterations before the end and h20 is smoothed (sigma 0.85 cell)
+  before upsampling: D8 routing left one-cell diagonal ribbing everywhere (check slopes with a hillshade crop of
+  h5d/h5g before shipping). WorldDef.VER tropic2 (old Forge terrain edits ignored). FarCanopy noise at non-dividing,
+  rotated scales.
