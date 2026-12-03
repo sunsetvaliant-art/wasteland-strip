@@ -135,7 +135,7 @@ def _diffuse(h, kd, dt, dx, base):
     return out
 
 
-def fastscape(h, U, K, base, dx, iters, dt, m=0.45, kd=0.0, rain=None, log=None, jitter=0.0, seed=1):
+def fastscape(h, U, K, base, dx, iters, dt, m=0.45, kd=0.0, rain=None, log=None, jitter=0.0, seed=1, kd_steps=1):
     h = h.astype(np.float64).copy()
     if rain is None: rain = np.ones_like(h)
     rng = np.random.default_rng(seed)
@@ -146,7 +146,8 @@ def fastscape(h, U, K, base, dx, iters, dt, m=0.45, kd=0.0, rain=None, log=None,
         rcv, dist = receivers(h, base, dx)
         A = area(order, rcv, dx * dx, rain)
         _spl(h, order, rcv, dist, A, K, m, dt, U, base)
-        if kd > 0: h = _diffuse(h, kd, dt, dx, base)
+        for _k in range(kd_steps):
+            if kd > 0: h = _diffuse(h, kd, dt, dx, base)
         if log and (it % 50 == 0 or it == iters - 1): log("  fastscape %d/%d max %.1f" % (it, iters, h.max()))
     return h
 
@@ -337,6 +338,7 @@ def astar(cost_h, slope, block, bridge_ok, river, roadbonus, si, sj, ti, tj, dx,
                 if block[mi, mj]: continue
             gr = abs(cost_h[a, b] - cost_h[i, j]) / L
             cst = L * (1.0 + 14.0 * gr * gr + 2.2 * slope[a, b])
+            if gr > gmax * 1.5: continue                 # too steep for any road: wind round
             if gr > gmax: cst += L * 900.0 * (gr - gmax) * (gr - gmax) + L * 6.0
             if river[a, b]:
                 if not bridge_ok[a, b]: continue

@@ -683,3 +683,8 @@ From the user's lists and the docs:
   before upsampling: D8 routing left one-cell diagonal ribbing everywhere (check slopes with a hillshade crop of
   h5d/h5g before shipping). WorldDef.VER tropic2 (old Forge terrain edits ignored). FarCanopy noise at non-dividing,
   rotated scales.
+- 0105 Island: fastscape kd_steps (KD_STEPS 5, hillslope creep run five times a step) and TOP 920 m: the old ranges
+  were mostly over 60 degrees. Thermal 30 passes at 0.8 rise a cell. A* blocks steps over 1.5x the road's grade (main
+  0.095, tracks 0.2). vegmask town channel x0.5 on the island (veg skips everything over 0.55: that's for the Tweed's
+  YardGen). Town sites: over 5 m, off mud, 0.9 r from the sea; lots ground > 2.5 m, 35 m inland. Check before shipping:
+  road profile grades in /tmp/trop/roads.json, a VC_AT plant count at the spawn (tools/_vegcount.gd).

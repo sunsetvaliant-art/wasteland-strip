@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0104, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0105, 2026-12-04.
 
 ## Kinsale Island: Far Cry 3, Aus tropics edition 2026-12-03 (0102)
 User (22:53, going to sleep): "Tropical mountains with spectacular views, big long beaches that the waves take advantage
@@ -55,6 +55,14 @@ for the moment" and "I didn't know you could forage" (survival know-how).
       was in the heightmap: the erosion model's eight-way flow routing left a one-cell striping on every slope, and its
       last shake of random noise was left in. Both gone (smoothed out at that stage); the slopes now show only the real
       gullies. The distant painted canopy no longer repeats in a grid either
+- [x] 0105 User 08:09: "NO trees, houses in water, roads at 80 degree inclines". Three real faults:
+      the towns had no plants at all (the plant map marked them as town, and the game clears town ground for the
+      Tweed's own yards: the island's towns now get gardens, mangoes and palms); Port Kinsale sat on the estuary mud
+      at 3 m with houses at the water's edge (towns now need ground over 5 m, off the mud, back from the sea; houses
+      over 2.5 m and 35 m from the water); the ranges were far too steep (much of the high ground over 60 degrees) and
+      a road cut down to stay near the ground broke its own grade limit (the summit track hit 97%). Now: rounder
+      ranges (peak 910 m, a third of the land over 20 degrees, 8% over 35), roads that can't make the grade wind round
+      instead, main roads 10% at most, tracks about 20, the clip that broke them removed
 - [ ] Island, next: a cassowary; bandit patrols and wrecks on the island roads (they're wired, untested in a long run);
       a lighthouse on the south-east point; jetties at Port Kinsale and Turtle Bay; distant islands on the horizon
 - [ ] Island, next: the waves' breaking crest as a real curl (now a peaked, leaning crest and white water)

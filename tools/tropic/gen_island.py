@@ -164,12 +164,12 @@ def stage_erode():
     # rain: the trade winds come from the east-south-east, the eastern slopes and the tops get the most
     u, v = grid_km(n)
     rain = (1.0 + 0.5 * np.clip((u - 6.5) / 6.0, -0.6, 1) + 0.6 * U).astype(np.float64)
-    h = E.fastscape(h0, Um, K, base, 20.0, int(os.environ.get("FS_IT", "420")), 2.5e4, m=0.45, kd=0.004, rain=rain, log=log, jitter=1.5, seed=SEED)
+    h = E.fastscape(h0, Um, K, base, 20.0, int(os.environ.get("FS_IT", "420")), 2.5e4, m=0.45, kd=0.004, rain=rain, log=log, jitter=1.5, seed=SEED, kd_steps=int(os.environ.get("KD_STEPS", "5")))
     h[base] = 0
     # one-cell striping the 8-way flow routing leaves on every slope (it showed as fine diagonal ribbing on all the hills)
     h = np.where(base, 0.0, ndimage.gaussian_filter(h, 0.85))
     top = float(h.max())
-    h = h / top * 1080.0
+    h = h / top * float(os.environ.get("TOP", "920"))
     log("erode: max %.0f m (scaled from %.0f)" % (h.max(), top))
     save("h20", h.astype(np.float32))
     shade(h.astype(np.float32), 20.0, "h20", water=0.01)
@@ -199,7 +199,7 @@ def stage_detail():
     h = E.droplets(h, int(os.environ.get("DROPS", "1400000")), SEED, 5.0, hard.astype(np.float64), minh=0.6,
                    cap=6.0, erode=0.25, depo=0.25, evap=0.012, life=120, rad=2, maxstep=1.5)
     log("detail: talus")
-    h = E.thermal(h, 6, 5.0 * 0.95, 0.3, 0.5)          # nothing steeper than ~44 degrees but the bluffs
+    h = E.thermal(h, 30, 5.0 * 0.8, 0.35, 0.5)          # nothing much steeper than ~39 degrees but the bluffs
     # the rills the drops cut were too even (corrugated hillsides from afar): soften them by half
     hs_ = ndimage.gaussian_filter(h, 1.6)
     h = np.where(h > 1.0, h * 0.5 + hs_ * 0.5, h)
@@ -450,6 +450,7 @@ def roughness(h20, r):
 
 def stage_towns():
     h = load("h5r"); land = load("land5"); river = load("river5"); sandy = load("sandy5"); ds = load("ds5"); dl = load("dl5")
+    mud20 = load("mud5")[::4, ::4]
     h20 = h.reshape(N20, 4, N20, 4).mean(axis=(1, 3))
     riv20 = river.reshape(N20, 4, N20, 4).any(axis=(1, 3))
     dl20 = dl[::4, ::4]; sand20 = sandy[::4, ::4]
@@ -462,10 +463,10 @@ def stage_towns():
         sc = rough * 1.0 + np.hypot(u - tu, v - tv) * 2.0
         if kind == "hill": sc += np.where((h20 > 140) & (h20 < 520), 0, 1e4)
         else:
-            sc += np.where((dl20 > r * 0.7) & (dl20 < r + 700) & (h20 > 2.5) & (h20 < 30), 0, 1e4)
+            sc += np.where((dl20 > r * 0.9) & (dl20 < r + 800) & (h20 > 5.0) & (h20 < 35) & (ndimage.maximum_filter(mud20, int(r / 20)) < 0.3), 0, 1e4)
         if kind == "surf": sc += (1 - ndimage.maximum_filter(sand20, 60)) * 30
-        sc += np.where(driv < r * 0.55, 1e4, 0) + np.where(~land[::4, ::4], 1e5, 0)
-        sc += np.where(np.hypot(u - tu, v - tv) > 2.2, 1e5, 0)
+        sc += np.where(driv < r * 0.8, 1e4, 0) + np.where(~land[::4, ::4], 1e5, 0)
+        sc += np.where(np.hypot(u - tu, v - tv) > 3.0, 1e5, 0)
         i, j = np.unravel_index(np.argmin(sc), sc.shape)
         x, z = X0 + (j + 0.5) * 20, Z0 + (i + 0.5) * 20
         towns.append({"name": name, "x": float(x), "z": float(z), "r": r, "kind": kind})
@@ -509,7 +510,7 @@ ROADS = [  # from, to, kind
     ("Port Kinsale", "Turtle Bay", "main"), ("Turtle Bay", "Rainbow Beach", "main"),
     ("Cassowary Creek", "@summit", "track"), ("Turtle Bay", "@nw", "track"), ("Rainbow Beach", "@se", "track"),
     ("Port Kinsale", "@south", "track")]
-KIND = {"main": dict(hs=3.4, surf=0.0, mark=0.25, wild=0.35, gmax=0.095), "track": dict(hs=2.1, surf=0.5, mark=0.0, wild=0.7, gmax=0.15),
+KIND = {"main": dict(hs=3.4, surf=0.0, mark=0.25, wild=0.35, gmax=0.095), "track": dict(hs=2.1, surf=0.5, mark=0.0, wild=0.7, gmax=0.2),
         "street": dict(hs=3.0, surf=0.0, mark=0.0, wild=0.45, gmax=0.12)}
 
 def stage_roads():
@@ -535,7 +536,9 @@ def stage_roads():
         i, j = np.unravel_index(np.argmax(sc), sc.shape)
         return {"x": X0 + (j + 0.5) * 20, "z": Z0 + (i + 0.5) * 20}
     dl20 = load("dl5")[::4, ::4]
-    places = {"@summit": spot(7.0, 5.4, 9.0, lambda a: a), "@nw": spot(4.4, 2.0, 1.4, lambda a: -np.abs(dl20 - 120) - 0.2 * a),
+    sl20 = ndimage.uniform_filter(slope, 5)
+    # the lookout: as high as a track can get (gentle enough ground: not the needle of the peak itself)
+    places = {"@summit": spot(7.0, 5.4, 9.0, lambda a: a - 3000.0 * np.maximum(sl20 - 0.34, 0)), "@nw": spot(4.4, 2.0, 1.4, lambda a: -np.abs(dl20 - 120) - 0.2 * a),
               "@se": spot(11.0, 13.6, 1.4, lambda a: -np.abs(dl20 - 90) + 0.3 * a), "@south": spot(6.0, 13.0, 1.6, lambda a: -np.abs(dl20 - 150) - 0.1 * a)}
     pen = 1.0 + 2.5 * np.exp(-np.maximum(dl20 - 40, 0) / 130.0)
     block |= dl20 < 45
@@ -548,7 +551,7 @@ def stage_roads():
         si, sj = ij(A_); ti, tj = ij(B_)
         blk = block.copy(); blk[si, sj] = blk[ti, tj] = False
         blk[max(si - 3, 0):si + 4, max(sj - 3, 0):sj + 4] = False; blk[max(ti - 3, 0):ti + 4, max(tj - 3, 0):tj + 4] = False
-        path = E.astar(h20, slope, blk, bridge_ok, riv20, bonus * pen, si, sj, ti, tj, 20.0, KIND[kind]["gmax"] * 0.85)
+        path = E.astar(h20, slope, blk, bridge_ok, riv20, bonus * pen, si, sj, ti, tj, 20.0, KIND[kind]["gmax"] * 0.8)
         if len(path) < 2 or path[0] != si * N20 + sj:
             log("road %s -> %s: no way found" % (a, b)); continue
         pi = np.array(path) // N20; pj = np.array(path) % N20
@@ -626,15 +629,6 @@ def stage_roads():
                 m = int(np.argmin(d))
                 if d[m] < 14: fix[end] = (q["y"][m], "set"); break
         y = grade_profile(g, 6.0, K["gmax"], 6 if l["kind"] != "track" else 3, fix)
-        # no cutting deeper than 9 m or filling higher than 7 (a real road would wind round instead): where the grade
-        # limit asks for more, it follows the ground more closely, steeper for a stretch
-        lo_, hi_ = g - 9.0, g + 7.0
-        lo_[onr] = -1e9; hi_[onr] = 1e9
-        for _ in range(3):
-            y = np.clip(y, lo_, hi_)
-            y = ndimage.gaussian_filter1d(y, 2.0, mode="nearest")
-        for i, (lv, how) in fix.items():
-            y[i] = max(y[i], lv) if how == "min" else lv
         l["y"] = y; l["g"] = g; l["onr"] = onr
         laid.append(l)
     # bridges: over the river and wherever the road stands more than 11 m over the ground for 30 m or more
@@ -820,7 +814,9 @@ def stage_out():
             ctl[oz:oz + 1024, ox:ox + 1024].astype(np.uint32).tofile(os.path.join(td, "%d_%d_c.bin" % (rx, rz)))
     log("out: height %.1f MB, control %.1f MB" % (os.path.getsize(os.path.join(OUT, "height.bin.gz")) / 1e6, os.path.getsize(os.path.join(OUT, "control.bin.gz")) / 1e6))
     # ---- plant maps, 10 m from (X0, Z0)
-    m1 = np.dstack([down10(canopy), down10(beach.astype(np.float32)), down10(town.astype(np.float32)), down10(wet)])
+    # (town at half: the game clears everything where it's over 0.55, the Tweed's yards being drawn on their own; the
+    # island's towns keep their gardens, mangoes and palms)
+    m1 = np.dstack([down10(canopy), down10(beach.astype(np.float32)), down10(town.astype(np.float32)) * 0.5, down10(wet)])
     shortg = np.clip(town * 0.8 + (roadclear < 3) * 0.5, 0, 1)
     ftm = ft.reshape(n // 2, 2, n // 2, 2)[:, 0, :, 0]
     m2 = np.dstack([down10(shortg.astype(np.float32)), down10(cane.astype(np.float32)), down10((water | bare_sand).astype(np.float32)), ftm / 255.0 * 20])
@@ -958,6 +954,7 @@ def make_rocks(h, land, river, rock, slope, dl, ds, cut, roadclear):
     log("rocks: %d (points %d, cliffs %d, tops %d, creeks %d, slopes %d)" % (len(allr), a, b, c, d, e))
 
 def make_lots(towns, roads, h, land, river, slope):
+    dlm = load("dl5")
     """houses along the streets: Queenslanders up on stumps, cottages, sheds out the back; a pub, a shop or two, a servo
     on the main road; the port's warehouses and workshop; a church and a school in the bigger towns"""
     rng = np.random.default_rng(SEED + 51)
@@ -972,7 +969,8 @@ def make_lots(towns, roads, h, land, river, slope):
         r = int(max(w, d) / 10) + 2
         if i - r < 0 or j - r < 0 or i + r >= N5 or j + r >= N5: return False
         hs = h[i - r:i + r + 1, j - r:j + r + 1]
-        return land[i - r:i + r + 1, j - r:j + r + 1].all() and not river[i - r - 2:i + r + 3, j - r - 2:j + r + 3].any() and hs.max() - hs.min() < 4.5 and hs.min() > 1.2
+        return (land[i - r:i + r + 1, j - r:j + r + 1].all() and not river[i - r - 4:i + r + 5, j - r - 4:j + r + 5].any()
+                and hs.max() - hs.min() < 4.5 and hs.min() > 2.5 and dlm[i, j] > 35)
     street_pts = [np.array(l["pts"]) for l in roads["lines"]]
     allp = np.concatenate(street_pts)
     def road_d(x, z):
