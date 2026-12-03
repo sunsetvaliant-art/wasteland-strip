@@ -2,7 +2,13 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0100, 2026-12-03.
+Newest requests at the top of each section. Last updated: patch 0101, 2026-12-03.
+
+## Trees back 2026-12-03 (0101)
+User bug 22:00: "Theres no trees or forests or valley fog anymore." (6 fps, the plants job 50-115 ms a frame)
+- [x] 0101 Trees are back: the tree-detail bands (0098) were filled through copies, so every one came out empty, and
+      the re-sorting ran every frame while you flew. Sorting's now cheap and waits while you fly fast
+- [x] 0101 Valley fog set in the Forge stays whatever the hour (at 5 pm the sun had burnt it off)
 
 ## Frame rate, all of it 2026-12-03 (0100)
 User: "Any thing else the game needs to get better framerate?" ... "Do it all boss"

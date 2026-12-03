@@ -938,21 +938,39 @@ func _tree_bands(node: Node3D, per: Dictionary) -> void:
 	_rebucket(node, cam_last)
 
 ## sort a cell's trees into its near / middle / far MultiMeshes by their distance from p
+## (0.2.101: the transforms are kept as one packed buffer per kind ("tb_<kind>"), copied in 12-float slices. The
+## first go appended to copies of the band buffers (packed arrays are values in GDScript), so every band was empty:
+## no trees at all in 0.2.98-0.2.100, and a lot of work every frame for nothing: bug 220018)
 func _rebucket(node: Node3D, p: Vector3) -> void:
 	var per: Dictionary = node.get_meta("tx")
 	var mixed := false
 	for kind in per:
 		var xs: Array = per[kind]
 		var trio: Array = node.get_meta("mm_" + kind)
-		var bufs := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
-		for xf: Transform3D in xs:
-			if not felled.is_empty() and felled.has(Vector3i(roundi(xf.origin.x * 2.0), 0, roundi(xf.origin.z * 2.0))): continue
-			var d := Vector2(xf.origin.x - p.x, xf.origin.z - p.z).length()
-			var b := 0 if d < BAND_NEAR else (1 if d < BAND_MID else 2)
-			if b < 2: mixed = true
-			var bs: Basis = xf.basis
-			(bufs[b] as PackedFloat32Array).append_array([bs.x.x, bs.y.x, bs.z.x, xf.origin.x, bs.x.y, bs.y.y, bs.z.y, xf.origin.y,
-				bs.x.z, bs.y.z, bs.z.z, xf.origin.z])
+		var all: PackedFloat32Array = node.get_meta("tb_" + kind, PackedFloat32Array())
+		if all.size() != xs.size() * 12:
+			all.resize(xs.size() * 12)
+			var o := 0
+			for xf: Transform3D in xs:
+				var bs: Basis = xf.basis
+				all[o] = bs.x.x; all[o + 1] = bs.y.x; all[o + 2] = bs.z.x; all[o + 3] = xf.origin.x
+				all[o + 4] = bs.x.y; all[o + 5] = bs.y.y; all[o + 6] = bs.z.y; all[o + 7] = xf.origin.y
+				all[o + 8] = bs.x.z; all[o + 9] = bs.y.z; all[o + 10] = bs.z.z; all[o + 11] = xf.origin.z
+				o += 12
+			node.set_meta("tb_" + kind, all)
+		var b0 := PackedFloat32Array(); var b1 := PackedFloat32Array(); var b2 := PackedFloat32Array()
+		var n := xs.size()
+		var chk := not felled.is_empty()
+		for i in n:
+			var o := i * 12
+			var x := all[o + 3]; var z := all[o + 11]
+			if chk and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
+			var d := Vector2(x - p.x, z - p.z).length()
+			var sl := all.slice(o, o + 12)
+			if d < BAND_NEAR: b0.append_array(sl); mixed = true
+			elif d < BAND_MID: b1.append_array(sl); mixed = true
+			else: b2.append_array(sl)
+		var bufs := [b0, b1, b2]
 		for b in 3:
 			var mm: MultiMesh = (trio[b] as MultiMeshInstance3D).multimesh
 			var buf: PackedFloat32Array = bufs[b]
@@ -962,7 +980,12 @@ func _rebucket(node: Node3D, p: Vector3) -> void:
 	node.set_meta("bk", p)
 	node.set_meta("mixed", mixed)
 
-func _rebucket_some(L: Dictionary, p: Vector3, most := 2) -> void:
+var _rb_last := Vector3.ZERO
+func _rebucket_some(L: Dictionary, p: Vector3, most := 1) -> void:
+	# (0.2.101: not while you're flying fast in the Forge: every cell came due every frame)
+	var spd := p.distance_to(_rb_last) / maxf(get_process_delta_time(), 0.001)
+	_rb_last = p
+	if spd > 60.0: return
 	var cs: float = L.cell
 	var due := []
 	for key in L.cells:

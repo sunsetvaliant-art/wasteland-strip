@@ -65,7 +65,7 @@ func at(x: float, z: float) -> Vector3:
 	var sky: SkyCycle = SkyCycle.inst
 	var amount: float = sky.vfog if sky else 0.0
 	var tod: float = sky.tod if sky else 12.0
-	var hold := 1.0 if sky and sky.frozen else 0.0
+	var hold := 1.0 if sky and (sky.frozen or (sky.manual and sky.m_fog > 0.01)) else 0.0      # (0.2.101: the Forge's fog stays)
 	var flo := c.b * 510.0
 	var top := flo + (c.r * 510.0 - flo) * amount
 	var ts := c.g * 6.5 + 5.5
@@ -101,7 +101,8 @@ func _process(_dt: float) -> void:
 	if _y_top < -1000.0: _mi.visible = false
 	_mat.set_shader_parameter("amount", amount)
 	_mat.set_shader_parameter("tod", sky.tod)
-	_mat.set_shader_parameter("hold", 1.0 if sky.frozen else 0.0)
+	# 0.2.101: fog set in the Forge stays put whatever the hour (at 5 pm the sun had burnt it all off: bug 220018)
+	_mat.set_shader_parameter("hold", 1.0 if sky.frozen or (sky.manual and sky.m_fog > 0.01) else 0.0)
 	if main.sun:
 		_mat.set_shader_parameter("sun_dir", main.sun.global_basis.z)
 		_mat.set_shader_parameter("sun_col", main.sun.light_color * minf(main.sun.light_energy, 1.4))

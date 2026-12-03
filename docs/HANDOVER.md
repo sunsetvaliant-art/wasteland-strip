@@ -648,3 +648,7 @@ From the user's lists and the docs:
   ticks by distance like NPC. Veg: far band no shadows unless shadow distance > BAND_MID + 40 (Vegetation.far_shadows);
   small / grass / scan cells 96 / 24 / 12 m. Car._part_lod: parts < 0.5 m range 30 m no shadow, < 1.2 m range 110 m.
   main._npc_cap: awake NPC cap [16,24,32,40] by shadow quality, beyond 45 m and idle/wander/patrol only.
+- 0101: TREES were missing 0098-0100: _rebucket appended to (bufs[b] as PackedFloat32Array), a copy (packed arrays
+  are values), so every band was empty. Now each cell keeps "tb_<kind>" (all transforms, 12 floats each) and slices
+  into local b0/b1/b2. _rebucket_some: one cell a frame, none while the camera moves over 60 m/s. Valley fog: the
+  sun doesn't burn it while SkyCycle.manual and m_fog > 0 (the Forge's slider).
