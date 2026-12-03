@@ -734,6 +734,13 @@
    "date": "2026-12-03",
    "size": 106324,
    "notes": "Trees and forests are back (the tree detail change from 0.2.98 left them all empty, and was costing a lot of frame time for nothing). Valley fog set in the Forge now stays whatever the time of day."
+  },
+  {
+   "file": "patch_0.2.0_0102.pck",
+   "version": "0.2.102",
+   "date": "2026-12-04",
+   "size": 35937980,
+   "notes": "Kinsale Island: a new tropical world (generated: eroded ranges, surf beaches, rocky points, rivers, mangroves, reef, four towns, earthmoved roads, bridges, boulders), jungle with fan palms, black bean, beach almond, ginger, lianas and climbers, the forest painted to the skyline, a 3D sea with Gerstner swell and breaking surf, the Field Guide (J) and first-time survival hints. The Tweed is kept: Esc > World."
   }
  ],
  "full": {
