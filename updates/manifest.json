@@ -713,6 +713,13 @@
    "date": "2026-12-03",
    "size": 163496,
    "notes": "Trees now each get the detail their own distance needs (full detail close up, simpler further out) instead of every tree in your 256 m block being drawn at full detail: a big cut in what your card draws in the bush. Roads are worn out: cracking, potholes with gravel in them, and puddles: some potholes always hold water, and when it rains the seal goes dark and shiny, the low spots fill and the puddles ripple."
+  },
+  {
+   "file": "patch_0.2.0_0099.pck",
+   "version": "0.2.99",
+   "date": "2026-12-03",
+   "size": 530292,
+   "notes": "Only generated plants now: the imported and scanned plants are gone (including the dandelions), with a new generated ground fern, elephant ear and rainforest shrub in their places. Frame rate: NPCs think and move far less often when they're further away (they were running 120 times a second), and distant people animate less often; volumetric fog is cheaper on the lower settings. Fixes: the distant Queensland country no longer pokes through the map; ground graded by the Forge's road tool gets its collision; the hi-vis shirt keeps its two-tone and reflective tape on you."
   }
  ],
  "full": {
