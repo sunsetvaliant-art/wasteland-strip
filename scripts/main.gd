@@ -59,6 +59,8 @@ var road_wrecks: RoadWrecks
 var air_drops: AirDrops
 var valley_fog: ValleyFog
 var cloud_front: CloudFront
+var benchmark: Benchmark
+var terrain_occ: TerrainOcc
 var zombies: ZombieDirector
 var inv_ui: InventoryUI
 var craft_ui: CraftUI
@@ -187,6 +189,14 @@ func _ready() -> void:
 	valley_fog.name = "ValleyFog"
 	add_child(valley_fog)
 	valley_fog.setup(self)
+	terrain_occ = TerrainOcc.new()
+	terrain_occ.name = "TerrainOcc"
+	add_child(terrain_occ)
+	terrain_occ.setup(self)
+	benchmark = Benchmark.new()
+	benchmark.name = "Benchmark"
+	add_child(benchmark)
+	benchmark.setup(self)
 	cloud_front = CloudFront.new()
 	cloud_front.name = "CloudFront"
 	add_child(cloud_front)
@@ -366,6 +376,7 @@ func _npc_director(dt: float) -> void:
 	if forge.active or OS.get_environment("NPC_OFF") != "":
 		return
 	var me: Vector3 = player.vehicle.global_position if player.vehicle else player.global_position
+	_npc_cap(me)
 	for o in forge.objects:
 		if not is_instance_valid(o):
 			continue
@@ -396,6 +407,26 @@ func _npc_director(dt: float) -> void:
 			live = []
 			o.set_meta("spawned", false)
 		o.set_meta("npcs", live)
+
+## 0.2.100: no more than so many people awake at once (16 / 24 / 32 / 40 by shadow quality, as a stand-in for how
+## strong the machine is): past that, the furthest (beyond 45 m) go still and unseen until they're among the
+## nearest again. Every spawner (camps, hordes, buildings, bandits, markers) adds to the same crowd.
+func _npc_cap(me: Vector3) -> void:
+	var cap: int = [16, 24, 32, 40][clampi(int(Settings.get_v("shadow_quality")), 0, 3)]
+	var live := []
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead or n.puppet or n.ride_car != null: continue
+		live.append([(n as Node3D).global_position.distance_squared_to(me), n])
+	live.sort_custom(func(a, b): return a[0] < b[0])
+	for i in live.size():
+		var n: NPC = live[i][1]
+		var sleep: bool = i >= cap and float(live[i][0]) > 45.0 * 45.0 and n.state in ["idle", "wander", "patrol"]
+		if sleep and n.process_mode != Node.PROCESS_MODE_DISABLED:
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+			n.visible = false
+		elif not sleep and n.process_mode == Node.PROCESS_MODE_DISABLED and n.get_meta("capped", true):
+			n.process_mode = Node.PROCESS_MODE_INHERIT
+			n.visible = true
 
 ## The real ground (roads, bridges, anything solid) under a point, falling back to the heightmap
 func ground_at(x: float, z: float) -> float:
@@ -749,6 +780,9 @@ func _unhandled_input(e: InputEvent) -> void:
 
 var _coll_tgt: Node3D = null
 func _process(_dt: float) -> void:
+	if not Prof.vp_rid.is_valid():
+		Prof.vp_rid = get_viewport().get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(Prof.vp_rid, true)
 	Prof.frame()
 	var _pt := Prof.t()
 	_npc_director(_dt)
@@ -778,4 +812,11 @@ func _process(_dt: float) -> void:
 	if show_debug or Settings.get_v("show_fps"):
 		var p: Vector3 = player.global_position if not player.vehicle else player.vehicle.global_position
 		s += "\n%d fps · x %.0f z %.0f · h %.1f m" % [Engine.get_frames_per_second(), p.x, p.z, p.y]
+	if show_debug:
+		# 0.2.100: where the frame goes (Prof.perf: the last 120 frames)
+		var pf := Prof.perf()
+		if not pf.is_empty():
+			s += "\nframe %.1f ms · scripts %.1f · physics %.1f · renderer %.1f · graphics card %.1f ms · held back by the %s · %d draws" % [
+				pf.frame_ms, pf.process_ms, pf.physics_ms, pf.render_cpu_ms, pf.gpu_ms, pf.limit,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 	hud.text = s

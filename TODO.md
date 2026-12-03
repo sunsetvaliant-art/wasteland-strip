@@ -2,7 +2,24 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0099, 2026-12-03.
+Newest requests at the top of each section. Last updated: patch 0100, 2026-12-03.
+
+## Frame rate, all of it 2026-12-03 (0100)
+User: "Any thing else the game needs to get better framerate?" ... "Do it all boss"
+- [x] 0100 Measuring: F3 shows where the frame goes (scripts, physics, the renderer, the graphics card) and which half
+      of the computer is holding it back; every bug report carries it. Esc menu > Benchmark: the same 2-minute
+      flight over a town, the bush and the coast every time, results saved and sent with the next bug report
+- [x] 0100 The hills hide what's behind them from the renderer (occlusion culling had only the buildings, and it
+      was never switched on in the project: on now)
+- [x] 0100 Physics: tried 60 a second; the cars' suspension went jittery (90 times the chatter), so it stays at 120
+      and the other things in it tick less: animals now as well as NPCs (60/30/15 a second by distance)
+- [x] 0100 Forest shadows: trees past 130 m cast none when your shadows don't reach that far (the whole cell's trees
+      were drawn into both shadow layers)
+- [x] 0100 Fewer draws: the scrub and grass in bigger blocks (about half the draws); a car's small parts drawn only
+      within 30 m and casting no shadow (a parked wagon was 80 draws)
+- [x] 0100 No more than 16 / 24 / 32 / 40 people awake at once (by shadow quality); the furthest idle ones wait unseen
+- [x] 0100 The mangrove mud (0093) never shipped in a patch: it does now
+- [ ] Frame rate, next: whatever the benchmark on the user's PC says
 
 ## Generated plants only, frame rate, bugs 2026-12-03 (0099)
 User: "Please also fix dandelion grass clumps, and remove any non generated foliage or flora. Keep optimising FPS
@@ -19,7 +36,7 @@ collision" / bug 07:04 "hi vis shirt from zombie is just solid orange on me"
       since its hole was cut)
 - [x] 0099 Ground the Forge's road tool grades gets its collision rebuilt (you sank into it)
 - [x] 0099 The hi-vis shirt on a MakeHuman body: fluoro shoulders and sleeves, dark body, reflective tape
-- [ ] Frame rate, next: cars' physics at 120 a second; shadow casters in the forest
+- [x] 0100 Frame rate, next: cars' physics (kept at 120: see 0100); shadow casters in the forest
 
 ## Tree detail, worn roads 2026-12-03 (0098)
 User: "Fix the tree lod. Make the roads look not real with cracks, pot holes and puddles"

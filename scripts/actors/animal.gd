@@ -197,12 +197,23 @@ func _play(role: String, speed := 1.0) -> void:
 	ap.speed_scale = speed
 
 # ---------------------------------------------------------------- living
+var _tick_acc := randf() * 0.03
 func _physics_process(dt: float) -> void:
 	if dead:
 		if not is_on_floor():
 			velocity.y -= 9.8 * dt
 			move_and_slide()
 		return
+	# 0.2.100: ticks at 60 a second within 25 m of you, 30 to 80 m, 15 beyond (physics runs 120 for the cars), each
+	# tick moving it as far as the steps it skipped (as the NPCs since 0.2.99)
+	var cp: Vector3 = main.player.global_position if main and main.player else global_position
+	var cd := global_position.distance_to(cp)
+	var rate := 60.0 if cd < 25.0 else (30.0 if cd < 80.0 else 15.0)
+	_tick_acc += dt
+	if _tick_acc < 1.0 / rate - 0.0001: return
+	dt = minf(_tick_acc, 0.25)
+	_tick_acc = 0.0
+	var k := dt / get_physics_process_delta_time()
 	stagger = maxf(stagger - dt, 0.0)
 	state_t -= dt
 	var me := global_position
@@ -278,7 +289,9 @@ func _physics_process(dt: float) -> void:
 	velocity.x = fwd.x * spd
 	velocity.z = fwd.z * spd
 	velocity.y = velocity.y - 9.8 * dt if not is_on_floor() else -0.5
+	velocity *= k
 	move_and_slide()
+	velocity /= k
 	if ap and spec.has("walk_anim") and spd > 0.0:
 		ap.speed_scale = spd / float(spec.walk_anim)          # the feet keep pace with the ground
 	elif ap: ap.speed_scale = ap.speed_scale if spd > 0.0 or state != "graze" else 1.0

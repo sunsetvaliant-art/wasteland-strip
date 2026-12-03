@@ -105,6 +105,9 @@ func _gather() -> Dictionary:
 	d.memory_mb = int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
 	d.draw_calls = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	d.spikes = Prof.spikes.duplicate(true)          # 0.2.51: slow frames and what they were spent on
+	d.perf = Prof.perf()                            # 0.2.100: scripts / physics / renderer / graphics card, averaged
+	d.primitives = Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+	if FileAccess.file_exists(Benchmark.OUT): d.benchmark = FileAccess.get_file_as_string(Benchmark.OUT)
 	d.slowest = Prof.worst.duplicate()
 	d.objects = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	d.window = [get_viewport().size.x, get_viewport().size.y]

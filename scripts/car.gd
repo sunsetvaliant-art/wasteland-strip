@@ -83,7 +83,27 @@ static func storage_key(d: Dictionary) -> String:
 		if n.contains(w): return "car_wagon"
 	return "car_boot"
 
+## 0.2.100: a car is dozens of separate meshes (a wagon: 71 parts, 80 draws, all casting shadows), and every parked
+## car in town paid that. Small parts (under half a metre: badges, handles, lamps, the bits of the interior and the
+## engine bay) are drawn to 30 m and cast no shadow; mid-sized ones (under 1.2 m) to 110 m.
+func _part_lod() -> void:
+	if not is_inside_tree(): return
+	for gi in find_children("*", "GeometryInstance3D", true, false):
+		if not (gi is MeshInstance3D) or (gi as MeshInstance3D).mesh == null: continue
+		var mi := gi as MeshInstance3D
+		if mi.visibility_range_end > 0.0: continue           # (something already chose its range)
+		var sz := mi.mesh.get_aabb().size * mi.global_basis.get_scale()
+		var big := maxf(sz.x, maxf(sz.y, sz.z))
+		if big < 0.5:
+			mi.visibility_range_end = 30.0
+			mi.visibility_range_end_margin = 4.0
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif big < 1.2:
+			mi.visibility_range_end = 110.0
+			mi.visibility_range_end_margin = 10.0
+
 func _ready() -> void:
+	call_deferred("_part_lod")
 	add_to_group("vehicles")
 	add_to_group("physgun")
 	if design.is_empty():
@@ -369,6 +389,7 @@ func rebuild_body() -> void:
 	_lamp_state = -1
 	_bonnet_front = -1
 	_aim_beams()
+	call_deferred("_part_lod")
 
 func toggle_bonnet() -> void:
 	bonnet_want = 0.0 if bonnet_want > 0.5 else 1.0

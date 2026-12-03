@@ -156,6 +156,7 @@ func _u16(b: PackedByteArray) -> PackedInt32Array:
 	return o
 
 var low_shadows := false             # 0.2.96: main sets it from the settings (the scrub casts none then)
+var far_shadows := true              # 0.2.100: the shadows reach past BAND_MID (settings: shadow distance)
 
 ## Live from the settings menu. A density change regrows the scrub and grass.
 func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
@@ -210,13 +211,15 @@ func setup(t: Terrain3D) -> void:
 	_load_scans()
 	layers = {
 		"tree": {"cell": 256.0, "r": TREE_R, "cells": {}},
-		"small": {"cell": 64.0, "r": UNDER_R, "cells": {}},
-		"grass": {"cell": 16.0, "r": GRASS_R + 8.0, "cells": {}},
+		# (0.2.100: bigger cells for the small layers, 96 / 24 / 12 m from 64 / 16 / 8: about half the draws, one per
+		# kind per cell, for the same plants)
+		"small": {"cell": 96.0, "r": UNDER_R, "cells": {}},
+		"grass": {"cell": 24.0, "r": GRASS_R + 8.0, "cells": {}},
 		"cane": {"cell": 32.0, "r": 210.0, "cells": {}},
 	}
 	_make_cane()
 	if scan_meshes.size():
-		layers["scan"] = {"cell": 8.0, "r": SCAN_R, "cells": {}}
+		layers["scan"] = {"cell": 12.0, "r": SCAN_R, "cells": {}}
 		_make_cards()
 	_apply_hand_over()
 
@@ -925,6 +928,10 @@ func _tree_bands(node: Node3D, per: Dictionary) -> void:
 			if kind == "pneu0":
 				mmi.visibility_range_end = 70.0
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# 0.2.100: the far band (past 130 m) casts no shadow when the shadows don't reach that far: its MultiMesh
+			# spans the whole cell, so the shadow pass drew every tree in it for both cascades, though none of their
+			# shadows were in the picture
+			if b == 2 and not far_shadows: mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.add_child(mmi)
 			trio.append(mmi)
 		node.set_meta("mm_" + kind, trio)

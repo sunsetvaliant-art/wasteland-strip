@@ -79,6 +79,7 @@ func setup(m) -> void:
 		mp_panel.visible = not mp_panel.visible
 		main.net.listen_for_games(mp_panel.visible)
 		_refresh_mp())
+	_btn(home, "Benchmark (about 2 minutes)", func(): close(); main.benchmark.start())
 	_btn(home, "Credits", func(): credits_panel.visible = not credits_panel.visible; layout_panel.visible = false)
 	_btn(home, "Quit to desktop", func(): get_tree().quit())
 	_build_credits()

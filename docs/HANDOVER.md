@@ -634,3 +634,17 @@ From the user's lists and the docs:
   160 m mask of where the Terrain3D regions have ground. Forge grading calls collision.update(true) (without true
   only moved shapes were rebuilt). Hi-vis on MH: mh_cloth.gdshader mul2 (a = 1) paints the two-tone and tape off
   the rest-pose position Outfit._rest_coloured bakes into the shirt's vertex colours.
+- 0100 (patch file patch_0.2.0_0100.pck: four digits so it sorts after 0099; release.sh pads with printf %04d):
+  MEASURE: Prof.perf() (120-frame ring: frame / process / physics / renderer cpu / gpu via
+  viewport_set_measure_render_time on Prof.vp_rid, set by main), on the F3 line and in bug reports (perf, primitives,
+  benchmark). scripts/benchmark.gd: Esc menu > Benchmark or env BENCH=1; 3 legs (LEGS) of 240 m at 12 m/s after
+  SETTLE 15 s, player frozen and dragged under a free camera; user://benchmark.txt. (The sandbox is too slow to
+  finish a leg in a dense town: untested end to end.) TERRAIN OCCLUDERS: tools/terrain_occ.py (/tmp/tdn) ->
+  assets/world/occ_h40.bin / occ_h160.bin (lowest ground within a step, -1.5 m, so never above the ground);
+  scripts/world/terrain_occ.gd streams 1280 m chunks of ArrayOccluder3D to 6 km (40 m within 1.8 km). project.godot
+  rendering/occlusion_culling/use_occlusion_culling=true (it was off: the building occluders did nothing). The
+  export include_filter lists the .bin data files: a new one must be added there (mangrove_floor.bin wasn't).
+  PHYSICS stays 120 Hz: tools/_drivecheck.tscn with PHZ=60 showed 263 N/step settle chatter vs 3 at 120. Animal
+  ticks by distance like NPC. Veg: far band no shadows unless shadow distance > BAND_MID + 40 (Vegetation.far_shadows);
+  small / grass / scan cells 96 / 24 / 12 m. Car._part_lod: parts < 0.5 m range 30 m no shadow, < 1.2 m range 110 m.
+  main._npc_cap: awake NPC cap [16,24,32,40] by shadow quality, beyond 45 m and idle/wander/patrol only.
