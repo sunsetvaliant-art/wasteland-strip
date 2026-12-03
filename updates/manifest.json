@@ -755,6 +755,13 @@
    "date": "2026-12-04",
    "size": 28399116,
    "notes": "Kinsale Island: the dotted ribbing on every hillside is gone (it was in the terrain itself); the far forest no longer repeats in a grid."
+  },
+  {
+   "file": "patch_0.2.0_0105.pck",
+   "version": "0.2.105",
+   "date": "2026-12-04",
+   "size": 26711592,
+   "notes": "Kinsale Island fixes: trees and gardens in the towns, towns up off the water, gentler ranges, roads no steeper than 10% (tracks about 20%)."
   }
  ],
  "full": {
