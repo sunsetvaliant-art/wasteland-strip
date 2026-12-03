@@ -558,6 +558,25 @@ def stage_roads():
         pts, L = resample(sm, 6.0)
         lines.append({"kind": kind, "pts": pts, "a": a, "b": b})
         log("road %s -> %s (%s): %.1f km" % (a, b, kind, L[-1] / 1000))
+    # where a later road runs along one already laid (the search follows them), it joins it instead: the shared run is
+    # cut out of the later one (two road skins on one strip of ground fight, and the bridges doubled up)
+    from scipy.spatial import cKDTree
+    kept = []
+    for l in lines:
+        if not kept:
+            kept.append(l); continue
+        tree = cKDTree(np.concatenate([k["pts"] for k in kept]))
+        d, _ = tree.query(l["pts"])
+        shared = d < 9.0
+        # keep a few points into the shared run at each end so it meets the other road's surface
+        keep = ~ndimage.binary_erosion(shared, iterations=2, border_value=0)
+        lab, nb_ = ndimage.label(keep)
+        for k in range(1, nb_ + 1):
+            idx = np.flatnonzero(lab == k)
+            if len(idx) >= 4:
+                kept.append({"kind": l["kind"], "pts": l["pts"][idx[0]:idx[-1] + 1], "a": l["a"], "b": l["b"]})
+    log("roads: %d stretches after joining shared runs (from %d)" % (len(kept), len(lines)))
+    lines = kept
     # town streets: a short grid square to the main road through each town
     for t in towns.values():
         if t["kind"] == "hill": nst, ln = 2, 150
@@ -875,12 +894,24 @@ def stage_out():
             if (a - x) ** 2 + (b - z) ** 2 < 40 ** 2: return i
         nodes.append((x, z)); return len(nodes) - 1
     edges = []
-    for l in roads["lines"]:
-        if l["kind"] == "street": continue
-        p = np.array(l["pts"]); y = np.array(l["y"])
+    # the main roads and tracks, cut where another one's end joins them partway along (so it's a junction)
+    segs = [(np.array(l["pts"]), np.array(l["y"]), l["kind"]) for l in roads["lines"] if l["kind"] != "street"]
+    ends = [q[0][0] for q in segs] + [q[0][-1] for q in segs]
+    pieces = []
+    for p, y, kind in segs:
+        cuts = set()
+        for e in ends:
+            d = np.hypot(p[:, 0] - e[0], p[:, 1] - e[1])
+            k = int(np.argmin(d))
+            if d[k] < 25 and 3 < k < len(p) - 4: cuts.add(k)
+        bounds = [0] + sorted(cuts) + [len(p) - 1]
+        for i0, i1 in zip(bounds[:-1], bounds[1:]):
+            if i1 - i0 >= 2: pieces.append((p[i0:i1 + 1], y[i0:i1 + 1], kind))
+    for p, y, kind in pieces:
         a = node(*p[0]); b = node(*p[-1])
-        q = [[round(float(p[i, 0]), 2), round(float(y[i]) + 0.1, 2), round(float(p[i, 1]), 2)] for i in range(0, len(p), 2)]
-        edges.append({"cls": "secondary" if l["kind"] == "main" else "track", "ow": False, "a": a, "b": b, "pts": q})
+        if a == b: continue
+        q = [[round(float(p[i, 0]), 2), round(float(y[i]) + 0.1, 2), round(float(p[i, 1]), 2)] for i in list(range(0, len(p) - 1, 2)) + [len(p) - 1]]
+        edges.append({"cls": "secondary" if kind == "main" else "track", "ow": False, "a": a, "b": b, "pts": q})
     json.dump({"edges": edges}, open(os.path.join(OUT, "patrol_graph.json"), "w"))
     # rivers: the water ribbons (x, z, level, half-width)
     json.dump(rivers, open(os.path.join(OUT, "rivers.json"), "w"))
