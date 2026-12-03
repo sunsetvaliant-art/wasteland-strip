@@ -116,7 +116,7 @@ static var _held: Array = []
 ## Terrain3D's shader with the swash in it. Call a frame after the terrain's in the tree (its shader is made then).
 static func apply(main, mat: Terrain3DMaterial, foam: Texture2D) -> bool:
 	if OS.get_environment("SWASH_OFF") != "": return false
-	if not ResourceLoader.exists("res://assets/world/sea_dist.png"): return false
+	if not ResourceLoader.exists(WorldDef.file("res://assets/world/sea_dist.png")): return false
 	mat.shader_override_enabled = true
 	var base: Shader = mat.shader_override
 	if base == null or base.code == "": return false
@@ -135,10 +135,10 @@ static func apply(main, mat: Terrain3DMaterial, foam: Texture2D) -> bool:
 	var sh := Shader.new()
 	sh.code = code
 	mat.shader_override = sh
-	var sd: Texture2D = load("res://assets/world/sea_dist.png")
+	var sd: Texture2D = load(WorldDef.file("res://assets/world/sea_dist.png"))
 	_held = [sd, foam]          # (passed as RIDs: the textures have to stay alive)
 	mat.set_shader_param("_sw_dist", sd.get_rid())
-	mat.set_shader_param("_sw_rect", Vector4(12000.0, -20480.0, sd.get_width() * 10.0, sd.get_height() * 10.0))
+	mat.set_shader_param("_sw_rect", Vector4(WorldDef.sea_origin().x, WorldDef.sea_origin().y, sd.get_width() * 10.0, sd.get_height() * 10.0))
 	if foam: mat.set_shader_param("_sw_foam", foam.get_rid())
 	mat.set_shader_param("_sw_sea", 0.1)
 	mat.set_shader_param("_sw_on", true)

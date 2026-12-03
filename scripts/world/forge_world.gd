@@ -12,7 +12,7 @@ extends Node3D
 ##               gone; "Bring the map's back" in the Builder tab undoes that).
 ## Everything here is saved with Ctrl+S to user://forge/world.json and laid down again every time the game starts.
 
-const SAVE := "user://forge/world.json"
+var SAVE := WorldDef.user_dir() + "forge/world.json"          # 0.2.102: each world its own
 ## kind list for the generator: [label, BuildGen kind, sub, house?]
 const KINDS := [
 	["House: Queenslander (high-set)", "qlder", "", true],
@@ -100,7 +100,7 @@ var bridges: Array = []        # [{a: [x,y,z], b: [x,y,z], lanes, rise, node, pi
 var removed_roads: Array = []  # [[tile x, tile z, x0, z0, x1, z1, points]] map road pieces taken away
 var wiped_all := false         # 0.2.84: every one of the map's buildings taken away
 var streets_wiped := false     # 0.2.84: every local street (and the town kerbs and footpaths) taken away
-const LAYOUTS := "user://forge/layouts"
+static func layouts_dir() -> String: return WorldDef.user_dir() + "forge/layouts"
 # tools in progress
 var corners: Array = []        # Vector3
 var nodes: Array = []          # Vector3
@@ -1180,17 +1180,17 @@ func save_layout(name: String) -> String:
 	name = name.strip_edges().replace("/", "-").replace("\\", "-").replace(":", "-")
 	if name == "": name = Time.get_datetime_string_from_system().replace(":", "-")
 	forge.save_layout()          # writes world.json and the placed objects
-	DirAccess.make_dir_recursive_absolute(LAYOUTS)
+	DirAccess.make_dir_recursive_absolute(layouts_dir())
 	var d := {"name": name, "date": Time.get_datetime_string_from_system(), "world": JSON.parse_string(FileAccess.get_file_as_string(SAVE)),
 		"objects": JSON.parse_string(FileAccess.get_file_as_string(forge.LAYOUT)) if FileAccess.file_exists(forge.LAYOUT) else null}
-	var f := FileAccess.open(LAYOUTS + "/" + name + ".json", FileAccess.WRITE)
+	var f := FileAccess.open(layouts_dir() + "/" + name + ".json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
 	f.close()
 	return name
 
 static func layouts() -> Array:
 	var out := []
-	var da := DirAccess.open(LAYOUTS)
+	var da := DirAccess.open(layouts_dir())
 	if da == null: return out
 	for f in da.get_files():
 		if f.ends_with(".json"): out.append(f.trim_suffix(".json"))
@@ -1199,7 +1199,7 @@ static func layouts() -> Array:
 
 ## Puts a saved layout back: written as the current Forge files, then the world starts again from them
 func load_layout(name: String) -> bool:
-	var p := LAYOUTS + "/" + name + ".json"
+	var p := layouts_dir() + "/" + name + ".json"
 	if not FileAccess.file_exists(p): return false
 	var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 	if typeof(d) != TYPE_DICTIONARY: return false
@@ -1218,7 +1218,7 @@ func restore_original() -> void:
 	main.reset_world()
 
 func _write_json(p: String, d) -> void:
-	DirAccess.make_dir_recursive_absolute("user://forge")
+	DirAccess.make_dir_recursive_absolute(WorldDef.user_dir() + "forge")
 	var f := FileAccess.open(p, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, " "))
 	f.close()
@@ -1249,7 +1249,7 @@ func save_world() -> void:
 	for e in marine: ms.append({"kind": e.kind, "a": e.a, "b": e.b, "o": _o_clean(e.o), "w": e.get("w", WaterLevel.SEA)})
 	var d := {"version": 1, "lots": lots, "removed": {"ver": b.lots_ver if b else "", "ids": removed_lots, "all": wiped_all}, "roads": rs, "bridges": bs,
 		"removed_roads": removed_roads, "streets_wiped": streets_wiped, "marine": ms}
-	DirAccess.make_dir_recursive_absolute("user://forge")
+	DirAccess.make_dir_recursive_absolute(WorldDef.user_dir() + "forge")
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d, " "))
 	f.close()

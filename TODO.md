@@ -2,7 +2,56 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0101, 2026-12-03.
+Newest requests at the top of each section. Last updated: patch 0102, 2026-12-04.
+
+## Kinsale Island: Far Cry 3, Aus tropics edition 2026-12-03 (0102)
+User (22:53, going to sleep): "Tropical mountains with spectacular views, big long beaches that the waves take advantage
+of, a river or two and heaps of jungle. Some good spots for 3-4 villages/towns to go with good terrain to traverse in
+between with realistic Earthmoved terrain for road implementation. Mangroves, shallows. Some more plant variety would be
+cool! Vines in forests would be a good touch, generated. Can we get water to have a 3d wave? And make it super
+realistic? Basically far cry 3 Aus tropics edition map. Rocky points at the beach". Also: "lock away the tvw [Tweed]
+for the moment" and "I didn't know you could forage" (survival know-how).
+- [x] 0102 Kinsale Island, a new world, the default: a 15 km generated high island in the Far North Queensland style
+      (tools/tropic/gen_island.py). The ranges are worn by real erosion physics (stream-power, like landscape-evolution
+      research models) so ridges and gullies branch the way real ones do, then rain-drop erosion for the small gullies,
+      scree and fans; Mt Kinsale about 1,000 m
+- [x] 0102 The coast: long surf beaches on the weather (east) side built out across the bays between rocky points, with
+      dunes, a berm, a sand bar the waves break on and the shelf beyond; cliffs and rock platforms on the points;
+      mud flats and mangroves on the sheltered west round the estuary; a coral reef flat and lagoon off the north
+- [x] 0102 Two rivers and their creeks traced from the drainage: beds dug, flood plains laid along the big ones,
+      meanders where they cross the flats, an estuary where the west river meets the sea; the water runs white where
+      it drops fast (rapids, cascades)
+- [x] 0102 Four towns on sites picked for flat ground: Port Kinsale (the port, south-west, cane farms and mangroves),
+      Cassowary Creek (a hill village in the saddle of the range), Rainbow Beach (the surf town, south-east), Turtle Bay
+      (a fishing village on the north bay): Queenslanders on stumps, cottages, sheds, a pub, shops, servos, a church,
+      a school, the port's warehouses (856 buildings: a fraction of the Tweed's 41,000)
+- [x] 0102 Roads found across the country by grade: a main road right round the island and two over the range (one
+      zig-zags down to the coast), tracks to the summit and the points, streets in the towns. Every road is earthmoved
+      into the ground: the formation at the road's level, cuttings at 1:1 with a table drain, fill batters at 1:2, bare
+      earth in the cuts, grass on the fills; nine bridges where they cross the rivers and estuaries
+- [x] 0102 Rocks: 56,000 boulders heaped on the points (some awash on the platforms), on the cliffs and the tops,
+      choking the steep creeks; the big ones are solid
+- [x] 0102 Jungle: lowland rainforest (fan palms, figs, black bean, Bangalow palms, lilly pillies), upland rainforest
+      (hoop pines, tree ferns), littoral forest behind the beaches (beach almond, pandanus, coconuts, she-oaks), paperbark
+      swamps, open woodland on the lee ridges, the cane gone wild on the plain, mangroves on the mud
+- [x] 0102 New generated plants: Licuala fan palm, black bean (buttressed), beach almond (tiered branches, red leaves),
+      ginger on the forest floor, and vines: lianas (woody stems twisting up into the crowns, cords and loops hanging
+      back down) and climbers wound up the trunks, on a share of the rainforest trees
+- [x] 0102 The forest to the skyline: past where trees are drawn the ground's painted as canopy, so a range of
+      rainforest reads as rainforest from the summit
+- [x] 0102 The sea in 3D: real wave shapes (six Gerstner waves: the trade-wind swell from the east-south-east, a
+      crossing swell, wind chop) on a grid round you; the surf near the shore follows the coast (wraps round the
+      points), grows as it shoals, peaks and leans forward, breaks where it's as deep as it is high (on the bar, then
+      at the beach), white water rolling in behind; smaller in the island's lee; boats and swimmers ride the same swell
+- [x] 0102 The Tweed's locked away, not lost: launcher and Esc menu > World: Kinsale Island / Tweed full / Tweed empty;
+      each world keeps its own save, Forge layout and terrain edits
+- [x] 0102 Field Guide (J, or Esc > Field guide): staying alive, water, food, foraging, fire, making things, building a
+      base, danger, vehicles and boats, the island, the keys. And tips the first time things happen (hungry, thirsty,
+      by a creek, crouched on open ground, night coming, a car, a zombie, a scav camp's smoke): once each, Esc menu
+      turns them off or back on
+- [ ] Island, next: a cassowary; bandit patrols and wrecks on the island roads (they're wired, untested in a long run);
+      a lighthouse on the south-east point; jetties at Port Kinsale and Turtle Bay; distant islands on the horizon
+- [ ] Island, next: the waves' breaking crest as a real curl (now a peaked, leaning crest and white water)
 
 ## Trees back 2026-12-03 (0101)
 User bug 22:00: "Theres no trees or forests or valley fog anymore." (6 fps, the plants job 50-115 ms a frame)
@@ -117,7 +166,7 @@ distance' even though it's the wrong bird model."
 - [ ] Sound muffled in the fog
 - [x] 0095 Clouds you can fly up into (3D now)
 
-## Real vegetation and land use, gone wild (asked 2026-12-02, next)
+## Real vegetation and land use, gone wild (asked 2026-12-02; Tweed map, on hold while it's locked away)
 User: "You know how you've just found the mangroves map somehow? Can you do that for other tree types? Or anything
 else real world that is worth translating into an overgrown believable game version of the Tweed?"
 - [ ] Forest types from the Tweed vegetation map (VIS 3912, 57 classes) instead of the guess: rainforest, wet and dry

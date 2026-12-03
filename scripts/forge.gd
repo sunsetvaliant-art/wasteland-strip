@@ -13,7 +13,7 @@ extends Node3D
 ##             and bridges too
 ##   Ctrl+S save layout (and terrain) · Z undo (hold Z: back to human) · Esc closes the palette, then the pause menu
 
-const LAYOUT := "user://forge/layout.json"
+var LAYOUT := WorldDef.user_dir() + "forge/layout.json"          # 0.2.102: each world its own
 const SHIPPED := "res://forge/layout.json"
 ## Models you can walk into or drive under: their collision follows the mesh (a static trimesh), not a hull round it
 const WALK_IN := ["village_hq", "servo_canopy"]
@@ -888,21 +888,26 @@ func save_layout() -> void:
 		e["xf"] = [xf.basis.x.x, xf.basis.x.y, xf.basis.x.z, xf.basis.y.x, xf.basis.y.y, xf.basis.y.z, xf.basis.z.x, xf.basis.z.y, xf.basis.z.z, xf.origin.x, xf.origin.y, xf.origin.z]
 		e["frozen"] = n is RigidBody3D and (n as RigidBody3D).freeze and not n.get_meta("lod_parked", false)
 		out.append(e)
-	DirAccess.make_dir_recursive_absolute("user://forge")
+	DirAccess.make_dir_recursive_absolute(WorldDef.user_dir() + "forge")
 	var f := FileAccess.open(LAYOUT, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": 1, "objects": out}, " "))
 	f.close()
 	fw.save_world()
 	var msg := "Saved %d objects" % out.size()
 	if terrain_dirty:
-		DirAccess.make_dir_recursive_absolute("user://terrain")
-		main.terrain.data.save_directory("user://terrain")
+		var td := WorldDef.user_dir() + "terrain"
+		DirAccess.make_dir_recursive_absolute(td)
+		main.terrain.data.save_directory(td)
+		if WorldDef.tropic():
+			var vf := FileAccess.open(td + "/island_ver.txt", FileAccess.WRITE)
+			vf.store_string(WorldDef.VER)
+			vf.close()
 		terrain_dirty = false
 		msg += " and the terrain"
-	_toast(msg + "  ·  " + ProjectSettings.globalize_path("user://forge"))
+	_toast(msg + "  ·  " + ProjectSettings.globalize_path(WorldDef.user_dir() + "forge"))
 
 func load_layout() -> void:
-	var path := LAYOUT if FileAccess.file_exists(LAYOUT) else SHIPPED
+	var path := LAYOUT if FileAccess.file_exists(LAYOUT) else ("" if WorldDef.tropic() else SHIPPED)
 	if not FileAccess.file_exists(path):
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -1172,9 +1177,9 @@ func _world_page(tabs: TabContainer) -> void:
 	vb.add_child(note)
 
 ## The Map tab: the whole valley; click anywhere to go there (the Oracle in Forge, the player too)
-const MAP_X0 := -8960.0
-const MAP_Z0 := -19960.0
-const MAP_MPX := 20.0
+var MAP_X0 := WorldDef.X0 if WorldDef.tropic() else -8960.0          # 0.2.102: the island's map: 2048 px over 15.36 km
+var MAP_Z0 := WorldDef.Z0 if WorldDef.tropic() else -19960.0
+var MAP_MPX := WorldDef.SIZE / 2048.0 if WorldDef.tropic() else 20.0
 var map_rect: TextureRect
 var map_dot: ColorRect
 func _map_page(tabs: TabContainer) -> void:
@@ -1189,8 +1194,8 @@ func _map_page(tabs: TabContainer) -> void:
 	map_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	map_rect.custom_minimum_size = Vector2(530, 760)
 	map_rect.mouse_filter = Control.MOUSE_FILTER_STOP
-	if ResourceLoader.exists("res://assets/world/map.png"):
-		map_rect.texture = load("res://assets/world/map.png")
+	if ResourceLoader.exists(WorldDef.file("res://assets/world/map.png")):
+		map_rect.texture = load(WorldDef.file("res://assets/world/map.png"))
 	vb.add_child(map_rect)
 	map_dot = ColorRect.new()
 	map_dot.color = Color(1, 0.15, 0.1)

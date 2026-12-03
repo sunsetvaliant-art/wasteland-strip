@@ -39,5 +39,5 @@ def grid(step_m):
 
 for step, name in [(40.0, "occ_h40.bin"), (160.0, "occ_h160.bin")]:
     q = grid(step)
-    q.tofile(os.path.join(GAME, "assets/world", name))
+    q.tofile(os.path.join(os.environ.get("OUT_DIR", os.path.join(GAME, "assets/world")), name))
     print(name, q.shape, "ground cells", int((q > 0).sum()))

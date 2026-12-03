@@ -7,11 +7,18 @@ extends Node
 
 const OUT := "user://benchmark.txt"
 ## name, start (x, z), heading (x, z): each leg flies 240 m at 12 m/s, 22 m up, after 15 s for the area to load
-const LEGS := [
+const TWEED_LEGS := [
 	["town (Murwillumbah)", Vector2(-760, -89), Vector2(1, 0)],
 	["bush", Vector2(6581, -4), Vector2(0, -1)],
 	["coast (the Heads)", Vector2(14063, -16910), Vector2(0, 1)],
 ]
+## 0.2.102: Kinsale Island's: Port Kinsale, the rainforest on the range road, the east coast's surf beach
+const ISLAND_LEGS := [
+	["town (Port Kinsale)", Vector2(-6520, 430), Vector2(1, 0)],
+	["rainforest", Vector2(-4041, -1513), Vector2(0.9, 0.44)],
+	["coast (the east beach)", Vector2(330, -1450), Vector2(0.1, -1)],
+]
+var LEGS: Array = ISLAND_LEGS if WorldDef.tropic() else TWEED_LEGS
 const SPEED := 12.0
 const LEG_M := 240.0
 const SETTLE := 15.0

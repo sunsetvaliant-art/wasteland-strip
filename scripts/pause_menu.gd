@@ -56,10 +56,27 @@ func setup(m) -> void:
 	_btn(home, "Resume", close)
 	_btn(home, "Settings", func(): settings_panel.visible = not settings_panel.visible; layout_panel.visible = false)
 	_btn(home, "Your survivor (body and looks)", func(): main.char_screen.show_screen())
+	# 0.2.102: how to survive, and the hints on or off (turning them on shows them all again)
+	_btn(home, "Field guide: how to survive  (J)", func(): close(); if main.field_guide: main.field_guide.show_guide())
+	var hb_ := _btn(home, "", func(): pass)
+	var hint_txt := func(): return "Survival hints:  " + ("ON" if Settings.v.get("hints", true) != false else "OFF")
+	hb_.text = hint_txt.call()
+	hb_.pressed.connect(func():
+		var on: bool = Settings.v.get("hints", true) == false
+		Settings.v["hints"] = on
+		if on: Settings.v["hints_seen"] = []
+		Settings.save()
+		hb_.text = hint_txt.call())
 	mode_btn = _btn(home, "", _toggle_mode)
 	# 0.2.91: the full towns or the empty map (reloads the world)
+	# 0.2.102: three worlds: Kinsale Island, the Tweed with its towns, the Tweed empty
 	world_btn = _btn(home, "", func():
-		Settings.set_value("world_kind", "full" if str(Settings.get_v("world_kind")) == "empty" else "empty")
+		if WorldDef.tropic():
+			Settings.set_value("world", "tweed"); Settings.set_value("world_kind", "full")
+		elif str(Settings.get_v("world_kind")) != "empty":
+			Settings.set_value("world_kind", "empty")
+		else:
+			Settings.set_value("world", "tropic")
 		main.reset_world())
 	forge_btn = _btn(home, "Forge mode  (Z)", func(): close(); main.forge.toggle())
 	garage_btn = _btn(home, "Garage: build a vehicle", func():
@@ -106,7 +123,10 @@ func _toggle_mode() -> void:
 
 func _refresh_mode() -> void:
 	mode_btn.text = "Mode:  " + ("CREATIVE  (Forge on)" if Settings.creative() else "SURVIVAL  (no Forge)")
-	if world_btn: world_btn.text = "World:  " + ("EMPTY  (main roads and tracks)  ->  switch to the full towns" if str(Settings.get_v("world_kind")) == "empty" else "FULL TOWNS  ->  switch to the empty map")
+	if world_btn:
+		if WorldDef.tropic(): world_btn.text = "World:  KINSALE ISLAND  ->  switch to the Tweed Valley (towns)"
+		elif str(Settings.get_v("world_kind")) == "empty": world_btn.text = "World:  TWEED, EMPTY  ->  switch to Kinsale Island"
+		else: world_btn.text = "World:  TWEED, FULL TOWNS  ->  switch to the Tweed empty"
 	forge_btn.disabled = not Settings.creative()
 	garage_btn.disabled = not Settings.creative()
 
@@ -410,7 +430,7 @@ func _build_layouts() -> void:
 		if sel.is_empty(): return
 		var n := _lay_list.get_item_text(sel[0])
 		_ask("Delete the saved layout \"%s\"?" % n, func():
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeWorld.LAYOUTS + "/" + n + ".json"))
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(ForgeWorld.layouts_dir() + "/" + n + ".json"))
 			_refresh_layouts()))
 	hb2.add_child(dl)
 	head.call("Wipe the slate")

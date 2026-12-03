@@ -652,3 +652,30 @@ From the user's lists and the docs:
   are values), so every band was empty. Now each cell keeps "tb_<kind>" (all transforms, 12 floats each) and slices
   into local b0/b1/b2. _rebucket_some: one cell a frame, none while the camera moves over 60 m/s. Valley fog: the
   sun doesn't burn it while SkyCycle.manual and m_fog > 0 (the Forge's slider).
+- 0102 Kinsale Island (the default world; the Tweed kept behind Settings "world" = "tweed", WORLD env for tests:
+  WORLD=tweed / WORLD=tropic). Generator: tools/tropic/gen_island.py (stages shape erode detail coast rivers towns roads
+  out, cached as .npy in /tmp/trop; `python3 tools/tropic/gen_island.py [first [last]]`), kernels in tools/tropic/erode.py
+  (numba: pip install --break-system-packages numba). FS_IT (fastscape iterations, 420), DROPS (1.4M). Outputs in
+  assets/world/tropic/: height.bin.gz / control.bin.gz (3072^2 float32 heights at 1/64 m, Terrain3D control words; gzip,
+  PackedByteArray.decompress GZIP), imported at start by WorldDef.import_terrain (0.5 s, 9 regions of 1024 from
+  (-10240, -10240)); vegmask/vegmask2 (10 m, same channels as the Tweed's; vegmask2 alpha = forest type code x20:
+  veg.FT_CODE), mangrove.png, roadmask.png (5 m), sea_dist.png (Tweed form, origin WorldDef.sea_origin()),
+  sea_depth.png (G sqrt(depth/60), A exposure to swell), lines.bin (Roads' form), bridges.json (BridgeKit's),
+  rivers.json (IslandRivers ribbons), buildings.json (lots), patrol_graph.json (Bandits), rocks.bin, world.json (towns,
+  spawn, places), map.png (Forge map, 2048 px), valley_fog.png / occ_h40.bin / occ_h160.bin (tools/valley_fog.py and
+  tools/terrain_occ.py with OUT_DIR=assets/world/tropic on the dump /tmp/trop/td). After re-running the generator,
+  re-run those two. New PNGs need .import files (copy a Tweed one, fix paths; see the 0102 commit).
+- 0102 WorldDef (scripts/world/world_def.gd): tropic(), file(tweed_path) (the island's copy or a missing path), user_dir()
+  (user://tropic/ for the island's save, forge layout/world/layouts, terrain edits with island_ver.txt = WorldDef.VER),
+  spawn(), import_terrain(). main.PUB is a var now (the spawn). Systems with no island data just find no file.
+- 0102 Ocean (scripts/world/ocean.gd + shaders/ocean.gdshader, island only, OCEAN_OFF=1): polar grid round the camera
+  (170 rings x 224, to 2400 m, snapped 4 m) + flat far sheet; Gerstner WAVES (same in GDScript: Ocean.height(), used by
+  WaterLevel for the sea), surf train by sea_dist/sea_depth; global uniform ocean_t. FarCanopy (scripts/world/
+  far_canopy.gd): injected into Terrain3D's shader after Swash; paints canopy past 0.6-0.92 of veg.TREE_R.
+  Rocks (scripts/world/rocks.gd): 256 m cells, 4 noise rock meshes, spheres within a cell of you. River ribbons:
+  scripts/world/island_rivers.gd + shaders/river_flow.gdshader (COLOR.r steepness = white water).
+- 0102 New plants (tools/trees/gen_trees.py forms "liana", "climber"; species fanpalm, blackbean, beachalmond, ginger;
+  leaf atlases vine/almond/blackbean, bark_vine in make_tree_tex.py). Baked one at a time with
+  VEG_ONLY=key0,key1 bake_veg.gd. veg.ISLAND_ONLY keeps them off the Tweed; veg.VINE_HOST: lianas (scaled to the host's
+  height) and climbers (to its trunk radius) on rainforest trees.
+- 0102 FieldGuide (scripts/field_guide.gd, J): PAGES text, HINTS once each (Settings hints / hints_seen).

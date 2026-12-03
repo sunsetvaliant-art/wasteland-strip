@@ -2,7 +2,8 @@ extends Node3D
 ## Builds the world: sky and light, the real Tweed terrain (Terrain3D), rivers and sea, then drops you at the
 ## Riverview pub with a VJ wagon parked out front.
 
-const PUB := Vector3(4.4, 0, 3.3)
+## 0.2.102: where you start (the Riverview pub on the Tweed map; the island's port town there)
+var PUB := Vector3(4.4, 0, 3.3)
 ## 0.2.74: slot 2 is still the ground under the cane, but now it's mud with the trash lying on it (cane_mud); 9 is the
 ## wet sand the swash reaches, 10 wet mud (river beds and wallows). Car reads 2, 7 and 10 as mud, 4 as soft sand and
 ## 9 as firm wet sand (SoftGround's kinds, without the ruts).
@@ -67,6 +68,8 @@ var craft_ui: CraftUI
 var car_care: CarCare
 var engine_view: EngineView
 var base: BaseBuild
+var field_guide: FieldGuide
+var rocks: Rocks
 var road_pilot: Node3D        # RoadPilot, loaded by path so a broken road addon can't stop the game starting
 
 ## 0.2.80: the weather's wind for every plant (foliage.gdshader's global veg_wind; sky_cycle sets it). Added here at
@@ -104,9 +107,13 @@ func _ready() -> void:
 	add_child(sky)
 	sky.setup(self)
 	_build_terrain()
-	# 0.2.83: the border strip first, then the coast (its beaches are worked out with the strip in place now)
-	_extend_north()
-	if OS.get_environment("COAST_OFF") == "": CoastFix.apply(terrain)        # 0.2.73: the beaches
+	if WorldDef.tropic():
+		# 0.2.102: Kinsale Island: its terrain came whole from the generator (beaches, rivers, roads graded in)
+		PUB = WorldDef.spawn(self)
+	else:
+		# 0.2.83: the border strip first, then the coast (its beaches are worked out with the strip in place now)
+		_extend_north()
+		if OS.get_environment("COAST_OFF") == "": CoastFix.apply(terrain)        # 0.2.73: the beaches
 	if OS.get_environment("WATER_OFF") == "":
 		_build_water()
 		_swash_later()
@@ -134,7 +141,12 @@ func _ready() -> void:
 		buildings.name = "Buildings"
 		add_child(buildings)
 		buildings.setup(self)
-	if OS.get_environment("SOFT_OFF") == "": SoftGround.test_strips(self)      # 0.2.72: mud and sand by Thornbill Drive
+	if OS.get_environment("SOFT_OFF") == "" and not WorldDef.tropic(): SoftGround.test_strips(self)      # 0.2.72: mud and sand by Thornbill Drive
+	if WorldDef.tropic():
+		rocks = Rocks.new()          # 0.2.102: the island's boulders
+		rocks.name = "Rocks"
+		add_child(rocks)
+		rocks.setup(self)
 	veg = Vegetation.new()
 	veg.name = "Vegetation"
 	add_child(veg)
@@ -277,7 +289,7 @@ func _ready() -> void:
 	streets.name = "Streets"
 	add_child(streets)
 	streets.setup(self)
-	if str(Settings.get_v("world_kind")) == "empty": _empty_world.call_deferred()
+	if str(Settings.get_v("world_kind")) == "empty" and not WorldDef.tropic(): _empty_world.call_deferred()
 	zombies = ZombieDirector.new()
 	zombies.name = "ZombieDirector"
 	add_child(zombies)
@@ -294,6 +306,11 @@ func _ready() -> void:
 	saves.name = "SaveGame"
 	add_child(saves)
 	saves.setup(self)
+	# 0.2.102: the Field Guide (J) and the first-time survival hints
+	field_guide = FieldGuide.new()
+	field_guide.name = "FieldGuide"
+	add_child(field_guide)
+	field_guide.setup(self)
 
 func spawn_vehicle(kind: String, pos: Vector3, yaw := 0.0, design := {}) -> Car:
 	var c := Car.new()
@@ -606,9 +623,19 @@ func _build_terrain() -> void:
 	terrain.collision_radius = 96
 	terrain.mesh_size = 48
 	terrain.mesh_lods = 7
-	# Forge terrain edits are saved to user://terrain; use them when they exist
-	terrain.data_directory = "user://terrain" if FileAccess.file_exists("user://terrain/terrain3d_00_00.res") else "res://terrain"
-	add_child(terrain)
+	if WorldDef.tropic():
+		# 0.2.102: the island: Forge edits saved for this island's version, or the generated maps imported
+		var ud := WorldDef.user_dir() + "terrain"
+		var edited := FileAccess.get_file_as_string(ud + "/island_ver.txt").strip_edges() == WorldDef.VER
+		if edited: terrain.data_directory = ud
+		add_child(terrain)
+		if not edited:
+			terrain.region_size = Terrain3D.SIZE_1024
+			WorldDef.import_terrain(terrain)
+	else:
+		# Forge terrain edits are saved to user://terrain; use them when they exist
+		terrain.data_directory = "user://terrain" if FileAccess.file_exists("user://terrain/terrain3d_00_00.res") else "res://terrain"
+		add_child(terrain)
 	if OS.get_environment("TERRAIN_DEBUG") != "":
 		mat.set("show_" + OS.get_environment("TERRAIN_DEBUG"), true)
 	mat.set_shader_param("blend_sharpness", 0.75)
@@ -621,6 +648,7 @@ func _build_terrain() -> void:
 ## Wollumbin (Mt Warning), the caldera rim and the ranges round it, out to 26 km past the edge of the map, so the
 ## skyline is the real one (tools/bake_backdrop.py). Seen from a long way off only: no collision, no shadows.
 func _build_backdrop() -> void:
+	if WorldDef.tropic(): return            # (the island's horizon is the sea)
 	if not ResourceLoader.exists("res://assets/backdrop/backdrop.glb"):
 		return
 	var n: Node3D = (load("res://assets/backdrop/backdrop.glb") as PackedScene).instantiate()
@@ -695,7 +723,8 @@ func _build_water() -> void:
 	water_mat.set_shader_parameter("deep", Color(0.05, 0.08, 0.06))
 	water_mat.set_shader_parameter("clarity", 1.1)
 	water_mat.set_shader_parameter("foam_max", 0.12)
-	for f in DirAccess.get_files_at("res://assets/water"):
+	if WorldDef.tropic(): IslandRivers.build(self, water_mat)
+	for f: String in (PackedStringArray() if WorldDef.tropic() else DirAccess.get_files_at("res://assets/water")):
 		var fn := f.trim_suffix(".import").trim_suffix(".remap")
 		if not fn.ends_with(".glb") or (f != fn and FileAccess.file_exists("res://assets/water/" + fn)):
 			continue
@@ -721,14 +750,22 @@ func _build_water() -> void:
 	sea_mat.shader = load("res://shaders/sea.gdshader")
 	sea_mat.set_shader_parameter("ripple_tex", rt)
 	sea_mat.set_shader_parameter("foam_tex", ft)
-	if ResourceLoader.exists("res://assets/world/sea_dist.png"):
-		var sd: Texture2D = load("res://assets/world/sea_dist.png")
+	if ResourceLoader.exists(WorldDef.file("res://assets/world/sea_dist.png")):
+		var sd: Texture2D = load(WorldDef.file("res://assets/world/sea_dist.png"))
+		var so := WorldDef.sea_origin()
 		sea_mat.set_shader_parameter("dist_tex", sd)
-		sea_mat.set_shader_parameter("dist_rect", Vector4(12000.0, -20480.0, sd.get_width() * 10.0, sd.get_height() * 10.0))
+		sea_mat.set_shader_parameter("dist_rect", Vector4(so.x, so.y, sd.get_width() * 10.0, sd.get_height() * 10.0))
 	sea.material_override = sea_mat
 	sea.position = Vector3(7040, 0.1, -960)
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sea)
+	# 0.2.102: the island's sea moves: 3D waves and surf (scripts/world/ocean.gd); the flat sheet stays for the Tweed
+	if WorldDef.tropic() and OS.get_environment("OCEAN_OFF") == "" and ResourceLoader.exists(WorldDef.DIR + "sea_depth.png"):
+		var oc := Ocean.new()
+		oc.name = "Ocean"
+		add_child(oc)
+		oc.setup(self, sea_mat)
+		sea.visible = false
 	# 0.2.86: floods (storms lift the river over the flood plain; the Forge can hold it)
 	floods = Floods.new()
 	floods.name = "Floods"
@@ -743,6 +780,7 @@ func _swash_later() -> void:
 	if not is_instance_valid(terrain) or sea_mat == null: return
 	var ok := Swash.apply(self, terrain.material, sea_mat.get_shader_parameter("foam_tex"))
 	if ok: print("swash: on")
+	if FarCanopy.apply(self, terrain.material): print("far canopy: on")
 
 # ---------------------------------------------------------------- hud
 func _build_hud() -> void:

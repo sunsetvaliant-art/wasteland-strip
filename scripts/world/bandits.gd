@@ -46,7 +46,7 @@ func setup(m) -> void:
 func _load_graph() -> void:
 	# tools/patrol_graph.py: the main roads and tracks, joined junction to junction
 	var t0 := Time.get_ticks_msec()
-	var f := FileAccess.open("res://assets/roads/patrol_graph.json", FileAccess.READ)
+	var f := FileAccess.open(WorldDef.file("res://assets/roads/patrol_graph.json"), FileAccess.READ)
 	if f == null: return
 	var g = JSON.parse_string(f.get_as_text())
 	if g == null: return

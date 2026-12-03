@@ -78,6 +78,15 @@ SPECIES = {
     # trees' own mesh they were most of the triangles out to the horizon)
     "pneu": dict(form="pneu", h=0.3, r=0.015, wig=0.0, lean=0, bark="bark_greymangrove", leaf="greymangrove_leaf", bark_v=1.0, pneu=(75, 95), pneu_r=2.6),
     "redmangrove": dict(h=7.0, r=0.19, crown=0.42, limbs=(6, 8), limb_len=0.45, limb_ang=(35, 65), rise=0.35, subs=(3, 5), cards=(11, 15), card=1.9, bark="bark_redmangrove", leaf="redmangrove_leaf", lean=6, wig=0.12, bark_v=1.4, flare=1.0, props=(10, 16), drops=(3, 6)),
+    # 0.2.102: Far North Queensland. Licuala fan palms in the wet gullies; black bean, a buttressed rainforest giant;
+    # beach almond, tiers of branches behind the sand; ginger, a leafy herb of the forest floor; and the vines: lianas
+    # (thick woody stems twisting up into a crown, cords hanging back down out of it) and a climber wound round a trunk
+    "fanpalm": dict(form="fan", h=7.5, r=0.09, wig=0.03, lean=5, fronds=(13, 17), frond=1.9, fan=2.7, elev=(75, -20), bark="bark_palm", leaf="fan_frond", bark_v=2.0),
+    "blackbean": dict(h=26.0, r=0.62, crown=0.45, limbs=(6, 8), limb_len=0.34, limb_ang=(30, 55), rise=0.4, subs=(3, 5), cards=(10, 13), card=2.5, bark="bark_fig", leaf="blackbean_leaf", lean=3, wig=0.07, bark_v=2.2, flare=3.0),
+    "beachalmond": dict(h=13.0, r=0.42, crown=0.28, limbs=(7, 9), limb_len=0.52, limb_ang=(76, 88), rise=0.02, subs=(3, 4), cards=(9, 12), card=2.4, bark="bark_mango", leaf="almond_leaf", lean=6, wig=0.1, bark_v=1.6, flare=1.4),
+    "ginger": dict(form="palm", h=0.2, r=0.04, wig=0.02, lean=4, fronds=(8, 11), frond=2.1, elev=(84, 55), droop=0.08, fw=0.42, vshape=0.05, bark="bark_banana", leaf="banana_frond", bark_v=1.0),
+    "liana": dict(form="liana", h=17.0, r=0.07, wig=0.0, lean=0, card=1.3, bark="bark_vine", leaf="vine_leaf", bark_v=1.0),
+    "climber": dict(form="climber", h=12.0, r=0.5, wig=0.0, lean=0, card=0.9, bark="bark_vine", leaf="vine_leaf", bark_v=1.0),
     "bamboo": dict(form="bamboo", h=11.0, r=0.05, wig=0.02, lean=8, bark="bark_bamboo", leaf="bamboo_leaf", bark_v=2.0, card=1.4),
 }
 VARIANTS = 2
@@ -500,6 +509,74 @@ class Tree:
                 if r.random() < 0.75:
                     self.leafcards(pts[k], d, ph, r.randint(1, 3))
 
+    def liana(self):
+        """0.2.102: lianas: two or three thick woody stems twisting up from the ground into a crown (the host tree's,
+        placed with it), leaves bunched where they spread through it, and cords hanging back down out of it, some to
+        the ground, some in loops"""
+        sp, r = self.sp, self.r
+        H = sp["h"] * r.uniform(0.85, 1.15)
+        ph = r.random()
+        for k in range(r.randint(2, 3)):
+            a = r.uniform(0, 2 * math.pi)
+            base = Vector((math.cos(a), math.sin(a), 0)) * r.uniform(0.7, 2.2) + Vector((0, 0, -0.25))
+            top = Vector((r.gauss(0, 1.6), r.gauss(0, 1.6), H * r.uniform(0.72, 1.0)))
+            side = Vector((-math.sin(a), math.cos(a), 0))
+            bow = r.uniform(0.6, 1.8) * (1 if r.random() < 0.5 else -1)
+            turns = r.uniform(1.5, 3.5)
+            n = 18
+            pts = []
+            for i in range(n + 1):
+                t = i / n
+                p = base.lerp(top, t)
+                tw = 0.28 * math.sin(t * math.pi)
+                p += Vector((math.cos(a + t * turns * 6.28) * tw, math.sin(a + t * turns * 6.28) * tw, 0))
+                p += side * math.sin(t * math.pi) * bow
+                pts.append(p)
+            self.tube(pts, r.uniform(0.06, 0.1), 0.035, 0.0, 0.35, ph, 5)
+            for i in range(n // 2, n + 1, 2):
+                self.leafcards(pts[i] + Vector((0, 0, 0.3)), Vector((0, 0, 1)), ph, 2)
+            for _ in range(5):
+                self.leafcards(top + Vector((r.gauss(0, 1.2), r.gauss(0, 1.2), r.gauss(0, 0.5))), Vector((0, 0, 1)), ph, 2)
+        for k in range(r.randint(6, 10)):
+            top = Vector((r.gauss(0, 2.0), r.gauss(0, 2.0), H * r.uniform(0.55, 0.95)))
+            drop = top.z * r.uniform(0.45, 1.05)
+            bot = top + Vector((r.gauss(0, 1.0), r.gauss(0, 1.0), -drop))
+            if bot.z < 0.0: bot.z = -0.1
+            sag = Vector((r.gauss(0, 1.0), r.gauss(0, 1.0), 0)) * 0.6
+            loop = r.random() < 0.35
+            n = 12
+            pts = []
+            for i in range(n + 1):
+                t = i / n
+                p = top.lerp(bot, t) + sag * math.sin(t * math.pi)
+                if loop: p += Vector((0, 0, 1.6 * math.sin(t * math.pi * 2) * (1 - t)))
+                pts.append(p)
+            self.tube(pts, 0.03, 0.018, 0.5, 1.0, ph, 4)
+            for i in range(0, n // 2, 2):
+                if r.random() < 0.6: self.leafcards(pts[i], Vector((0, 0, -1)), ph, 1)
+
+    def climber(self):
+        """0.2.102: a vine wound up a trunk (radius sp r, tapering as a trunk does), leaves standing off it"""
+        sp, r = self.sp, self.r
+        H = sp["h"] * r.uniform(0.8, 1.1)
+        R = sp["r"]
+        ph = r.random()
+        for k in range(2):
+            a0 = r.uniform(0, 2 * math.pi)
+            turns = r.uniform(2.0, 3.6) * (1 if k == 0 else -1)
+            n = 44
+            pts = []
+            for i in range(n + 1):
+                t = i / n
+                ang = a0 + t * turns * 2 * math.pi
+                rad = R * (1.0 - 0.4 * t) * 0.93
+                pts.append(Vector((math.cos(ang) * rad, math.sin(ang) * rad, t * H - 0.2)))
+            self.tube(pts, 0.05, 0.025, 0.0, 0.3, ph, 4)
+            for i in range(2, n + 1, 2):
+                p = pts[i]
+                out = Vector((p.x, p.y, 0)).normalized() * r.uniform(0.15, 0.4)
+                self.leafcards(p + out + Vector((0, 0, 0.25)), out, ph, 1 if i < n * 0.6 else 2)
+
     def tuft(self, p, ph):
         r = self.r
         n = r.randint(30, 38)
@@ -567,6 +644,8 @@ if __name__ == "__main__":
             elif form == "bamboo": t.bamboo()
             elif form == "clump": t.clump()
             elif form == "log": t.log()
+            elif form == "liana": t.crown_c = Vector((0, 0, sp["h"] * 0.8)); t.liana()
+            elif form == "climber": t.crown_c = Vector((0, 0, sp["h"] * 0.5)); t.climber()
             elif form == "pneu": t.crown_c = Vector((0, 0, 0.2)); t.pneumatophores()
             else: t.grow()
             nb, nl = len(t.bm_bark.faces), len(t.bm_leaf.faces)

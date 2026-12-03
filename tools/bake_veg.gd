@@ -32,10 +32,14 @@ const GEN := {"spottedgum0": ["spottedgum_0", 26.0], "spottedgum1": ["spottedgum
 	"tussock0": ["tussock_0", 0.75], "lomandra0": ["lomandra_0", 0.95], "bladygrass0": ["bladygrass_0", 1.2], "spinifex0": ["spinifex_0", 0.4],
 	"slashpine0": ["slashpine_0", 26.0], "log0": ["log_0", 0.6],
 	"groundfern0": ["groundfern_0", 1.0], "elephantear0": ["elephantear_0", 1.3], "brushshrub0": ["brushshrub_0", 1.8],
-	"greymangrove0": ["greymangrove_0", 6.5], "rivermangrove0": ["rivermangrove_0", 3.2], "redmangrove0": ["redmangrove_0", 7.0], "pneu0": ["pneu_0", 0.3]}
+	"greymangrove0": ["greymangrove_0", 6.5], "rivermangrove0": ["rivermangrove_0", 3.2], "redmangrove0": ["redmangrove_0", 7.0], "pneu0": ["pneu_0", 0.3],
+	# 0.2.102: the island
+	"fanpalm0": ["fanpalm_0", 7.5], "blackbean0": ["blackbean_0", 26.0], "beachalmond0": ["beachalmond_0", 13.0],
+	"ginger0": ["ginger_0", 2.0], "liana0": ["liana_0", 17.0], "climber0": ["climber_0", 12.0]}
 
 # the generated trees' textures, shared by all of them (the glbs' own copies are dropped once baked)
-const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": ["bark_ghost", "eucalypt_leaf"],
+const GEN_TEX := {"fanpalm": ["bark_palm", "fan_frond"], "blackbean": ["bark_fig", "blackbean_leaf"], "beachalmond": ["bark_mango", "almond_leaf"],
+	"ginger": ["bark_banana", "banana_frond"], "liana": ["bark_vine", "vine_leaf"], "climber": ["bark_vine", "vine_leaf"],"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": ["bark_ghost", "eucalypt_leaf"],
 	"redgum": ["bark_redgum", "eucalypt_leaf"], "paperbark": ["bark_paper", "paperbark_leaf"],
 	"tallowwood": ["bark_tallow", "eucalypt_leaf"], "brushbox": ["bark_brushbox", "brushbox_leaf"], "camphor": ["bark_camphor", "camphor_leaf"],
 	"fig": ["bark_fig", "fig_leaf"], "poinciana": ["bark_poinciana", "poinciana_leaf"], "jacaranda": ["bark_poinciana", "jacaranda_leaf"],

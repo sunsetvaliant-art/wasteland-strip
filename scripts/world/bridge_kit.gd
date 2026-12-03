@@ -26,7 +26,7 @@ static var bridges: Array = []    # [{P: PackedVector3Array (deck line, dense), 
 
 static func load_all() -> Array:
 	bridges.clear()
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/bridges.json"))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(WorldDef.file("res://assets/world/bridges.json")))
 	if typeof(d) != TYPE_DICTIONARY: return bridges
 	for b in d.bridges:
 		var raw := PackedVector3Array()

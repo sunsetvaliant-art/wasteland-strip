@@ -198,10 +198,14 @@ func _build_ui() -> void:
 	wl.text = "World:"
 	wrow.add_child(wl)
 	var wo := OptionButton.new()
-	wo.add_item("Full towns")
-	wo.add_item("Empty: no buildings, main roads and tracks only")
-	wo.selected = 1 if str(Settings.get_v("world_kind")) == "empty" else 0
-	wo.item_selected.connect(func(i): Settings.set_value("world_kind", "empty" if i == 1 else "full"))
+	# 0.2.102: Kinsale Island (generated, the tropics) first; the Tweed map kept
+	wo.add_item("Kinsale Island: tropical rainforest, beaches, four towns")
+	wo.add_item("Tweed Valley: full towns")
+	wo.add_item("Tweed Valley: empty (main roads and tracks only)")
+	wo.selected = 0 if str(Settings.get_v("world")) != "tweed" else (2 if str(Settings.get_v("world_kind")) == "empty" else 1)
+	wo.item_selected.connect(func(i):
+		Settings.set_value("world", "tropic" if i == 0 else "tweed")
+		if i > 0: Settings.set_value("world_kind", "empty" if i == 2 else "full"))
 	wrow.add_child(wo)
 	v.add_child(wrow)
 	v.add_child(play)

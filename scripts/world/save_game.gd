@@ -6,7 +6,7 @@ extends Node
 ##   user://character.save  you: where you are, health, what you're carrying and wearing. Everyone keeps their own.
 ## Both come back next time you start.
 
-const WORLD := "user://world.save"
+var WORLD := WorldDef.user_dir() + "world.save"          # 0.2.102: each world its own
 const CHAR := "user://character.save"
 const EVERY := 60.0
 var main

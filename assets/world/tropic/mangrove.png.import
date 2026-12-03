@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ehmth81l8j72"
+path="res://.godot/imported/mangrove.png-52f4efe3917303dc49dd1124eba18cff.image"
+
+[deps]
+
+source_file="res://assets/world/tropic/mangrove.png"
+dest_files=["res://.godot/imported/mangrove.png-52f4efe3917303dc49dd1124eba18cff.image"]
+
+[params]
+

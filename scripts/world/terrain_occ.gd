@@ -19,8 +19,8 @@ var _t := 0.0
 func setup(m) -> void:
 	main = m
 	if OS.get_environment("TERRAIN_OCC_OFF") != "": return
-	_g40 = FileAccess.get_file_as_bytes("res://assets/world/occ_h40.bin")
-	_g160 = FileAccess.get_file_as_bytes("res://assets/world/occ_h160.bin")
+	_g40 = FileAccess.get_file_as_bytes(WorldDef.file("res://assets/world/occ_h40.bin"))
+	_g160 = FileAccess.get_file_as_bytes(WorldDef.file("res://assets/world/occ_h160.bin"))
 	print("TERRAIN occluders ", _g40.size() > 0 and _g160.size() > 0)
 
 func _h(g: PackedByteArray, n: int, step: float, x: float, z: float) -> float:

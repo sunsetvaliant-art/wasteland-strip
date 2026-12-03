@@ -61,6 +61,9 @@ const DEF := {
 	"slashpine0": {}, "log0": {},
 	# 0.2.93: the mangroves, placed by their own map (assets/world/mangrove.png, tools/mangroves.py), not by group
 	"greymangrove0": {}, "rivermangrove0": {}, "redmangrove0": {}, "pneu0": {},
+	# 0.2.102: the island's own: fan palms, black bean, beach almond, ginger; the vines go with their trees (VINE_HOST)
+	"fanpalm0": {"wet": 0.25}, "blackbean0": {}, "beachalmond0": {"beach": 0.35}, "ginger0": {"under": 0.15},
+	"liana0": {}, "climber0": {},
 	"bush1": {}, "shrub1": {}, "shrub4": {}, "weed": {},
 }
 ## 0.2.99: imported and scanned plants no longer used anywhere (not loaded, not in the Forge palette)
@@ -79,8 +82,16 @@ const FOREST := {
 		"flametree0": 0.04, "hooppine0": 0.05, "spottedgum1": 0.06},
 	"dryscl": {"spottedgum0": 0.35, "spottedgum1": 0.3, "ironbark0": 0.35, "redgum0": 0.2, "redgum1": 0.2, "scribblygum0": 0.25,
 		"tallowwood0": 0.08, "ghostgum0": 0.04, "casuarina0": 0.05},
-	"swamp": {"paperbark0": 0.6, "paperbark1": 0.55, "swampmahogany0": 0.45, "casuarina0": 0.18, "cabbagepalm0": 0.15, "bangalow0": 0.08},
+	"swamp": {"fanpalm0": 0.35, "paperbark0": 0.6, "paperbark1": 0.55, "swampmahogany0": 0.45, "casuarina0": 0.18, "cabbagepalm0": 0.15, "bangalow0": 0.08},
 	"pine": {"hooppine0": 0.5, "slashpine0": 0.5},
+	# 0.2.102: the island (Far North Queensland): lowland rainforest thick with palms, figs and vines; upland
+	# rainforest with hoop pines and tree ferns in the cloud; littoral forest and pandanus behind the beaches
+	"lowland": {"fanpalm0": 0.5, "blackbean0": 0.3, "fig0": 0.4, "bangalow0": 0.55, "cabbagepalm0": 0.3, "lillypilly0": 0.3, "flametree0": 0.1, "treefern0": 0.12,
+		"camphor0": 0.05, "brushbox0": 0.08, "banana0": 0.12, "bamboo0": 0.04},
+	"upland": {"blackbean0": 0.15, "hooppine0": 0.3, "treefern0": 0.55, "fig0": 0.2, "lillypilly0": 0.3, "bangalow0": 0.25, "flametree0": 0.12,
+		"brushbox0": 0.15, "tallowwood0": 0.06},
+	"littoral": {"beachalmond0": 0.5, "pandanus0": 0.5, "casuarina0": 0.45, "cottonwood0": 0.4, "coconut0": 0.35, "cabbagepalm0": 0.15, "fig0": 0.08,
+		"lillypilly0": 0.08, "banksia0": 0.1},
 	# under the trees
 	"under_rain": {"groundfern0": 2.6, "elephantear0": 0.9, "brushshrub0": 0.35, "log0": 0.45, "lomandra0": 0.15},
 	"under_wetscl": {"groundfern0": 1.5, "lomandra0": 0.3, "log0": 0.5, "lantana0": 0.15, "elephantear0": 0.2, "brushshrub0": 0.2},
@@ -88,14 +99,24 @@ const FOREST := {
 		"lomandra0": 0.2},
 	"under_swamp": {"lomandra0": 0.6, "groundfern0": 0.4, "elephantear0": 0.35, "bladygrass0": 0.3, "log0": 0.15},
 	"under_pine": {"log0": 0.45, "groundfern0": 0.15, "lantana0": 0.08},
+	"under_lowland": {"ginger0": 0.8, "groundfern0": 2.0, "elephantear0": 1.4, "brushshrub0": 0.45, "log0": 0.4, "lomandra0": 0.15, "burrawang0": 0.2},
+	"under_upland": {"ginger0": 0.3, "groundfern0": 2.6, "elephantear0": 0.5, "brushshrub0": 0.35, "log0": 0.45, "lomandra0": 0.2},
+	"under_littoral": {"lomandra0": 0.8, "brushshrub0": 0.5, "bladygrass0": 0.4, "elephantear0": 0.2, "groundfern0": 0.2},
 }
 const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut", "palms", "palm4", "banana", "bamboo", "jacaranda",
 	"spottedgum0", "spottedgum1", "redgum0", "redgum1", "ghostgum0", "ghostgum1", "paperbark0", "paperbark1",
 	"tallowwood0", "brushbox0", "camphor0", "fig0", "poinciana0", "jacaranda0", "banksia0", "casuarina0", "cottonwood0",
 	"bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0",
 	"scribblygum0", "ironbark0", "blackbutt0", "swampmahogany0", "hooppine0", "lillypilly0", "flametree0", "mango0",
-	"frangipani0", "bottlebrush0", "macadamia0", "banana0", "bamboo0", "greymangrove0", "rivermangrove0", "redmangrove0"]
-const SMALL := ["groundfern0", "elephantear0", "brushshrub0", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
+	"frangipani0", "bottlebrush0", "macadamia0", "banana0", "bamboo0", "greymangrove0", "rivermangrove0", "redmangrove0",
+	"fanpalm0", "blackbean0", "beachalmond0", "liana0", "climber0"]
+const ISLAND_ONLY := ["fanpalm0", "blackbean0", "beachalmond0", "ginger0", "liana0", "climber0"]
+## 0.2.102: trees the island's vines grow on: [trunk radius at the foot, height] of the generated tree (the climber is
+## wound round a 0.5 m trunk; the liana's 17 m)
+const VINE_HOST := {"fig0": [1.05, 20.0], "lillypilly0": [0.3, 10.0], "flametree0": [0.36, 12.0], "brushbox0": [0.5, 22.0],
+	"blackbean0": [0.62, 26.0], "camphor0": [0.62, 16.0], "tallowwood0": [0.6, 30.0], "hooppine0": [0.5, 30.0],
+	"bangalow0": [0.0, 16.0], "cabbagepalm0": [0.0, 20.0], "fanpalm0": [0.0, 7.5]}
+const SMALL := ["ginger0", "groundfern0", "elephantear0", "brushshrub0", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
 
 var terrain: Terrain3D
 var mask: Image
@@ -180,17 +201,34 @@ func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 				if layers[n].cells[k]: layers[n].cells[k].queue_free()
 			layers[n].cells.clear()
 
+## 0.2.102: where the plant maps start (the Tweed's or the island's), and the mangrove map's corner
+var mx0 := X0
+var mz0 := Z0
+var mg0 := Vector2(-8960.0, -20480.0)
+var island := false
+## the island's forest types, by the code in vegmask2's alpha (tools/tropic/gen_island.py FT)
+const FT_CODE := {1: "rain", 2: "wetscl", 3: "dryscl", 4: "swamp", 6: "lowland", 7: "upland", 8: "littoral"}
+
 func setup(t: Terrain3D) -> void:
+	island = WorldDef.tropic()
 	terrain = t
 	if OS.get_environment("VEG_TREE_R") != "": TREE_R = float(OS.get_environment("VEG_TREE_R"))
-	mask = load("res://assets/vegmask.png")
-	mask2 = load("res://assets/vegmask2.png")
-	if ResourceLoader.exists("res://assets/vegmask_north.png"):
+	if island:
+		mask = load(WorldDef.DIR + "vegmask.png")
+		mask2 = load(WorldDef.DIR + "vegmask2.png")
+		roadmask = load(WorldDef.DIR + "roadmask.png")
+		mangmask = load(WorldDef.DIR + "mangrove.png")
+		mx0 = WorldDef.X0; mz0 = WorldDef.Z0; mg0 = Vector2(WorldDef.X0, WorldDef.Z0)
+	else:
+		mask = load("res://assets/vegmask.png")
+		mask2 = load("res://assets/vegmask2.png")
+	if island: pass
+	elif ResourceLoader.exists("res://assets/vegmask_north.png"):
 		mask_n = load("res://assets/vegmask_north.png")          # imported as Image, like the others
 		mask2_n = load("res://assets/vegmask2_north.png")
-	if ResourceLoader.exists("res://assets/roadmask.png"):
+	if not island and ResourceLoader.exists("res://assets/roadmask.png"):
 		roadmask = load("res://assets/roadmask.png")
-	if ResourceLoader.exists("res://assets/world/mangrove.png"):
+	if not island and ResourceLoader.exists("res://assets/world/mangrove.png"):
 		mangmask = load("res://assets/world/mangrove.png")
 	var t_solid := Time.get_ticks_msec()
 	for k in DEF:
@@ -198,6 +236,7 @@ func setup(t: Terrain3D) -> void:
 		# (the mangroves keep their bark's LODs: their trunks are hidden in the crowns and their roots are most of them)
 		# (0.2.95: the bark keeps its LODs again: the see-through trunks were the shader's (foliage.gdshader), not seams)
 		meshes[k] = load("res://assets/veg/%s.res" % k)
+		if not island and k in ISLAND_ONLY: continue          # (loaded for the Forge, placed on the island only)
 		for g in DEF[k]:
 			if not groups.has(g):
 				groups[g] = []
@@ -313,16 +352,18 @@ func cover_at(x: float, z: float) -> float:
 func sample(x: float, z: float) -> Color:
 	if z < Z0 and mask_n != null:
 		return _north(mask_n, x, z)
-	var px := clampi(int((x - X0) / MPX), 0, mask.get_width() - 1)
-	var pz := clampi(int((z - Z0) / MPX), 0, mask.get_height() - 1)
-	return mask.get_pixel(px, pz)
+	var px := int((x - mx0) / MPX)
+	var pz := int((z - mz0) / MPX)
+	if island and (px < 0 or pz < 0 or px >= mask.get_width() or pz >= mask.get_height()): return Color(0, 0, 0, 0)
+	return mask.get_pixel(clampi(px, 0, mask.get_width() - 1), clampi(pz, 0, mask.get_height() - 1))
 
 func sample2(x: float, z: float) -> Color:
 	if z < Z0 and mask2_n != null:
 		return _north(mask2_n, x, z)
-	var px := clampi(int((x - X0) / MPX), 0, mask2.get_width() - 1)
-	var pz := clampi(int((z - Z0) / MPX), 0, mask2.get_height() - 1)
-	return mask2.get_pixel(px, pz)
+	var px := int((x - mx0) / MPX)
+	var pz := int((z - mz0) / MPX)
+	if island and (px < 0 or pz < 0 or px >= mask2.get_width() or pz >= mask2.get_height()): return Color(0, 0, 1, 0)
+	return mask2.get_pixel(clampi(px, 0, mask2.get_width() - 1), clampi(pz, 0, mask2.get_height() - 1))
 
 func _north(img: Image, x: float, z: float) -> Color:
 	var px := int((x - XN) / MPX)
@@ -345,10 +386,10 @@ func _north(img: Image, x: float, z: float) -> Color:
 func road_clearance(x: float, z: float) -> float:
 	if roadmask == null:
 		return 15.0
-	if z < Z0 and x < XN:
+	if not island and z < Z0 and x < XN:
 		return 15.0          # 0.2.84: the Queensland ground west of the strip has no roads (the mask would repeat its edge)
-	var fx := (x - X0) / 5.0
-	var fz := (z - Z0) / 5.0
+	var fx := (x - mx0) / 5.0
+	var fz := (z - mz0) / 5.0
 	var ix := clampi(int(fx), 0, roadmask.get_width() - 2)
 	var iz := clampi(int(fz), 0, roadmask.get_height() - 2)
 	var tx := clampf(fx - ix, 0, 1)
@@ -362,8 +403,8 @@ func road_clearance(x: float, z: float) -> float:
 ## r = 0 off them. 10 m pixels from (-8960, -20480).
 func mangrove_at(x: float, z: float) -> Color:
 	if mangmask == null: return Color(0, 0, 0, 0)
-	var px := int((x + 8960.0) / 10.0)
-	var pz := int((z + 20480.0) / 10.0)
+	var px := int((x - mg0.x) / 10.0)
+	var pz := int((z - mg0.y) / 10.0)
 	if px < 0 or pz < 0 or px >= mangmask.get_width() or pz >= mangmask.get_height(): return Color(0, 0, 0, 0)
 	var c := mangmask.get_pixel(px, pz)
 	if c.r < 0.5: return Color(0, 0, 0, 0)
@@ -408,6 +449,14 @@ func forest_type(x: float, z: float, m := Color(-1, 0, 0, 0)) -> String:
 	var h := _height(x, z)
 	if is_nan(h): h = 20.0
 	var t := ""
+	if island:
+		# 0.2.102: the island says which forest it is (lowland and upland rainforest, littoral behind the beaches,
+		# paperbark swamp, open woodland on the lee ridges)
+		var code := roundi(sample2(x, z).a * 255.0 / 20.0)
+		t = FT_CODE.get(code, "lowland")
+		if _ft_cache.size() > 60000: _ft_cache.clear()
+		_ft_cache[key] = t
+		return t
 	if _plant_block(x, z, h) != Vector3.ZERO: t = "pine"
 	elif m.a > 0.35 and h < 12.0: t = "swamp"
 	else:
@@ -621,6 +670,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				"tree":
 					var p := m.r * 0.95 + m.g * 0.26 + m.b * 0.14 + m.a * 0.42 + 0.05
 					if m2.g > 0.4: p *= 0.05      # cane paddocks stay open
+					if island: p *= 0.8           # 0.2.102: (the palms come in clumps and the vines with their trees: as many again)
 					if rng.randf() > p: continue
 					var gw := {"forest": m.r, "beach": m.g * 1.5, "town": m.b * 0.8, "wet": m.a * 0.7, "open": 0.12 * (1.0 - m.r)}
 					var tot := 0.0
@@ -637,19 +687,19 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 						if ft == "pine":
 							_plantation(per, x0 + i * step, z0 + j * step, step, rng)
 							continue
-						if ft == "rain" and rng.randf() < 0.35:
+						if (ft == "rain" or ft == "lowland" or ft == "upland") and rng.randf() < (0.35 if ft == "rain" else 0.22):
 							# the rainforest closes over: more trees (a second one in this spot's cell)
 							var x2 := x0 + (i + rng.randf()) * step
 							var z2 := z0 + (j + rng.randf()) * step
 							var h2 := _height(x2, z2)
 							if not is_nan(h2) and h2 > 0.4 and road_clearance(x2, z2) > 4.0 and not Buildings.blocked(x2, z2, 3.0):
-								var k2 := _pick(rng, "rain")
+								var k2 := _pick(rng, ft)
 								if k2 != "":
 									if not per.has(k2): per[k2] = []
 									per[k2].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), Vector3(x2, h2 - 0.05, z2)))
 					kind = _pick(rng, grp)
 					sc = rng.randf_range(0.65, 1.4)
-					if ft in ["rain", "wetscl"]: sc = rng.randf_range(0.85, 1.5)          # tall closed forest
+					if ft in ["rain", "wetscl", "lowland", "upland"]: sc = rng.randf_range(0.85, 1.5)          # tall closed forest
 					if rng.randf() < 0.06 and grp in ["forest", "open", "rain", "wetscl", "dryscl"]: sc = rng.randf_range(1.6, 2.1)      # the odd giant standing over the rest
 				"small":
 					var pu := m.r * 0.7
@@ -657,7 +707,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					var rr := rng.randf()
 					rr /= max(density, 0.1)
 					var pd := clampf((m.g - 0.3) * 0.6, 0.0, 0.35)          # 0.2.87: the dunes: spinifex
-					if m.r > 0.35 and forest_type(x, z, m) == "rain": pu = minf(pu * 1.5, 0.95)      # a thick understorey
+					if m.r > 0.35 and forest_type(x, z, m) in ["rain", "lowland", "upland"]: pu = minf(pu * 1.5, 0.95)      # a thick understorey
 					if rr < pd: kind = _pick(rng, "dune")
 					elif rr < pd + pu: kind = _pick(rng, "under_" + forest_type(x, z, m) if m.r > 0.35 else "under")
 					elif rr < pd + pu + pe: kind = _pick(rng, "edge")
@@ -667,10 +717,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					# 0.2.92: the forest floor: litter under the trees (its forest's kind), little grass under a closed one
 					if m.r > 0.3 and m.b < 0.4:
 						var ftg := forest_type(x, z, m)
-						if rng.randf() < m.r * (0.55 if ftg in ["rain", "pine"] else 0.35):
-							kind = "_litter_" + {"rain": "rain", "wetscl": "rain", "swamp": "rain", "pine": "pine"}.get(ftg, "dry")
+						if rng.randf() < m.r * (0.55 if ftg in ["rain", "pine", "lowland", "upland"] else 0.35):
+							kind = "_litter_" + {"rain": "rain", "wetscl": "rain", "swamp": "rain", "pine": "pine", "lowland": "rain", "upland": "rain", "littoral": "rain"}.get(ftg, "dry")
 							sc = rng.randf_range(0.8, 1.3)
-						elif ftg in ["rain", "pine"] and rng.randf() < 0.85:
+						elif ftg in ["rain", "pine", "lowland", "upland"] and rng.randf() < 0.85:
 							continue
 					# cards: pictures of the grass_medium_01 clumps, dense and cheap
 					var pg := (1.0 - m.r * 0.6) * (1.0 - m.g) * (1.0 - m.b) * 0.9
@@ -769,10 +819,21 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				if kind.begins_with("_litter_") and absf(h - mid) > 0.08 * sc: basis = basis.scaled(Vector3(0.6, 1.0, 0.6))
 			if layer == "tree" and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
 			per[kind].append(Transform3D(basis, Vector3(x, h - sink, z)))
+			# 0.2.102: vines in the island's rainforest: lianas hanging out of the crowns, climbers wound up the trunks
+			if island and layer == "tree" and VINE_HOST.has(kind) and forest_type(x, z, m) in ["lowland", "upland", "rain"]:
+				var vh: Array = VINE_HOST[kind]
+				if rng.randf() < 0.11 and meshes.get("liana0") != null:
+					if not per.has("liana0"): per["liana0"] = []
+					per["liana0"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc * float(vh[1]) / 17.0 * rng.randf_range(0.8, 1.02)), Vector3(x, h - 0.1, z)))
+				if float(vh[0]) > 0.0 and rng.randf() < 0.2 and meshes.get("climber0") != null:
+					if not per.has("climber0"): per["climber0"] = []
+					var cxz := sc * float(vh[0]) / 0.5
+					var cy := sc * minf(float(vh[1]) * 0.55, 14.0) / 12.0
+					per["climber0"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(cxz, cy, cxz)), Vector3(x, h - 0.05, z)))
 			# bananas, bamboo and palms come in clumps; ferns in drifts
 			var extra := 0
-			if layer == "tree" and kind in ["banana", "bamboo", "banana0", "bamboo0", "bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0"]: extra = rng.randi_range(1, 3)
-			elif layer == "small" and kind in ["groundfern0", "elephantear0"]: extra = rng.randi_range(0, 2)
+			if layer == "tree" and kind in ["banana", "bamboo", "banana0", "bamboo0", "bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0", "fanpalm0"]: extra = rng.randi_range(0, 2) if island else rng.randi_range(1, 3)
+			elif layer == "small" and kind in ["groundfern0", "elephantear0", "ginger0"]: extra = rng.randi_range(0, 2)
 			for _c in extra:
 				var ca := rng.randf() * TAU
 				var cr := rng.randf_range(1.6, 4.2) if layer == "tree" else rng.randf_range(0.5, 1.4)
@@ -823,6 +884,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 		var body := StaticBody3D.new()
 		body.set_meta("trees", true)
 		for kind in per:
+			if kind == "liana0" or kind == "climber0": continue          # (vines: no trunk of their own)
 			for ki in (per[kind] as Array).size():
 				var xf: Transform3D = per[kind][ki]
 				var cs2 := CollisionShape3D.new()

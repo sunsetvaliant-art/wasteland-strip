@@ -38,12 +38,12 @@ var _dirty := {}                   # cells whose LOD mesh needs rebuilding
 var _t := 0.0
 
 static func available() -> bool:
-	return FileAccess.file_exists("res://assets/world/buildings.json")
+	return FileAccess.file_exists(WorldDef.file("res://assets/world/buildings.json"))
 
 func setup(m) -> void:
 	main = m
 	inst = self
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/buildings.json"))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(WorldDef.file("res://assets/world/buildings.json")))
 	if typeof(d) != TYPE_DICTIONARY:
 		return
 	lots = d.lots
@@ -179,10 +179,10 @@ func _clear_roads() -> void:
 	print("BUILDINGS off the roads: %d moved, %d left out, in %d ms" % [moved, dropped, Time.get_ticks_msec() - t0])
 	# BAKE_LOTS=1: write the cleared list back into the project so the shipped file needs no work at load
 	if OS.get_environment("BAKE_LOTS") != "" and moved + dropped > 0:
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/buildings.json"))
+		var d = JSON.parse_string(FileAccess.get_file_as_string(WorldDef.file("res://assets/world/buildings.json")))
 		d.lots = lots
 		d.ver = lots_ver
-		var f := FileAccess.open(ProjectSettings.globalize_path("res://assets/world/buildings.json"), FileAccess.WRITE)
+		var f := FileAccess.open(ProjectSettings.globalize_path(WorldDef.file("res://assets/world/buildings.json")), FileAccess.WRITE)
 		f.store_string(JSON.stringify(d, "", false, true))
 		print("BUILDINGS baked the cleared lot list")
 
@@ -352,10 +352,10 @@ func _house_styles() -> void:
 	lots_ver += "+styles1"
 	print("BUILDINGS house styles: %d shacks, %d 70s units, %d estate homes in %d ms" % [counts.shack, counts.units70, counts.estate, Time.get_ticks_msec() - t0])
 	if OS.get_environment("BAKE_LOTS") != "":
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/buildings.json"))
+		var d = JSON.parse_string(FileAccess.get_file_as_string(WorldDef.file("res://assets/world/buildings.json")))
 		d.lots = lots
 		d.ver = lots_ver
-		var f := FileAccess.open(ProjectSettings.globalize_path("res://assets/world/buildings.json"), FileAccess.WRITE)
+		var f := FileAccess.open(ProjectSettings.globalize_path(WorldDef.file("res://assets/world/buildings.json")), FileAccess.WRITE)
 		f.store_string(JSON.stringify(d, "", false, true))
 		print("BUILDINGS baked the styled lot list")
 
@@ -434,10 +434,10 @@ func _clear_cliffs() -> void:
 	lots_ver += "+steep1"
 	print("BUILDINGS off the cliffs: %d left out" % dropped)
 	if OS.get_environment("BAKE_LOTS") != "":
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/buildings.json"))
+		var d = JSON.parse_string(FileAccess.get_file_as_string(WorldDef.file("res://assets/world/buildings.json")))
 		d.lots = lots
 		d.ver = lots_ver
-		var f := FileAccess.open(ProjectSettings.globalize_path("res://assets/world/buildings.json"), FileAccess.WRITE)
+		var f := FileAccess.open(ProjectSettings.globalize_path(WorldDef.file("res://assets/world/buildings.json")), FileAccess.WRITE)
 		f.store_string(JSON.stringify(d, "", false, true))
 		print("BUILDINGS baked the lot list (cliffs)")
 

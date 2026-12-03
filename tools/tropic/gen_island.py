@@ -1,0 +1,1089 @@
+"""0.2.102: the tropical island (a Far North Queensland high island: rainforest ranges straight down to the sea, long
+surf beaches between rocky headlands on the weather (east) side, a mangrove estuary and mud flats on the sheltered
+west, two rivers, a coral reef flat in the north). Generated, not real: every run with the same SEED gives the same
+island.
+
+The game's frame: 15,360 m square from (-10240, -10240), x east, z south; 3072 x 3072 cells of 5 m (Terrain3D regions
+x -2..0, z -2..0). Height in metres over the sea.
+
+Stages (each cached in WORK as .npy so later stages can be re-run alone: STAGE=coast python3 ...):
+  shape    the land: an outline and an uplift map along the ranges
+  erode    stream-power erosion at 20 m (fastscape), the coarse ranges and valleys
+  detail   up to 5 m, rock texture noise, particle erosion, talus
+  coast    sea floor, beaches built out across the bays, dunes, rocky points, reef, mud flats
+  rivers   the two rivers and their creeks traced from the drainage, beds dug, flood plains laid
+  towns    four town sites levelled
+  roads    road lines found across the country (A* on grade), profiles, cut and fill, bridges
+  out      everything the game reads (assets/world/tropic/*)
+usage: python3 tools/tropic/gen_island.py [stage]   (runs from that stage on; default all)"""
+import json, math, os, struct, sys, time, gzip
+import numpy as np
+from scipy import ndimage
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import erode as E
+
+SEED = 7102
+GAME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WORK = os.environ.get("WORK", "/tmp/trop")
+OUT = os.path.join(GAME, "assets", "world", "tropic")
+os.makedirs(WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
+X0 = Z0 = -10240.0
+SIZE = 15360.0
+N5 = 3072                   # 5 m
+N20 = 768                   # 20 m
+T0 = time.time()
+
+def log(*a):
+    print("[%6.1fs]" % (time.time() - T0), *a, flush=True)
+
+def save(name, a): np.save(os.path.join(WORK, name + ".npy"), a)
+def load(name): return np.load(os.path.join(WORK, name + ".npy"))
+
+# ---------------------------------------------------------------- noise
+def fbm(n, oct_res, gains, seed, warp=None):
+    """sum of smooth random octaves: oct_res = grid cells across for each octave"""
+    rng = np.random.default_rng(seed)
+    out = np.zeros((n, n), np.float32)
+    for r, g in zip(oct_res, gains):
+        a = rng.standard_normal((r + 3, r + 3)).astype(np.float32)
+        z = ndimage.zoom(a, (n + 3 * n / r) / (r + 3), order=3)
+        o = int(1.5 * n / r) // 2
+        out += g * z[o:o + n, o:o + n][:n, :n]
+    return out
+
+def ridged(n, oct_res, gains, seed):
+    rng = np.random.default_rng(seed)
+    out = np.zeros((n, n), np.float32)
+    for r, g in zip(oct_res, gains):
+        a = rng.standard_normal((r + 3, r + 3)).astype(np.float32)
+        z = ndimage.zoom(a, (n + 3 * n / r) / (r + 3), order=3)
+        o = int(1.5 * n / r) // 2
+        z = z[o:o + n, o:o + n][:n, :n]
+        out += g * (1.0 - np.abs(np.tanh(z * 1.2)))
+    return out
+
+def grid_km(n):
+    s = SIZE / 1000.0 / n
+    v, u = np.mgrid[0:n, 0:n].astype(np.float32)
+    return (u + 0.5) * s, (v + 0.5) * s      # u east, v south, km from the north-west corner
+
+def seg_dist(u, v, pts):
+    """distance (km) to a polyline and the polyline parameter (0..1) at the nearest point"""
+    best = np.full(u.shape, 1e9, np.float32); par = np.zeros(u.shape, np.float32)
+    L = [0.0]
+    for a, b in zip(pts[:-1], pts[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    for k, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+        ax, ay = a; bx, by = b
+        dx, dy = bx - ax, by - ay
+        l2 = dx * dx + dy * dy
+        t = np.clip(((u - ax) * dx + (v - ay) * dy) / l2, 0, 1)
+        d = np.hypot(u - ax - t * dx, v - ay - t * dy)
+        m = d < best
+        best[m] = d[m]; par[m] = ((L[k] + t * math.sqrt(l2)) / L[-1])[m]
+    return best, par
+
+# ---------------------------------------------------------------- the island's plan (km, u east, v south)
+# the range: peaks along a spine, heights as a share of the highest (about 1,080 m)
+SPINE = [(4.9, 3.3, 0.35), (6.0, 4.0, 0.75), (7.0, 5.4, 1.0), (7.7, 7.0, 0.62), (7.9, 8.2, 0.34), (8.5, 9.6, 0.62),
+         (9.0, 10.9, 0.86), (9.5, 12.0, 0.6), (9.8, 12.7, 0.3)]
+# a spur off the main peak east to the headland between the beaches
+SPUR = [(7.0, 5.4, 0.7), (9.2, 6.8, 0.45), (11.6, 7.6, 0.3), (12.9, 7.9, 0.16)]
+# the west river's valley (saddle to the estuary) and the east river's (saddle to the beach)
+RIVER_W = [(7.6, 8.0), (6.0, 8.9), (4.6, 9.9), (3.4, 10.6), (2.2, 11.2)]
+RIVER_E = [(8.1, 8.3), (9.6, 8.9), (11.0, 9.5), (12.6, 9.9)]
+# the land: blobs (centre u, v, radii, rotation deg)
+BLOBS = [(7.6, 7.7, 4.6, 5.9, -14), (4.9, 10.2, 2.6, 2.3, 10), (6.2, 3.7, 3.0, 1.9, -25), (10.4, 11.3, 2.6, 2.2, 20),
+         (10.8, 5.4, 2.0, 2.3, 0)]
+# bays cut into the outline (u, v, radius km, depth) and points pushed out (the headlands)
+BAYS = [(13.7, 5.6, 2.4, 0.33), (13.9, 10.4, 2.7, 0.33), (6.5, 1.9, 1.3, 0.4), (8.6, 14.5, 1.6, 0.35), (1.6, 7.6, 1.4, 0.3)]
+POINTS = [(12.9, 7.95, 0.55, 0.25), (12.0, 3.7, 0.6, 0.2), (12.3, 12.8, 0.6, 0.2), (4.6, 2.4, 0.5, 0.15), (5.2, 13.3, 0.5, 0.12)]
+# towns: (name, u, v, radius m, kind)
+TOWNS = [("Port Kinsale", 3.15, 11.05, 380, "port"), ("Cassowary Creek", 7.9, 8.25, 230, "hill"),
+         ("Rainbow Beach", 12.45, 10.55, 300, "surf"), ("Turtle Bay", 6.35, 1.75, 260, "bay")]
+
+def stage_shape():
+    n = N20
+    u, v = grid_km(n)
+    # outline: smooth union of the blobs, warped
+    wu = fbm(n, [4, 9, 20], [0.55, 0.25, 0.09], SEED + 1)
+    wv = fbm(n, [4, 9, 20], [0.55, 0.25, 0.09], SEED + 2)
+    uu, vv = u + wu, v + wv
+    # the land: a width either side of the range (wider through the middle), the west plain and the south-east
+    # hills as lobes, then the coast made ragged at every scale
+    ds_, ts_ = seg_dist(uu, vv, [(p[0], p[1]) for p in SPINE])
+    wsp = np.interp(ts_, [0, 0.15, 0.45, 0.75, 1.0], [1.7, 3.6, 4.4, 3.8, 1.7])
+    F = 1.0 - ds_ / wsp
+    for cu, cv, ru, rv, rot in BLOBS[1:]:
+        c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+        x = (uu - cu) * c + (vv - cv) * s_
+        y = -(uu - cu) * s_ + (vv - cv) * c
+        f = 1.0 - np.sqrt((x / ru) ** 2 + (y / rv) ** 2)
+        F = np.log(np.exp(F * 5) + np.exp(f * 5)) / 5
+    F += fbm(n, [5, 11, 24, 50, 100], [0.13, 0.08, 0.045, 0.025, 0.012], SEED + 3)
+    for bu, bv, br, bd in BAYS: F -= bd * np.exp(-((u - bu) ** 2 + (v - bv) ** 2) / br ** 2)
+    for bu, bv, br, bd in POINTS: F += bd * np.exp(-((u - bu) ** 2 + (v - bv) ** 2) / br ** 2)
+    # the estuary: a bay where the west river comes out; a smaller one on the east where it reaches the beach
+    dW, _ = seg_dist(u, v, [(3.6, 10.5), (2.0, 11.3), (0.8, 11.8)])
+    F -= 0.22 * np.exp(-(dW / 0.55) ** 2)
+    land = F > 0.0
+    lab, nl = ndimage.label(land)
+    if nl > 1:
+        big = np.argmax(np.bincount(lab.ravel())[1:]) + 1
+        land = lab == big
+    land = ndimage.binary_fill_holes(land)
+    # uplift: the spine and the spur, low everywhere else; troughs down the river valleys
+    U = np.zeros((n, n), np.float32)
+    for line, w in ((SPINE, 1.55), (SPUR, 1.0)):
+        d, t = seg_dist(uu * 0.92 + u * 0.08, vv * 0.92 + v * 0.08, [(p[0], p[1]) for p in line])
+        hs = np.interp(t, np.linspace(0, 1, len(line)), [p[2] for p in line])
+        U = np.maximum(U, hs * np.exp(-(d / w) ** 2))
+    U += 0.09 * np.clip(F * 3, 0, 1)                             # coastal hills
+    for line, w, depth in ((RIVER_W, 0.7, 0.55), (RIVER_E, 0.45, 0.4)):
+        d, _ = seg_dist(u, v, line)
+        U *= 1.0 - depth * np.exp(-(d / w) ** 2)
+    # the west lowlands (the plain the river winds across) stay low
+    dp = np.hypot((u - 3.6) / 2.4, (v - 10.2) / 1.6)
+    U *= 1.0 - 0.75 * np.exp(-dp ** 2)
+    U *= np.clip(ndimage.distance_transform_edt(land) * 20 / 400.0, 0, 1) ** 0.6      # ease down to the coast
+    U[~land] = 0
+    # rock hardness: bands of harder rock (they stand up as ridges and headlands)
+    hard = np.clip(0.5 + fbm(n, [5, 12, 26], [0.45, 0.25, 0.12], SEED + 4), 0, 1)
+    save("land20", land); save("U20", U); save("F20", F); save("hard20", hard.astype(np.float32))
+    log("shape: land %.1f km^2" % (land.sum() * 0.0004))
+
+def stage_erode():
+    land = load("land20"); U = load("U20"); hard = load("hard20")
+    n = N20
+    base = ~land
+    h0 = (U * 120 + fbm(n, [12, 30, 70], [6, 3, 1.5], SEED + 5)).astype(np.float64)
+    h0[base] = 0
+    K = (2.2e-5 * (1.35 - 0.85 * hard)).astype(np.float64)
+    Um = (U * 0.0012).astype(np.float64)
+    # rain: the trade winds come from the east-south-east, the eastern slopes and the tops get the most
+    u, v = grid_km(n)
+    rain = (1.0 + 0.5 * np.clip((u - 6.5) / 6.0, -0.6, 1) + 0.6 * U).astype(np.float64)
+    h = E.fastscape(h0, Um, K, base, 20.0, int(os.environ.get("FS_IT", "420")), 2.5e4, m=0.45, kd=0.004, rain=rain, log=log, jitter=1.5, seed=SEED)
+    h[base] = 0
+    top = float(h.max())
+    h = h / top * 1080.0
+    log("erode: max %.0f m (scaled from %.0f)" % (h.max(), top))
+    save("h20", h.astype(np.float32))
+    shade(h.astype(np.float32), 20.0, "h20", water=0.01)
+
+def up4(a, order=3):
+    return ndimage.zoom(a.astype(np.float32), 4, order=order)
+
+def stage_detail():
+    h20 = load("h20"); hard20 = load("hard20"); land20 = load("land20")
+    h = up4(h20)
+    hard = np.clip(up4(hard20, 1), 0, 1)
+    landf = up4(land20.astype(np.float32), 1)
+    n = N5
+    gy, gx = np.gradient(h, 5.0)
+    slope = np.hypot(gx, gy)
+    # rock texture: ridged noise, more on the steep and the high ground
+    r = ridged(n, [48, 110, 260, 600], [1.0, 0.55, 0.3, 0.15], SEED + 11) - 1.5
+    amp = (2.0 + 0.012 * np.clip(h, 0, None)) * np.clip(0.3 + slope * 1.4, 0, 1.6)
+    h = h + r * amp * (landf > 0.5)
+    # bluffs: the hard bands step (strata), on the high ground only
+    T = 18.0
+    ter = np.floor(h / T) * T + T * np.clip((h / T - np.floor(h / T) - 0.35) / 0.3, 0, 1)
+    wb = np.clip((hard - 0.62) / 0.2, 0, 1) * np.clip((h - 120) / 150, 0, 1) * 0.45
+    h = h * (1 - wb) + ter * wb
+    h = np.where(landf > 0.5, np.maximum(h, 0.3), -8.0).astype(np.float64)
+    log("detail: droplets")
+    h = E.droplets(h, int(os.environ.get("DROPS", "1400000")), SEED, 5.0, hard.astype(np.float64), minh=0.6,
+                   cap=6.0, erode=0.25, depo=0.25, evap=0.012, life=120, rad=2, maxstep=1.5)
+    log("detail: talus")
+    h = E.thermal(h, 6, 5.0 * 0.95, 0.3, 0.5)          # nothing steeper than ~44 degrees but the bluffs
+    # the rills the drops cut were too even (corrugated hillsides from afar): soften them by half
+    hs_ = ndimage.gaussian_filter(h, 1.6)
+    h = np.where(h > 1.0, h * 0.5 + hs_ * 0.5, h)
+    h = np.where(landf > 0.5, np.maximum(h, 0.3), 0.0)
+    save("h5d", h.astype(np.float32)); save("hard5", hard.astype(np.float32))
+    shade(h[::2, ::2].astype(np.float32), 10.0, "h5d", water=0.01)
+    log("detail: max %.0f" % h.max())
+
+def exposure(land20, ang_deg, reach_km):
+    """1 where the sea is open to swell from ang (deg from north, clockwise), 0 in the lee of the land"""
+    a = math.radians(ang_deg)
+    du, dv = math.sin(a), -math.cos(a)            # toward where the swell comes from
+    acc = np.zeros_like(land20)
+    steps = int(reach_km * 1000 / 20)
+    for k in range(3, steps, 2):
+        acc |= ndimage.shift(land20.astype(np.uint8), (-dv * k, -du * k), order=0, cval=0).astype(bool)
+    ex = (~acc).astype(np.float32)
+    # on the land: the exposure of the nearest sea
+    _, (ii, jj) = ndimage.distance_transform_edt(land20, return_indices=True)
+    return ex[ii, jj]
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+def stage_coast():
+    h = load("h5d").astype(np.float32); hard = load("hard5")
+    n = N5
+    land = h > 0.0
+    lab, nl = ndimage.label(land)
+    if nl > 1: land = lab == (np.argmax(np.bincount(lab.ravel())[1:]) + 1)
+    land = ndimage.binary_fill_holes(land)
+    land20 = land[::4, ::4]
+    ex = np.maximum(exposure(land20, 110, 9), 0.7 * exposure(land20, 60, 9))
+    ex = np.clip(up4(ndimage.gaussian_filter(ex, 22), 1), 0, 1)
+    # how convex the coast is here (a point sticks out: rock; a bay curves in: sand)
+    lf = ndimage.gaussian_filter(land.astype(np.float32), 90)
+    convex = np.clip((0.5 - lf) * 3.0, -1, 1)          # >0 where little land round about: out on a point
+    nz = fbm(n, [20, 60], [1.0, 0.5], SEED + 21)
+    rocky = np.clip((hard - 0.55) * 4 + convex * 2.2 + nz * 0.5, 0, 1)
+    # beaches build out across the bays: the outline smoothed, where it's open to the swell and not rock
+    sm = ndimage.gaussian_filter(land.astype(np.float32), 50) > 0.42
+    fillz = sm & ~land & (ex > 0.35) & (ndimage.gaussian_filter(rocky, 20) < 0.55)
+    land2 = land | fillz
+    land2 = ndimage.binary_opening(land2, iterations=3) | land
+    land2 = ndimage.binary_fill_holes(land2)
+    dl = ndimage.distance_transform_edt(land2) * 5.0          # metres inland
+    ds = ndimage.distance_transform_edt(~land2) * 5.0         # metres out to sea
+    # the kind of shore, carried along it (seen from the land and the sea alike)
+    ex_s = ex; rk = ndimage.gaussian_filter(rocky, 6)
+    sandy = np.clip(0.55 + (ex_s - 0.3) * 2, 0, 1) * (1 - smoothstep(0.45, 0.7, rk))
+    low = ndimage.gaussian_filter(np.clip((25.0 - ndimage.grey_dilation(h[::4, ::4], size=9)) / 15.0, 0, 1), 6)
+    low = up4(low, 1)
+    u_, v_ = grid_km(n)
+    estu = np.exp(-(((u_ - 2.4) / 2.2) ** 2 + ((v_ - 11.0) / 1.8) ** 2))
+    muddy = np.clip((0.4 - ex_s) * 4, 0, 1) * np.clip(low * 1.3, 0, 1) * np.clip(estu * 2.0 + 0.15, 0, 1)
+    muddy = np.clip(ndimage.gaussian_filter(muddy, 12) * 1.6, 0, 1)
+    rk = smoothstep(0.45, 0.7, rk) * (1 - muddy)
+    sandy = sandy * (1 - muddy)
+    nb = fbm(n, [30, 90, 200], [1.0, 0.5, 0.25], SEED + 22)
+    out = h.copy()
+    # ---- the sea floor
+    shelf = -np.minimum(2.0 + ds * 0.011 + np.maximum(ds - 1200, 0) * 0.012, 55.0) + nb * 1.2
+    beachf = -(ds / 11.0)                                                    # the beach face
+    bar = 1.3 * np.exp(-((ds - 115) / 30) ** 2)                              # the bar the waves break on
+    sandsea = np.maximum(np.where(ds < 26, beachf, -2.4 - (ds - 26) * 0.006) + bar, shelf)
+    sandsea = np.minimum(sandsea, -0.15)
+    platform = -0.5 + 0.9 * np.clip(nb * 1.6 + fbm(n, [300, 700], [0.6, 0.4], SEED + 23), -1, 1)
+    rocksea = np.where(ds < 45, platform, np.maximum(platform - (ds - 45) * 0.08, shelf))
+    mudsea = np.maximum(-0.25 - ds * 0.0012 + nb * 0.15, shelf * 0.5)       # the mud flats: shallow a long way out
+    fade = smoothstep(500, 1600, ds)                                         # far out it's all just the shelf
+    sandsea = sandsea * (1 - fade) + shelf * fade
+    mudsea = mudsea * (1 - fade) + shelf * fade
+    sea = shelf * (1 - np.maximum(sandy, np.maximum(rk, muddy))) + sandsea * sandy + rocksea * rk + mudsea * muddy
+    # the reef: a flat 300-700 m off the north and north-west coast, a lagoon behind it
+    u, v = grid_km(n)
+    reefz = np.clip((5.5 - v) / 1.5, 0, 1) * np.clip((9.5 - u) / 2, 0, 1)
+    reefb = np.exp(-((ds - 520) / 170) ** 2) * reefz * np.clip(0.55 + nb * 0.8 + fbm(n, [150, 400], [0.7, 0.3], SEED + 24), 0, 1)
+    sea = np.where(reefb > 0.03, np.maximum(sea, -0.55 - 3.0 * (1 - np.clip(reefb * 2.2, 0, 1))), sea)
+    lagoon = np.exp(-((ds - 260) / 120) ** 2) * reefz
+    sea = np.where(lagoon > 0.3, np.minimum(sea, -2.2 + nb * 0.6), sea)
+    sea = np.minimum(sea, -0.12)
+    # ---- on land near the shore
+    lnd = np.maximum(h, 0.3)
+    # sand: beach face, berm, foredune, swale behind
+    dune_h = 5.5 + 3.0 * np.clip(nb + 0.3, 0, 1.5)
+    prof = np.where(dl < 28, dl / 28 * 1.9, 1.9 + (dune_h - 1.9) * smoothstep(40, 85, dl) - (dune_h - 2.5) * smoothstep(95, 150, dl) * 0.7)
+    sandland = np.where(dl < 32, prof, np.maximum(lnd, prof))
+    sandland = sandland * (1 - smoothstep(130, 220, dl)) + lnd * smoothstep(130, 220, dl)
+    # rock: a cliff up from the platform
+    cliff_h = 7 + 18 * np.clip(hard + nb * 0.5, 0, 1)
+    rockland = np.maximum(lnd, cliff_h * smoothstep(2, 30, dl) + platform * 0.3 * (dl < 4))
+    rockland = rockland * (1 - smoothstep(60, 160, dl)) + np.maximum(lnd, cliff_h * 0.9) * smoothstep(60, 160, dl)
+    rockland = np.maximum(rockland, lnd)
+    # mud: the land runs out flat and low (the mangroves' ground)
+    mudland = np.minimum(lnd, 0.25 + dl * 0.006 + nb * 0.25)
+    mudland = mudland * (1 - smoothstep(150, 500, dl)) + lnd * smoothstep(150, 500, dl)
+    other = 1 - np.maximum(sandy, np.maximum(rk, muddy))
+    landh = lnd * other + sandland * sandy + rockland * rk + mudland * muddy
+    out = np.where(land2, np.maximum(landh, 0.05), sea).astype(np.float32)
+    shore = np.where(sandy > 0.5, 1, np.where(rk > 0.5, 2, np.where(muddy > 0.5, 3, 0))).astype(np.uint8)
+    save("h5c", out); save("land5", land2); save("shore5", shore); save("ds5", ds.astype(np.float32)); save("dl5", dl.astype(np.float32))
+    save("sandy5", sandy.astype(np.float32)); save("rock5", rk.astype(np.float32)); save("mud5", muddy.astype(np.float32))
+    save("reef5", (reefb * 1.0).astype(np.float32))
+    shade(out[::2, ::2], 10.0, "h5c", water=0.0)
+    log("coast: land %.1f km^2, sand %.0f%%, rock %.0f%%, mud %.0f%% of the shore" % (land2.sum() * 25e-6,
+        *(100 * np.mean(x[(dl > 0) & (dl < 8)] > 0.5) for x in (sandy, rk, muddy))))
+
+def chaikin(p, it=2):
+    for _ in range(it):
+        q = [p[0]]
+        for a, b in zip(p[:-1], p[1:]):
+            q.append(a * 0.75 + b * 0.25); q.append(a * 0.25 + b * 0.75)
+        q.append(p[-1])
+        p = np.array(q)
+    return p
+
+def resample(p, step):
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(p[:, :2], axis=0).T))]
+    if d[-1] < step: return p, d
+    s = np.arange(0, d[-1], step)
+    s = np.r_[s, d[-1]]
+    return np.column_stack([np.interp(s, d, p[:, k]) for k in range(p.shape[1])]), s
+
+def sample(img, x, z, dx=5.0, order=1):
+    return ndimage.map_coordinates(img, [(np.asarray(z) - Z0) / dx - 0.5, (np.asarray(x) - X0) / dx - 0.5], order=order, mode="nearest")
+
+def stage_rivers():
+    h = load("h5c").astype(np.float32); land = load("land5")
+    # drainage on a 20 m grid (each cell the lowest of its 4x4 so channels aren't lost)
+    h20 = h.reshape(N20, 4, N20, 4).min(axis=(1, 3))
+    base = h20 <= 0.2
+    u, v = grid_km(N20)
+    rain = (1.0 + 0.5 * np.clip((u - 6.5) / 6.0, -0.6, 1)).astype(np.float64)
+    f, rcv, A, order = E.flow(h20, base, 20.0, rain)
+    A = A / 1e6                                  # km^2
+    # how far each cell is from the sea down its river (receivers come first in the order)
+    Lsea = np.zeros(N20 * N20)
+    for c in order:
+        r = rcv[c]
+        if r != c:
+            Lsea[c] = Lsea[r] + (28.3 if (abs(r - c) == N20 + 1 or abs(r - c) == N20 - 1) else 20.0)
+    Lsea = Lsea.reshape(N20, N20)
+    AMIN = 1.6
+    big = A >= AMIN
+    rcv2 = rcv.reshape(N20, N20)
+    # sources: river cells no river cell drains into
+    donor = np.zeros(N20 * N20, np.int32)
+    idx = np.flatnonzero(big.ravel())
+    for c in idx:
+        r = rcv[c]
+        if r != c: donor[r] += 1
+    taken = np.zeros(N20 * N20, bool)
+    segs = []
+    for c in idx[np.argsort(-A.ravel()[idx])][::-1]:       # smallest first: the heads
+        if donor[c] != 0 or taken[c]: continue
+        path = [c]; taken[c] = True
+        while True:
+            r = rcv[path[-1]]
+            if r == path[-1]: break
+            path.append(r)
+            if taken[r] or base.ravel()[r]: break
+            taken[r] = True
+        if len(path) > 4: segs.append(path)
+    # out to world coordinates, smoothed, 10 m points, with the area along them
+    rivers = []
+    for path in segs:
+        ii = np.array(path) // N20; jj = np.array(path) % N20
+        pts = np.column_stack([X0 + (jj + 0.5) * 20.0, Z0 + (ii + 0.5) * 20.0, A[ii, jj], Lsea[ii, jj]])
+        pts = chaikin(pts, 3)
+        pts, L = resample(pts, 10.0)
+        if len(pts) > 30:
+            # meanders where it runs slow across the flats: sideways by a wave a dozen widths long
+            hg = sample(h, pts[:, 0], pts[:, 1])
+            slow = np.clip((22.0 - ndimage.uniform_filter1d(hg, 25)) / 14.0, 0, 1)
+            hw_ = np.clip(1.6 + 1.9 * np.sqrt(pts[:, 2]), 2.0, 26.0)
+            amp = slow * np.clip(hw_ * 3.2, 0, 70) * np.clip(L / 300, 0, 1) * np.clip((L[-1] - L) / 300, 0, 1)
+            ph = np.cumsum(np.r_[0, np.diff(L)] / np.maximum(hw_ * 14, 60)) * 2 * np.pi
+            ph += 0.6 * np.sin(ph * 0.37 + len(pts))
+            tx = np.gradient(pts[:, 0]); tz = np.gradient(pts[:, 1]); tl = np.hypot(tx, tz) + 1e-6
+            off = amp * np.sin(ph)
+            pts[:, 0] += -tz / tl * off; pts[:, 1] += tx / tl * off
+            pts, _ = resample(chaikin(pts, 1), 10.0)
+        rivers.append(pts)
+    # the main stems first (bigger area at the mouth), so tributaries meet a level already set
+    rivers.sort(key=lambda p: -p[-1, 2])
+    log("rivers: %d reaches, biggest %.1f km^2" % (len(rivers), rivers[0][-1, 2]))
+    out = []
+    ws_at = {}                                    # (rounded end point) -> water level of a reach already laid
+    pts_all = []
+    for k, p in enumerate(rivers):
+        x, z, a, lsea = p[:, 0], p[:, 1], p[:, 2], p[:, 3]
+        g = sample(h, x, z)
+        g = ndimage.minimum_filter1d(g, 5)
+        g = ndimage.uniform_filter1d(g, 7)
+        w = np.clip(1.6 + 1.9 * np.sqrt(a), 2.0, 26.0)              # half-width
+        ws = g - 0.6 - 0.04 * w
+        ws = np.minimum.accumulate(ws)                               # never runs uphill
+        # where it joins one already laid: not below it there
+        for q in pts_all:
+            d = np.hypot(q[:, 0] - x[-1], q[:, 1] - z[-1])
+            m = int(np.argmin(d))
+            if d[m] < 30:
+                ws = np.maximum(ws, q[m, 2]); break
+        ws = np.maximum(ws, 0.1)
+        # the estuary: widen over the last 1.5 km when it's a big river reaching the sea at the mud
+        if a.max() > 8:
+            w = w + np.clip((1500 - lsea) / 1500, 0, 1) ** 2 * 55
+        arr = np.column_stack([x, z, ws, w, a]).astype(np.float32)
+        pts_all.append(arr)
+        out.append(arr)
+    # dig: flood plains on the bigger rivers' low country, then the beds
+    seg = []
+    for p in out:
+        for a_, b_ in zip(p[:-1], p[1:]):
+            seg.append([a_[0], a_[1], b_[0], b_[1], a_[2], b_[2], a_[3], b_[3]])
+    seg = np.array(seg, np.float64)
+    dist, wsv, hwv, sid = E.stamp(N5, N5, X0, Z0, 5.0, seg, 260.0)
+    near = sid >= 0
+    area_seg = np.repeat([p[:-1, 4] for p in out], 1) if False else np.concatenate([p[:-1, 4] for p in out])
+    asg = np.where(near, area_seg[np.maximum(sid, 0)], 0)
+    e = np.maximum(dist - hwv, 0)
+    nz = fbm(N5, [60, 150], [1.0, 0.5], SEED + 31)
+    # flood plain: the valley floor filled to a little over the water, out as far as the big river's reach
+    fpw = np.clip((asg - 4) * 6, 0, 220) * (wsv < 60)
+    fp = wsv + 1.4 + e * 0.012 + nz * 0.35
+    wfp = np.clip(1 - e / np.maximum(fpw, 1), 0, 1) ** 0.7 * (fpw > 0)
+    hn = np.where(near & (h < fp) & land, h * (1 - wfp) + fp * wfp, h)
+    # banks down to the water, then the bed
+    bank = np.clip(e / (2.0 + hwv * 0.6), 0, 1)
+    top = wsv + 0.5 + (hn - wsv - 0.5) * smoothstep(0, 1, bank)
+    depth = np.minimum(0.7 + hwv * 0.09, 3.2) * (1 - (dist / np.maximum(hwv, 0.1)) ** 2)
+    bed = wsv - np.maximum(depth, 0.25)
+    hn = np.where(near & (dist <= hwv), np.minimum(hn, bed), np.where(near & (e < 2.0 + hwv * 0.6), np.minimum(hn, top), hn))
+    river = near & (dist <= hwv)
+    save("h5r", hn.astype(np.float32)); save("river5", river); save("riverws5", np.where(river, wsv, np.nan).astype(np.float32))
+    with open(os.path.join(WORK, "rivers.json"), "w") as fo:
+        json.dump([{"pts": [[round(float(c), 2) for c in r[:4]] for r in p]} for p in out], fo)
+    shade(hn[::2, ::2], 10.0, "h5r", water=0.0)
+    im = np.asarray(Image.open(os.path.join(WORK, "h5r.png"))).copy()
+    im[river[::2, ::2]] = [40, 90, 200]
+    Image.fromarray(im).save(os.path.join(WORK, "h5r.png"))
+    log("rivers: %d reaches, %.0f km of water" % (len(out), sum(np.hypot(*np.diff(p[:, :2], axis=0).T).sum() for p in out) / 1000))
+
+def roughness(h20, r):
+    m = ndimage.uniform_filter(h20, r); m2 = ndimage.uniform_filter(h20 * h20, r)
+    return np.sqrt(np.maximum(m2 - m * m, 0))
+
+def stage_towns():
+    h = load("h5r"); land = load("land5"); river = load("river5"); sandy = load("sandy5"); ds = load("ds5"); dl = load("dl5")
+    h20 = h.reshape(N20, 4, N20, 4).mean(axis=(1, 3))
+    riv20 = river.reshape(N20, 4, N20, 4).any(axis=(1, 3))
+    dl20 = dl[::4, ::4]; sand20 = sandy[::4, ::4]
+    driv = ndimage.distance_transform_edt(~riv20) * 20
+    u, v = grid_km(N20)
+    towns = []
+    for name, tu, tv, r, kind in TOWNS:
+        rc = max(int(r / 20), 3)
+        rough = roughness(h20, rc * 2)
+        sc = rough * 1.0 + np.hypot(u - tu, v - tv) * 2.0
+        if kind == "hill": sc += np.where((h20 > 140) & (h20 < 520), 0, 1e4)
+        else:
+            sc += np.where((dl20 > r * 0.7) & (dl20 < r + 700) & (h20 > 2.5) & (h20 < 30), 0, 1e4)
+        if kind == "surf": sc += (1 - ndimage.maximum_filter(sand20, 60)) * 30
+        sc += np.where(driv < r * 0.55, 1e4, 0) + np.where(~land[::4, ::4], 1e5, 0)
+        sc += np.where(np.hypot(u - tu, v - tv) > 2.2, 1e5, 0)
+        i, j = np.unravel_index(np.argmin(sc), sc.shape)
+        x, z = X0 + (j + 0.5) * 20, Z0 + (i + 0.5) * 20
+        towns.append({"name": name, "x": float(x), "z": float(z), "r": r, "kind": kind})
+        log("town %s (%s): %.0f, %.0f at %.0f m, roughness %.1f" % (name, kind, x, z, h20[i, j], rough[i, j]))
+    # level each: a plane fitted to the ground (no steeper than 1 in 25), blended out past the edge; rivers untouched
+    yy, xx = np.mgrid[0:N5, 0:N5]
+    for t in towns:
+        cx = (t["x"] - X0) / 5 - 0.5; cz = (t["z"] - Z0) / 5 - 0.5; R = t["r"] / 5
+        i0, i1 = int(max(cz - R * 1.8, 0)), int(min(cz + R * 1.8, N5)); j0, j1 = int(max(cx - R * 1.8, 0)), int(min(cx + R * 1.8, N5))
+        sub = h[i0:i1, j0:j1]; X = xx[i0:i1, j0:j1] - cx; Z = yy[i0:i1, j0:j1] - cz
+        d = np.hypot(X, Z) / R
+        m = (d < 1) & land[i0:i1, j0:j1] & ~river[i0:i1, j0:j1]
+        A_ = np.column_stack([X[m], Z[m], np.ones(m.sum())])
+        c, *_ = np.linalg.lstsq(A_, sub[m], rcond=None)
+        g = math.hypot(c[0], c[1]) / 5.0
+        if g > 0.04: c[0] *= 0.04 / g; c[1] *= 0.04 / g
+        pl = c[0] * X + c[1] * Z + c[2]
+        w = 1 - smoothstep(0.85, 1.6, d)
+        w = w * ~river[i0:i1, j0:j1] * land[i0:i1, j0:j1] * (sub > 0.5)
+        pl = np.maximum(pl, 1.8)
+        h[i0:i1, j0:j1] = sub * (1 - w) + pl * w
+        t["y"] = float(c[2])
+    save("h5t", h)
+    json.dump(towns, open(os.path.join(WORK, "towns.json"), "w"), indent=1)
+
+def grade_profile(g, step, gmax, sigma, fix=None):
+    """a road's level along it: the ground smoothed, then no grade over gmax (forward and back, a few rounds);
+    fix: {index: level} held (town centres, junctions, bridge clearances as minimums: (index, level, 'min'))"""
+    y = ndimage.gaussian_filter1d(g, sigma, mode="nearest")
+    lim = gmax * step
+    for _ in range(40):
+        if fix:
+            for i, (lv, how) in fix.items():
+                y[i] = max(y[i], lv) if how == "min" else lv
+        for i in range(1, len(y)): y[i] = min(max(y[i], y[i - 1] - lim), y[i - 1] + lim)
+        for i in range(len(y) - 2, -1, -1): y[i] = min(max(y[i], y[i + 1] - lim), y[i + 1] + lim)
+    return y
+
+ROADS = [  # from, to, kind
+    ("Port Kinsale", "Cassowary Creek", "main"), ("Cassowary Creek", "Rainbow Beach", "main"),
+    ("Port Kinsale", "Turtle Bay", "main"), ("Turtle Bay", "Rainbow Beach", "main"),
+    ("Cassowary Creek", "@summit", "track"), ("Turtle Bay", "@nw", "track"), ("Rainbow Beach", "@se", "track"),
+    ("Port Kinsale", "@south", "track")]
+KIND = {"main": dict(hs=3.4, surf=0.0, mark=0.25, wild=0.35, gmax=0.095), "track": dict(hs=2.1, surf=0.5, mark=0.0, wild=0.7, gmax=0.15),
+        "street": dict(hs=3.0, surf=0.0, mark=0.0, wild=0.45, gmax=0.12)}
+
+def stage_roads():
+    h = load("h5t").astype(np.float32); land = load("land5"); river = load("river5"); rws = load("riverws5")
+    towns = {t["name"]: t for t in json.load(open(os.path.join(WORK, "towns.json")))}
+    h0 = h.copy()
+    h20 = h.reshape(N20, 4, N20, 4).mean(axis=(1, 3)).astype(np.float64)
+    riv20 = river.reshape(N20, 4, N20, 4).any(axis=(1, 3))
+    rhw = ndimage.distance_transform_edt(river) * 5.0
+    rhw20 = rhw.reshape(N20, 4, N20, 4).max(axis=(1, 3))
+    bridge_ok = rhw20 < 75
+    rwide = ndimage.binary_dilation(rhw >= 4.5, iterations=6).astype(np.float32) * river      # rivers, not creeks: bridges
+    gy, gx = np.gradient(h20, 20.0)
+    slope = np.hypot(gx, gy)
+    block = (h20 < 1.2) & ~riv20
+    block |= ~land[::4, ::4]
+    # places the tracks go: the summit, the north-west point, the south-east headland, the south coast
+    land20 = land[::4, ::4]
+    def spot(tu, tv, rad, pick):
+        u, v = grid_km(N20)
+        m = (np.hypot(u - tu, v - tv) < rad) & land20 & (h20 > 3)
+        sc = np.where(m, pick(h20), -1e9)
+        i, j = np.unravel_index(np.argmax(sc), sc.shape)
+        return {"x": X0 + (j + 0.5) * 20, "z": Z0 + (i + 0.5) * 20}
+    dl20 = load("dl5")[::4, ::4]
+    places = {"@summit": spot(7.0, 5.4, 9.0, lambda a: a), "@nw": spot(4.4, 2.0, 1.4, lambda a: -np.abs(dl20 - 120) - 0.2 * a),
+              "@se": spot(11.0, 13.6, 1.4, lambda a: -np.abs(dl20 - 90) + 0.3 * a), "@south": spot(6.0, 13.0, 1.6, lambda a: -np.abs(dl20 - 150) - 0.1 * a)}
+    pen = 1.0 + 2.5 * np.exp(-np.maximum(dl20 - 40, 0) / 130.0)
+    block |= dl20 < 45
+    pen *= 1.0 + 1.2 * (ndimage.distance_transform_edt(~riv20) < 2.5)
+    bonus = np.ones((N20, N20))
+    lines = []
+    for a, b, kind in ROADS:
+        A_ = towns.get(a) or places[a]; B_ = towns.get(b) or places[b]
+        ij = lambda p: (int((p["z"] - Z0) / 20), int((p["x"] - X0) / 20))
+        si, sj = ij(A_); ti, tj = ij(B_)
+        blk = block.copy(); blk[si, sj] = blk[ti, tj] = False
+        blk[max(si - 3, 0):si + 4, max(sj - 3, 0):sj + 4] = False; blk[max(ti - 3, 0):ti + 4, max(tj - 3, 0):tj + 4] = False
+        path = E.astar(h20, slope, blk, bridge_ok, riv20, bonus * pen, si, sj, ti, tj, 20.0, KIND[kind]["gmax"] * 0.85)
+        if len(path) < 2 or path[0] != si * N20 + sj:
+            log("road %s -> %s: no way found" % (a, b)); continue
+        pi = np.array(path) // N20; pj = np.array(path) % N20
+        bonus[ndimage.binary_dilation(np.isin(np.arange(N20 * N20).reshape(N20, N20), path), iterations=1)] = 0.75
+        pts = np.column_stack([X0 + (pj + 0.5) * 20.0, Z0 + (pi + 0.5) * 20.0])
+        pts, _ = resample(chaikin(pts, 3), 6.0)
+        sm = ndimage.gaussian_filter1d(pts, 4.0 if kind == "main" else 2.5, axis=0, mode="nearest")
+        sm[0], sm[-1] = pts[0], pts[-1]
+        pts, L = resample(sm, 6.0)
+        lines.append({"kind": kind, "pts": pts, "a": a, "b": b})
+        log("road %s -> %s (%s): %.1f km" % (a, b, kind, L[-1] / 1000))
+    # town streets: a short grid square to the main road through each town
+    for t in towns.values():
+        if t["kind"] == "hill": nst, ln = 2, 150
+        else: nst, ln = 3, 210
+        # the main road's direction through town
+        best = None
+        for l in lines:
+            d = np.hypot(l["pts"][:, 0] - t["x"], l["pts"][:, 1] - t["z"])
+            k = int(np.argmin(d))
+            if best is None or d[k] < best[0]: best = (d[k], l, k)
+        _, l, k = best
+        p = l["pts"]; k0, k1 = max(k - 3, 0), min(k + 3, len(p) - 1)
+        tx, tz = p[k1] - p[k0]; tl = math.hypot(tx, tz); tx /= tl; tz /= tl
+        nx, nz = -tz, tx
+        for si_ in range(-nst // 2 + 1, nst // 2 + 1 + (nst % 2 == 0)):
+            off = si_ * 95.0
+            cx, cz = t["x"] + tx * off, t["z"] + tz * off
+            for side in (-1, 1):
+                q = np.array([[cx + nx * side * 6, cz + nz * side * 6], [cx + nx * side * ln * 0.5, cz + nz * side * ln * 0.5], [cx + nx * side * ln, cz + nz * side * ln]])
+                q, _ = resample(q, 6.0)
+                ok = land[np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1), np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)]
+                okr = ~river[np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1), np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)]
+                n_ok = int(np.argmin(np.r_[ok & okr, False])) if not (ok & okr).all() else len(q)
+                if n_ok >= 8: lines.append({"kind": "street", "pts": q[:n_ok], "a": t["name"], "b": ""})
+        # a back street along, behind the cross streets
+        for side in (-1, 1):
+            o = ln * 0.55 * side
+            q = np.array([[t["x"] + nx * o - tx * 130, t["z"] + nz * o - tz * 130], [t["x"] + nx * o + tx * 130, t["z"] + nz * o + tz * 130]])
+            q, _ = resample(q, 6.0)
+            ii = np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1); jj = np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)
+            if (land[ii, jj] & ~river[ii, jj]).mean() > 0.95: lines.append({"kind": "street", "pts": q, "a": t["name"], "b": ""})
+    # levels: the ground smoothed, grade-limited; held at the towns; over a river, clear of the water
+    laid = []
+    for l in lines:
+        p = l["pts"]; K = KIND[l["kind"]]
+        g = sample(h, p[:, 0], p[:, 1])
+        fix = {}
+        onr = (sample(river.astype(np.float32), p[:, 0], p[:, 1], order=0) > 0.5) & (sample(rhw, p[:, 0], p[:, 1], order=0) >= 0) & (sample(rwide, p[:, 0], p[:, 1], order=0) > 0.5)
+        wsr = sample(np.nan_to_num(rws, nan=-99), p[:, 0], p[:, 1], order=0)
+        for i in np.flatnonzero(onr): fix[i] = (max(wsr[i], 0.1) + 3.2, "min")
+        # meeting a road already laid: its level there
+        for end in (0, len(p) - 1):
+            for q in laid:
+                d = np.hypot(q["pts"][:, 0] - p[end, 0], q["pts"][:, 1] - p[end, 1])
+                m = int(np.argmin(d))
+                if d[m] < 14: fix[end] = (q["y"][m], "set"); break
+        y = grade_profile(g, 6.0, K["gmax"], 6 if l["kind"] != "track" else 3, fix)
+        # no cutting deeper than 9 m or filling higher than 7 (a real road would wind round instead): where the grade
+        # limit asks for more, it follows the ground more closely, steeper for a stretch
+        lo_, hi_ = g - 9.0, g + 7.0
+        lo_[onr] = -1e9; hi_[onr] = 1e9
+        for _ in range(3):
+            y = np.clip(y, lo_, hi_)
+            y = ndimage.gaussian_filter1d(y, 2.0, mode="nearest")
+        for i, (lv, how) in fix.items():
+            y[i] = max(y[i], lv) if how == "min" else lv
+        l["y"] = y; l["g"] = g; l["onr"] = onr
+        laid.append(l)
+    # bridges: over the river and wherever the road stands more than 11 m over the ground for 30 m or more
+    bridges = []
+    for l in lines:
+        p, y, g = l["pts"], l["y"], l["g"]
+        high = (y - g > 14.0) | l["onr"]
+        lab, nb_ = ndimage.label(high)
+        br = np.zeros(len(p), bool)
+        for k in range(1, nb_ + 1):
+            idx = np.flatnonzero(lab == k)
+            if l["onr"][idx].any() or len(idx) >= 6:
+                i0, i1 = idx[0], idx[-1]
+                while i0 > 0 and y[i0] - g[i0] > 2.0: i0 -= 1
+                while i1 < len(p) - 1 and y[i1] - g[i1] > 2.0: i1 += 1
+                i0 = max(i0 - 2, 0); i1 = min(i1 + 2, len(p) - 1)
+                br[i0:i1 + 1] = True
+                K = KIND[l["kind"]]
+                bridges.append({"hw": round(K["hs"] + 0.6, 2), "mark": K["mark"], "wild": K["wild"],
+                                "pts": [[round(float(p[i, 0]), 2), round(float(y[i]), 2), round(float(p[i, 1]), 2)] for i in range(i0, i1 + 1)]})
+        l["bridge"] = br
+    log("bridges: %d" % len(bridges))
+    # cut and fill: the formation at the road's level, batters 1:1 in cut, 1:2 in fill, a table drain in the cuts
+    seg = []
+    for l in lines:
+        p, y, br = l["pts"], l["y"], l["bridge"]; hs = KIND[l["kind"]]["hs"] + 2.0
+        for i in range(len(p) - 1):
+            if br[i] and br[i + 1]: continue
+            seg.append([p[i, 0], p[i, 1], p[i + 1, 0], p[i + 1, 1], y[i], y[i + 1], hs, hs])
+    seg = np.array(seg, np.float64)
+    dist, yv, hwv, sid = E.stamp(N5, N5, X0, Z0, 5.0, seg, 90.0)
+    near = sid >= 0
+    e = np.maximum(dist - hwv, 0)
+    cut = h > yv
+    hc = np.minimum(h, yv + e * 1.0 - 0.45 * np.exp(-((e - 1.2) / 0.9) ** 2))
+    hf = np.maximum(h, yv - e * 0.5)
+    # (no batter more than ~12 m from the natural ground: past that it'd be a wall or a bridge)
+    taper = 1.0 - smoothstep(30.0, 90.0, e)
+    hc = np.maximum(hc, h - 12.0 * taper - 0.5)
+    hf = np.minimum(hf, h + 10.0 * taper + 0.5)
+    hn = np.where(cut, hc, hf)
+    hn = np.where(dist <= hwv, yv - 0.04, hn)
+    hn = np.where(near & ~river, hn, h)
+    # keep the river beds clear under the bridges
+    h = hn.astype(np.float32)
+    cutm = near & cut & (e > 0.5) & (h0 - h > 1.5) & ~(dist <= hwv)
+    fillm = near & ~cut & (e > 0.5) & (h - h0 > 1.0) & ~(dist <= hwv)
+    save("h5g", h); save("cut5", cutm); save("fill5", fillm)
+    # the road's clearance map for the plants (metres from the outer edge of the seal)
+    seg2 = np.array([[q[0], q[1], q[2], q[3], 0, 0, KIND_HS[k], KIND_HS[k]] for q, k in []], np.float64) if False else None
+    np.save(os.path.join(WORK, "roadclear.npy"), np.where(near, dist - hwv + 2.0, 99).astype(np.float32))
+    with open(os.path.join(WORK, "roads.json"), "w") as fo:
+        json.dump({"lines": [{"kind": l["kind"], "a": l["a"], "b": l["b"], "pts": np.round(l["pts"], 2).tolist(), "y": np.round(l["y"], 2).tolist(),
+                              "bridge": l["bridge"].astype(int).tolist()} for l in lines], "bridges": bridges, "places": places}, fo)
+    shade(h[::2, ::2], 10.0, "h5g", water=0.0)
+    im = np.asarray(Image.open(os.path.join(WORK, "h5g.png"))).copy()
+    im[river[::2, ::2]] = [40, 90, 200]
+    im[(dist[::2, ::2] <= hwv[::2, ::2])] = [230, 230, 220]
+    Image.fromarray(im).save(os.path.join(WORK, "h5g.png"))
+    log("roads: %d lines, %.0f km; cut %.2f km^2, fill %.2f km^2" % (len(lines), sum(resample(l["pts"], 6.0)[1][-1] for l in lines) / 1000, cutm.sum() * 25e-6, fillm.sum() * 25e-6))
+
+GROUND = ["pasture", "forest_floor", "cane_mud", "farm_soil", "sand", "hill_earth", "paddock_soil", "river_mud", "rough_grass", "wet_sand", "wet_mud", "mossy_rock"]
+GI = {k: i for i, k in enumerate(GROUND)}
+FT = {"rain": 1, "wetscl": 2, "dryscl": 3, "swamp": 4, "lowland": 6, "upland": 7, "littoral": 8}
+
+def control(base, over, blend):
+    """Terrain3D control words: base id bits 27-31, overlay 22-26, blend 14-21"""
+    return ((base.astype(np.uint32) & 31) << 27) | ((over.astype(np.uint32) & 31) << 22) | ((np.clip(blend * 255, 0, 255).astype(np.uint32)) << 14)
+
+def down10(a, how="mean"):
+    a = a.reshape(N5 // 2, 2, N5 // 2, 2)
+    return {"mean": a.mean(axis=(1, 3)), "max": a.max(axis=(1, 3)), "min": a.min(axis=(1, 3))}[how]
+
+def stage_out():
+    h = load("h5g").astype(np.float32); land = load("land5"); river = load("river5"); rws = load("riverws5")
+    sandy = load("sandy5"); rock = load("rock5"); mud = load("mud5"); reef = load("reef5"); dl = load("dl5"); ds = load("ds5")
+    cut = load("cut5"); fill = load("fill5")
+    towns = json.load(open(os.path.join(WORK, "towns.json")))
+    roads = json.load(open(os.path.join(WORK, "roads.json")))
+    rivers = json.load(open(os.path.join(WORK, "rivers.json")))
+    roadclear = np.load(os.path.join(WORK, "roadclear.npy"))
+    n = N5
+    u, v = grid_km(n)
+    gy, gx = np.gradient(h, 5.0)
+    slope = np.hypot(gx, gy)
+    nz = fbm(n, [40, 120, 300], [1.0, 0.6, 0.3], SEED + 41)
+    nz2 = fbm(n, [200, 600], [1.0, 0.5], SEED + 42)
+    # ---- where things are
+    townd = np.full((n, n), 1e9, np.float32)
+    for t in towns:
+        townd = np.minimum(townd, np.hypot((u - (t["x"] - X0) / 1000), (v - (t["z"] - Z0) / 1000)) * 1000 / t["r"])
+    town = land & (townd < 1.0)
+    # cane on the west plain's flats (gone wild): fields 150-300 m, headlands between, off the rivers and the mud
+    drv = ndimage.distance_transform_edt(~river) * 5
+    plain = land & (h > 1.6) & (h < 28) & (ndimage.uniform_filter(slope, 9) < 0.07) & (mud < 0.3) & (drv > 30) & ~town & (sandy < 0.2) & (u < 7.5) & (v > 6.5)
+    fid = (np.floor((u * 1000 + 37) / 230).astype(int) * 7919 + np.floor((v * 1000 + 11) / 170).astype(int) * 104729) % 100
+    cane = plain & (fid < 62) & (np.mod(u * 1000 + 37, 230) > 8) & (np.mod(v * 1000 + 11, 170) > 8) & (roadclear > 4)
+    # mangroves: the low, wet, sheltered mud; the estuaries' banks
+    estu = river & (rws < 1.5)
+    near_estu = ndimage.binary_dilation(estu, iterations=30)
+    mangz = ((mud > 0.4) | near_estu) & (h > -0.7) & (h < 1.5) & (sandy < 0.5) & ~(river & (rws > 0.2) & ~estu) & ~town
+    mangz &= (dl < 700) | near_estu
+    mangz = ndimage.binary_opening(mangz, iterations=2)
+    sea = ~land
+    water = sea | river
+    # wet ground: swamps on the low plain, along the rivers
+    wet = np.clip((6.0 - h) / 6.0, 0, 1) * land * (mud * 0.6 + np.clip(1 - drv / 120, 0, 1) * 0.8 + (h < 4) * 0.4)
+    wet = np.clip(ndimage.gaussian_filter(wet, 4) + nz * 0.15, 0, 1)
+    # open country: grassy ridges in the lee (west), the cliff tops, round the towns, the cuttings
+    lee = np.clip((6.8 - u) / 3.0, 0, 1) * np.clip((h - 40) / 200, 0, 1) * np.clip(1 - (h - 500) / 200, 0, 1)
+    ridge = np.clip((h - ndimage.uniform_filter(h, 60)) / 40, 0, 1)
+    grassy = np.clip(lee * (0.4 + ridge) + nz2 * 0.35 - 0.25, 0, 1)
+    canopy = np.clip(1.0 - grassy * 1.2, 0, 1) * land
+    canopy *= np.clip(1 - sandy * smoothstep(0, 90, dl) * 0 - sandy * (dl < 60), 0, 1)
+    canopy *= np.clip((slope - 1.6) / -0.6, 0, 1) * 0.6 + 0.4            # thin on the bluffs
+    canopy *= ~town * 1.0
+    canopy *= ~cane * 1.0
+    canopy = np.where(townd < 1.35, canopy * smoothstep(1.0, 1.35, townd), canopy)
+    canopy = np.where(town, np.clip(0.1 + nz * 0.25, 0, 0.3), canopy)
+    canopy = np.where(mangz | water, 0, canopy)
+    canopy = np.clip(canopy + nz * 0.12, 0, 1)
+    # the tops: stunted, windswept and rocky over ~880 m; clearings at the lookouts the tracks run out to
+    canopy *= 1.0 - 0.6 * smoothstep(860, 960, h)
+    for pl in roads["places"].values():
+        dpl = np.hypot(u * 1000 - (pl["x"] - X0), v * 1000 - (pl["z"] - Z0))
+        canopy *= smoothstep(35, 70, dpl)
+    beach = land & (sandy > 0.4) & (dl < 160) & (dl > 30)
+    bare_sand = land & (sandy > 0.4) & (dl <= 34)              # the beach itself: nothing grows (counted as water)
+    # forest types: lowland rainforest (palms, figs, vines) below 350 m, upland above, littoral behind the beaches,
+    # paperbark swamp on the wet flats, open woodland on the lee ridges
+    ft = np.full((n, n), FT["lowland"], np.uint8)
+    ft[h > 380 + nz2 * 80] = FT["upland"]
+    ft[(grassy > 0.15) & (h > 30)] = FT["dryscl"]
+    ft[(wet > 0.55) & (h < 8)] = FT["swamp"]
+    ft[land & (dl < 260) & (sandy > 0.3)] = FT["littoral"]
+    # ---- the ground
+    base = np.full((n, n), GI["forest_floor"], np.uint8); over = np.full((n, n), GI["hill_earth"], np.uint8)
+    bl = np.clip((slope - 0.45) / 0.5, 0, 1) + np.clip(nz * 0.3, 0, 0.3)
+    openg = grassy > 0.3
+    base[openg] = GI["rough_grass"]; over[openg] = GI["hill_earth"]
+    st = slope > 0.95
+    base[st] = GI["hill_earth"]; over[st] = GI["mossy_rock"]; bl = np.where(st, np.clip((slope - 0.95) / 0.5, 0, 1), bl)
+    rk = land & (rock > 0.5) & (dl < 60)
+    base[rk] = GI["mossy_rock"]; over[rk] = GI["hill_earth"]; bl = np.where(rk, 0.2 * (nz > 0.3), bl)
+    # sand: wet below 1 m, dry above; grass coming in on the dunes
+    bs = land & (sandy > 0.4) & (dl < 180)
+    base[bs] = GI["sand"]; over[bs] = GI["rough_grass"]; bl = np.where(bs, smoothstep(55, 120, dl) * 0.8 + (nz > 0.4) * 0.2 * (dl > 40), bl)
+    ws_ = land & (sandy > 0.4) & (h < 1.1)
+    base[ws_] = GI["wet_sand"]; over[ws_] = GI["sand"]; bl = np.where(ws_, smoothstep(0.7, 1.1, h), bl)
+    m_ = mangz | (land & (mud > 0.5) & (h < 2.0))
+    base[m_] = GI["wet_mud"]; over[m_] = GI["river_mud"]; bl = np.where(m_, np.clip(nz + 0.3, 0, 1), bl)
+    # river banks: mud with grass (the plants read 7 / 8 as riverside)
+    rb = land & ~river & (drv < 14) & ~m_
+    base[rb] = GI["river_mud"]; over[rb] = GI["rough_grass"]; bl = np.where(rb, smoothstep(3, 14, drv), bl)
+    base[river] = GI["river_mud"]; over[river] = GI["wet_mud"]; bl = np.where(river, 0.5, bl)
+    # cane, towns, the road cuttings and fills
+    base[cane] = GI["cane_mud"]; over[cane] = GI["farm_soil"]; bl = np.where(cane, 0.25, bl)
+    town_edge = land & (townd < 1.4) & ~town & ~river & (slope < 0.6)
+    base[town_edge] = GI["rough_grass"]; over[town_edge] = GI["forest_floor"]; bl = np.where(town_edge, smoothstep(1.0, 1.4, townd) * 0.9 + nz * 0.1, bl)
+    base[town] = GI["rough_grass"]; over[town] = GI["paddock_soil"]; bl = np.where(town, np.clip(0.15 + nz * 0.35, 0, 0.5), bl)
+    base[cut] = GI["hill_earth"]; over[cut] = GI["mossy_rock"]; bl = np.where(cut, np.clip(slope - 0.6, 0, 1) * 0.7, bl)
+    base[fill] = GI["rough_grass"]; over[fill] = GI["hill_earth"]; bl = np.where(fill, 0.35, bl)
+    sh = roadclear < 0.8
+    base[sh & land] = GI["paddock_soil"]; over[sh & land] = GI["hill_earth"]; bl = np.where(sh & land, 0.3, bl)
+    # the sea floor
+    sf = sea.copy()
+    base[sf] = GI["sand"]; over[sf] = GI["wet_sand"]; bl = np.where(sf, np.clip(-h / 6, 0, 1), bl)
+    rf = sea & ((reef > 0.25) | ((rock > 0.5) & (ds < 70)))
+    base[rf] = GI["mossy_rock"]; over[rf] = GI["sand"]; bl = np.where(rf, np.clip(0.6 - reef + nz * 0.4, 0, 1), bl)
+    mf = sea & (mud > 0.5)
+    base[mf] = GI["wet_mud"]; over[mf] = GI["sand"]; bl = np.where(mf, smoothstep(200, 900, ds), bl)
+    ctl = control(base, over, bl)
+    # ---- write the terrain: heights (1/64 m), controls; region dumps for the fog and occluder bakes
+    hq = (np.round(h * 64) / 64).astype(np.float32)
+    raw = hq.tobytes()
+    with open(os.path.join(OUT, "height.bin.gz"), "wb") as f: f.write(gzip.compress(raw, 9))
+    with open(os.path.join(OUT, "control.bin.gz"), "wb") as f: f.write(gzip.compress(ctl.astype(np.uint32).tobytes(), 9))
+    td = os.path.join(WORK, "td"); os.makedirs(td, exist_ok=True)
+    for rz in (-2, -1, 0):
+        for rx in (-2, -1, 0):
+            oz, ox = (rz + 2) * 1024, (rx + 2) * 1024
+            hq[oz:oz + 1024, ox:ox + 1024].tofile(os.path.join(td, "%d_%d_h.bin" % (rx, rz)))
+            ctl[oz:oz + 1024, ox:ox + 1024].astype(np.uint32).tofile(os.path.join(td, "%d_%d_c.bin" % (rx, rz)))
+    log("out: height %.1f MB, control %.1f MB" % (os.path.getsize(os.path.join(OUT, "height.bin.gz")) / 1e6, os.path.getsize(os.path.join(OUT, "control.bin.gz")) / 1e6))
+    # ---- plant maps, 10 m from (X0, Z0)
+    m1 = np.dstack([down10(canopy), down10(beach.astype(np.float32)), down10(town.astype(np.float32)), down10(wet)])
+    shortg = np.clip(town * 0.8 + (roadclear < 3) * 0.5, 0, 1)
+    ftm = ft.reshape(n // 2, 2, n // 2, 2)[:, 0, :, 0]
+    m2 = np.dstack([down10(shortg.astype(np.float32)), down10(cane.astype(np.float32)), down10((water | bare_sand).astype(np.float32)), ftm / 255.0 * 20])
+    Image.fromarray((np.clip(m1, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "vegmask.png"))
+    Image.fromarray(np.clip(np.dstack([m2[..., :3] * 255, ftm * 20]), 0, 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "vegmask2.png"))
+    # mangroves: r in them, g metres to open water / 63, b metres in from the landward edge / 63
+    mg10 = down10(mangz.astype(np.float32)) > 0.5
+    openw = down10((water & ~mangz).astype(np.float32)) > 0.5
+    dw = ndimage.distance_transform_edt(~openw) * 10
+    de = ndimage.distance_transform_edt(mg10) * 10
+    Image.fromarray(np.dstack([mg10 * 255, np.clip(dw / 63, 0, 1) * 255, np.clip(de / 63, 0, 1) * 255]).astype(np.uint8), "RGB").save(os.path.join(OUT, "mangrove.png"))
+    # road clearance, 5 m: (m + 10) x 10
+    Image.fromarray(np.clip((roadclear + 10) * 10, 0, 255).astype(np.uint8), "L").save(os.path.join(OUT, "roadmask.png"))
+    # the sea (sea_depth.png, 10 m): r sqrt(m from land / 4000), g depth (sqrt(m / 60)), b shore kind (sand 1, rock .5,
+    # mud .25), a how open to the swell (the trade winds' from the east-south-east, a little from the north-east)
+    kindm = np.clip(sandy * 1.0 + rock * 0.5 + mud * 0.25, 0, 1)
+    d10 = down10(ds); dep10 = np.clip(-down10(h), 0, 60)
+    land20 = land[::4, ::4]
+    ex = np.maximum(exposure(land20, 110, 9), 0.6 * exposure(land20, 60, 9))
+    ex = np.clip(ndimage.zoom(ndimage.gaussian_filter(ex, 14), 2, order=1), 0, 1)
+    st_ = np.dstack([np.sqrt(np.clip(d10 / 4000, 0, 1)), np.sqrt(dep10 / 60), down10(kindm), ex])
+    Image.fromarray((np.clip(st_, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "sea_depth.png"))
+    # sea_dist.png in the Tweed map's form: RG 16-bit sqrt(m out to sea / 4000), B m inland; 10 m from (X0, Z0)
+    v16 = np.round(np.sqrt(np.clip(down10(ds), 0, 4000) / 4000.0) * 65535.0).astype(np.uint32)
+    enc = np.dstack([(v16 >> 8), (v16 & 255), np.clip(np.round(down10(dl)), 0, 255)]).astype(np.uint8)
+    Image.fromarray(enc, "RGB").save(os.path.join(OUT, "sea_dist.png"))
+    log("out: plant maps, mangroves %.2f km^2, cane %.2f km^2" % (mangz.sum() * 25e-6, cane.sum() * 25e-6))
+    # ---- roads in the game's lines.bin form (tiles of 1024 m from (-8960, -16960))
+    RX0, RZ0 = -8960.0, -16960.0
+    tiles = {}
+    for l in roads["lines"]:
+        K = KIND[l["kind"]]
+        p = np.array(l["pts"]); br = np.array(l["bridge"], bool)
+        # pieces between bridges
+        runs = []
+        cur = []
+        for i in range(len(p)):
+            if br[i]:
+                if len(cur) > 1: runs.append(cur)
+                cur = []
+            else: cur.append(i)
+        if len(cur) > 1: runs.append(cur)
+        for run in runs:
+            q = p[run]
+            al = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+            # curve flag: turning more than 1 in 150 m
+            hd = np.unwrap(np.arctan2(np.gradient(q[:, 1]), np.gradient(q[:, 0])))
+            curv = np.abs(np.gradient(hd)) / 6.0
+            cf = (ndimage.maximum_filter1d(curv, 9) > 1 / 150.0).astype(np.float32)
+            ef = np.clip(1 - np.minimum(al, al[-1] - al) / 25.0, 0, 1) * (l["kind"] == "street" or True)
+            # cut into tiles by where each point lies, one point of overlap
+            key = [(int(math.floor((x - RX0) / 1024)), int(math.floor((z - RZ0) / 1024))) for x, z in q]
+            s0 = 0
+            for i in range(1, len(q) + 1):
+                if i == len(q) or key[i] != key[s0]:
+                    e_ = min(i + 1, len(q))
+                    if e_ - s0 >= 2:
+                        pts = np.column_stack([q[s0:e_, 0], q[s0:e_, 1], al[s0:e_], ef[s0:e_] * 0.0, cf[s0:e_]]).astype(np.float32)
+                        tiles.setdefault(key[s0], []).append((K["hs"], K["surf"], K["mark"], K["wild"], pts))
+                    s0 = i
+    with open(os.path.join(OUT, "lines.bin"), "wb") as f:
+        f.write(struct.pack("<I", len(tiles)))
+        for (tx, tz), pcs in tiles.items():
+            f.write(struct.pack("<iiI", tx, tz, len(pcs)))
+            for hs, sf, mk, wl, pts in pcs:
+                f.write(struct.pack("<ffffI", hs, sf, mk, wl, len(pts)))
+                f.write(pts.tobytes())
+    json.dump({"bridges": roads["bridges"]}, open(os.path.join(OUT, "bridges.json"), "w"))
+    # the bandits' road graph: main roads and tracks, joined where their ends meet
+    nodes = []
+    def node(x, z):
+        for i, (a, b) in enumerate(nodes):
+            if (a - x) ** 2 + (b - z) ** 2 < 40 ** 2: return i
+        nodes.append((x, z)); return len(nodes) - 1
+    edges = []
+    for l in roads["lines"]:
+        if l["kind"] == "street": continue
+        p = np.array(l["pts"]); y = np.array(l["y"])
+        a = node(*p[0]); b = node(*p[-1])
+        q = [[round(float(p[i, 0]), 2), round(float(y[i]) + 0.1, 2), round(float(p[i, 1]), 2)] for i in range(0, len(p), 2)]
+        edges.append({"cls": "secondary" if l["kind"] == "main" else "track", "ow": False, "a": a, "b": b, "pts": q})
+    json.dump({"edges": edges}, open(os.path.join(OUT, "patrol_graph.json"), "w"))
+    # rivers: the water ribbons (x, z, level, half-width)
+    json.dump(rivers, open(os.path.join(OUT, "rivers.json"), "w"))
+    log("out: %d road tiles, %d bridges, %d rivers" % (len(tiles), len(roads["bridges"]), len(rivers)))
+    make_rocks(h, land, river, rock, slope, dl, ds, cut, roadclear)
+    lots = make_lots(towns, roads, h, land, river, slope)
+    spawn = towns[0]
+    json.dump({"name": "Kinsale Island", "x0": X0, "z0": Z0, "size": SIZE, "towns": towns, "places": roads["places"],
+               "spawn": [spawn["x"], spawn["z"]], "seed": SEED}, open(os.path.join(OUT, "world.json"), "w"), indent=1)
+    json.dump({"lots": lots, "towns": [{"name": t["name"], "x": t["x"], "z": t["z"]} for t in towns], "ver": "tropic1"},
+              open(os.path.join(OUT, "buildings.json"), "w"))
+    log("out: %d lots" % len(lots))
+    make_map(h, land, river, roads, towns, cane, mangz, canopy)
+
+def make_rocks(h, land, river, rock, slope, dl, ds, cut, roadclear):
+    """boulders: heaped on the rocky points and their platforms (some awash), on the cliff faces and the outcrops up
+    high, choking the steep creeks, scattered on the slopes. rocks.bin: n, then per rock x, z, y (the ground), size,
+    yaw, kind (0-3), as float32"""
+    rng = np.random.default_rng(SEED + 61)
+    n = N5
+    gy_ = np.gradient(ndimage.uniform_filter(h, 5), 5.0)
+    out = []
+    def add(mask, p, smin, smax, sink):
+        ii, jj = np.nonzero(mask & (rng.random(mask.shape) < p))
+        k = len(ii)
+        x = X0 + (jj + rng.random(k)) * 5.0; z = Z0 + (ii + rng.random(k)) * 5.0
+        y = h[ii, jj]
+        sz = smin * (smax / smin) ** (rng.random(k) ** 1.6)
+        out.append(np.column_stack([x, z, y - sz * sink, sz, rng.random(k) * 6.283, rng.integers(0, 4, k)]).astype(np.float32))
+        return k
+    clear = roadclear > 3.0
+    a = add(((rock > 0.5) & (dl < 45) & land | (rock > 0.5) & ~land & (ds < 55) & (h > -3.0)) & clear, 0.32, 0.7, 4.2, 0.35)
+    b = add(land & (slope > 1.05) & clear, 0.035, 1.2, 4.5, 0.4)
+    c = add(land & (slope > 0.8) & (h > 220) & clear, 0.02, 0.8, 3.2, 0.4)
+    rg = np.hypot(*np.gradient(ndimage.uniform_filter(np.nan_to_num(h), 3), 5.0))
+    d = add(river & (rg > 0.05), 0.22, 0.4, 1.8, 0.45)
+    e = add(land & (slope > 0.45) & (slope < 0.8) & clear & ~cut, 0.006, 0.35, 1.2, 0.3)
+    allr = np.concatenate(out)
+    with open(os.path.join(OUT, "rocks.bin"), "wb") as f:
+        f.write(struct.pack("<I", len(allr)))
+        f.write(allr.tobytes())
+    log("rocks: %d (points %d, cliffs %d, tops %d, creeks %d, slopes %d)" % (len(allr), a, b, c, d, e))
+
+def make_lots(towns, roads, h, land, river, slope):
+    """houses along the streets: Queenslanders up on stumps, cottages, sheds out the back; a pub, a shop or two, a servo
+    on the main road; the port's warehouses and workshop; a church and a school in the bigger towns"""
+    rng = np.random.default_rng(SEED + 51)
+    lots = []
+    taken = []
+    def free(x, z, r):
+        for (a, b, rr) in taken:
+            if (a - x) ** 2 + (b - z) ** 2 < (r + rr) ** 2: return False
+        return True
+    def site_ok(x, z, w, d):
+        i = int((z - Z0) / 5); j = int((x - X0) / 5)
+        r = int(max(w, d) / 10) + 2
+        if i - r < 0 or j - r < 0 or i + r >= N5 or j + r >= N5: return False
+        hs = h[i - r:i + r + 1, j - r:j + r + 1]
+        return land[i - r:i + r + 1, j - r:j + r + 1].all() and not river[i - r - 2:i + r + 3, j - r - 2:j + r + 3].any() and hs.max() - hs.min() < 4.5 and hs.min() > 1.2
+    street_pts = [np.array(l["pts"]) for l in roads["lines"]]
+    allp = np.concatenate(street_pts)
+    def road_d(x, z):
+        return np.min(np.hypot(allp[:, 0] - x, allp[:, 1] - z))
+    names = {"port": ["THE KINSALE HOTEL", "KINSALE GENERAL STORE", "REEF MARINE", "BAIT AND TACKLE"],
+             "hill": ["CASSOWARY CREEK HOTEL", "CREEK STORE"], "surf": ["RAINBOW SURF CLUB", "BEACH KIOSK", "RAINBOW MOTEL"],
+             "bay": ["TURTLE BAY TAVERN", "BAY STORE"]}
+    for t in towns:
+        tr = t["r"]
+        civic = list(names[t["kind"]])
+        servo = t["kind"] in ("port", "surf")
+        for l in roads["lines"]:
+            p = np.array(l["pts"])
+            dd = np.hypot(p[:, 0] - t["x"], p[:, 1] - t["z"])
+            if dd.min() > tr: continue
+            al = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+            hs = KIND[l["kind"]]["hs"]
+            sp = 0.0
+            while sp < al[-1]:
+                k = int(np.searchsorted(al, sp))
+                k = min(k, len(p) - 2)
+                x, z = p[k]
+                if np.hypot(x - t["x"], z - t["z"]) > tr * 1.05 or l.get("bridge", [0])[min(k, len(l["bridge"]) - 1)]:
+                    sp += 12; continue
+                tx, tz = p[k + 1] - p[k]; tl = math.hypot(tx, tz) or 1; tx /= tl; tz /= tl
+                central = np.hypot(x - t["x"], z - t["z"]) < tr * 0.35
+                for side in (-1, 1):
+                    nx, nz = -tz * side, tx * side
+                    if central and civic and l["kind"] == "main":
+                        name = civic[0]
+                        if "HOTEL" in name or "TAVERN" in name: kind, w, d, sub = "pub", 26, 20, name
+                        elif "MOTEL" in name: kind, w, d, sub = "motel", 40, 14, name
+                        elif "CLUB" in name: kind, w, d, sub = "club", 30, 20, ""
+                        else: kind, w, d, sub = "shop", 14, 16, "shop/1/0/" + name
+                    elif central and servo and l["kind"] == "main":
+                        kind, w, d, sub = "shop", 20, 20, "servo/1/0/Liberty"
+                    else:
+                        r_ = rng.random()
+                        if t["kind"] == "port" and np.hypot(x - t["x"], z - t["z"]) > tr * 0.6 and r_ < 0.18:
+                            kind, w, d, sub = ("warehouse", 26, 22, "") if r_ < 0.1 else ("workshop", 16, 12, "mech:KINSALE MARINE")
+                        elif r_ < 0.55: kind, w, d, sub = "qlder", 10, 10, ""
+                        elif r_ < 0.75: kind, w, d, sub = "cottage", 8, 10, ""
+                        elif r_ < 0.86: kind, w, d, sub = "brick", 12, 13, ""
+                        elif r_ < 0.93: kind, w, d, sub = "two_storey", 11, 11, ""
+                        else: kind, w, d, sub = "qlder", 10, 10, ""
+                    off = hs + 4.5 + d / 2
+                    cx, cz = x + nx * off, z + nz * off
+                    if not free(cx, cz, max(w, d) * 0.55) or road_d(cx, cz) < hs + 2.5 + min(w, d) * 0.45 or not site_ok(cx, cz, w, d):
+                        continue
+                    yaw = math.atan2(-nx, -nz)
+                    lots.append([kind, round(float(cx), 2), round(float(cz), 2), round(yaw, 4), float(w), float(d), int(rng.integers(1, 2 ** 31 - 1))] + ([sub] if sub else []))
+                    taken.append((cx, cz, max(w, d) * 0.55))
+                    if kind in ("pub", "shop", "motel", "club") and sub != "servo/1/0/Liberty" and civic: civic.pop(0)
+                    elif sub == "servo/1/0/Liberty": servo = False
+                    # a shed out the back of the houses
+                    if kind in ("qlder", "cottage", "brick") and rng.random() < 0.45:
+                        bx, bz = cx + nx * (d / 2 + 6), cz + nz * (d / 2 + 6)
+                        if free(bx, bz, 3.5) and site_ok(bx, bz, 4, 6) and road_d(bx, bz) > 8:
+                            lots.append(["shed", round(float(bx), 2), round(float(bz), 2), round(yaw + rng.uniform(-0.15, 0.15), 4), 3.6, 5.5, int(rng.integers(1, 2 ** 31 - 1))])
+                            taken.append((bx, bz, 3.5))
+                sp += float(rng.uniform(17, 26))
+        # a church and (the port) a school at the edge of town
+        for kind, w, d, sub in ([("church", 12, 20, ""), ("school", 12.5, 8.5, "era/1960")] if t["kind"] == "port" else [("church", 10, 16, "")]):
+            for _ in range(60):
+                a = rng.uniform(0, 2 * math.pi); r = rng.uniform(0.4, 0.9) * tr
+                cx, cz = t["x"] + math.cos(a) * r, t["z"] + math.sin(a) * r
+                rd = road_d(cx, cz)
+                if free(cx, cz, max(w, d) * 0.6) and 9 < rd < 30 and site_ok(cx, cz, w, d):
+                    # face the nearest road
+                    k = int(np.argmin(np.hypot(allp[:, 0] - cx, allp[:, 1] - cz)))
+                    yaw = math.atan2(allp[k, 0] - cx, allp[k, 1] - cz)
+                    lots.append([kind, round(cx, 2), round(cz, 2), round(yaw, 4), w, d, int(rng.integers(1, 2 ** 31 - 1))] + ([sub] if sub else []))
+                    taken.append((cx, cz, max(w, d) * 0.6)); break
+    return lots
+
+def make_map(h, land, river, roads, towns, cane, mangz, canopy):
+    """the paper map (2048 px): shaded relief, jungle, cane, mangroves, rivers, roads, towns"""
+    s = 3
+    hh = h[::s, ::s][:1024, :1024]
+    hh = ndimage.zoom(h, 2048 / N5, order=1)
+    gy, gx = np.gradient(hh, SIZE / 2048)
+    nrm = np.dstack([-gx, -gy, np.ones_like(hh) * 0.6]); nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
+    lit = np.clip((nrm * np.array([-0.5, -0.6, 0.62])).sum(2), 0, 1)
+    z = lambda a: ndimage.zoom(a.astype(np.float32), 2048 / N5, order=1)
+    lc, cc, mc, rc = z(land), z(cane), z(mangz), z(river)
+    cp = z(canopy)
+    col = np.zeros((2048, 2048, 3), np.float32)
+    jungle = np.array([0.36, 0.55, 0.3]); openc = np.array([0.72, 0.74, 0.5]); hi = np.array([0.55, 0.6, 0.45])
+    col[:] = openc * (1 - cp[..., None]) + jungle * cp[..., None]
+    col = col * (1 - np.clip((hh - 500) / 600, 0, 0.5)[..., None]) + hi * np.clip((hh - 500) / 600, 0, 0.5)[..., None]
+    col = np.where(cc[..., None] > 0.5, np.array([0.8, 0.78, 0.45]), col)
+    col = np.where(mc[..., None] > 0.5, np.array([0.3, 0.45, 0.33]), col)
+    col *= (0.55 + 0.6 * lit)[..., None]
+    dep = np.clip(-hh / 25, 0, 1)[..., None]
+    seac = np.array([0.62, 0.86, 0.84]) * (1 - dep) + np.array([0.25, 0.5, 0.68]) * dep
+    col = np.where(lc[..., None] > 0.5, col, seac)
+    col = np.where(rc[..., None] > 0.3, np.array([0.3, 0.55, 0.75]), col)
+    # contours every 100 m
+    ct = (np.abs(np.mod(hh, 100) - 50) > 48.5) & (hh > 50)
+    col = np.where(ct[..., None], col * 0.82, col)
+    img = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8))
+    from PIL import ImageDraw, ImageFont
+    dr = ImageDraw.Draw(img)
+    px = lambda x, z_: ((x - X0) / SIZE * 2048, (z_ - Z0) / SIZE * 2048)
+    for l in roads["lines"]:
+        pts = [px(a, b) for a, b in l["pts"][::2]]
+        w = {"main": 5, "track": 2, "street": 3}[l["kind"]]
+        c = {"main": (190, 60, 40), "track": (120, 85, 50), "street": (90, 90, 90)}[l["kind"]]
+        if l["kind"] == "main": dr.line(pts, fill=(250, 240, 200), width=w + 3)
+        dr.line(pts, fill=c, width=w)
+    try: font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 30)
+    except Exception: font = ImageFont.load_default()
+    for t in towns:
+        x, y = px(t["x"], t["z"])
+        dr.ellipse([x - 9, y - 9, x + 9, y + 9], fill=(30, 30, 30), outline=(255, 255, 255), width=3)
+        dr.text((x + 14, y - 34), t["name"], fill=(20, 20, 20), font=font, stroke_width=3, stroke_fill=(255, 255, 240))
+    sm = roads["places"]["@summit"]; x, y = px(sm["x"], sm["z"])
+    dr.polygon([(x, y - 12), (x - 10, y + 7), (x + 10, y + 7)], fill=(60, 40, 30))
+    dr.text((x + 12, y - 10), "Mt Kinsale %d m" % int(h.max()), fill=(40, 30, 20), font=font, stroke_width=3, stroke_fill=(255, 255, 240))
+    img.save(os.path.join(OUT, "map.png"))
+    img.resize((1024, 1024)).save(os.path.join(WORK, "map_preview.png"))
+
+# ---------------------------------------------------------------- previews
+def shade(h, dx, name, water=0.0):
+    gy, gx = np.gradient(h, dx)
+    l = np.array([-0.6, -0.6, 0.53])
+    nrm = np.dstack([-gx, -gy, np.ones_like(h)])
+    nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
+    s = np.clip((nrm * l).sum(2), 0, 1)
+    col = np.zeros(h.shape + (3,), np.float32)
+    t = np.clip(h / 1100.0, 0, 1)[..., None]
+    lowc = np.array([0.32, 0.5, 0.22]); hic = np.array([0.55, 0.5, 0.38])
+    col[:] = lowc * (1 - t) + hic * t
+    sea = h < water
+    dep = np.clip(-h / 30.0, 0, 1)[..., None]
+    seac = np.array([0.45, 0.8, 0.8]) * (1 - dep) + np.array([0.05, 0.2, 0.4]) * dep
+    col = np.where(sea[..., None], seac, col * (0.35 + 0.75 * s[..., None]))
+    Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(os.path.join(WORK, name + ".png"))
+
+STAGES = ["shape", "erode", "detail", "coast", "rivers", "towns", "roads", "out"]
+if __name__ == "__main__":
+    first = sys.argv[1] if len(sys.argv) > 1 else "shape"
+    last = sys.argv[2] if len(sys.argv) > 2 else STAGES[-1]
+    for s in STAGES[STAGES.index(first):STAGES.index(last) + 1]:
+        fn = globals().get("stage_" + s)
+        if fn is None: log("(stage %s not written yet)" % s); break
+        log("== " + s); fn()

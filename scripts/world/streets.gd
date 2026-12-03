@@ -50,7 +50,7 @@ var _mark_mat: ShaderMaterial
 func setup(m) -> void:
 	main = m
 	inst = self
-	var path := "res://assets/world/streets.bin"
+	var path := WorldDef.file("res://assets/world/streets.bin")
 	if not FileAccess.file_exists(path) or OS.get_environment("STREETS_OFF") != "": return
 	_bytes = FileAccess.get_file_as_bytes(path)
 	if _bytes.size() < 16 or _bytes.slice(0, 4).get_string_from_ascii() != "STR3":

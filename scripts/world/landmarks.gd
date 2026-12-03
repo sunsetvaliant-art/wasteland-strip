@@ -21,7 +21,7 @@ static var _shapes := {}         # kind -> [[Transform3D, Shape3D]] (trimeshes m
 
 func setup(m) -> void:
 	main = m
-	var f := FileAccess.open("res://assets/world/landmarks.json", FileAccess.READ)
+	var f := FileAccess.open(WorldDef.file("res://assets/world/landmarks.json"), FileAccess.READ)
 	if f == null:
 		return
 	var d: Dictionary = JSON.parse_string(f.get_as_text())

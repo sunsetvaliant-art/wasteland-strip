@@ -45,13 +45,15 @@ func setup(m) -> void:
 	conc_mat.roughness = 0.9
 	conc_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_setup_overlay()
-	var idx = JSON.parse_string(FileAccess.get_file_as_string("res://assets/roads/index.json"))
+	var isl := WorldDef.tropic()
+	var idx = {"tiles": []} if isl else JSON.parse_string(FileAccess.get_file_as_string("res://assets/roads/index.json"))
 	if typeof(idx) != TYPE_DICTIONARY:
 		push_warning("no road index")
 		return
-	var lines := _read_lines()
+	var lines := {} if isl else _read_lines()
 	# the roads north of the old map edge (tools/bake_north.py): tiles of their own, no bridges
-	var north := _read_lines("res://assets/roads/lines_north.bin")
+	# (0.2.102: the island's roads come in the same way: tools/tropic/gen_island.py)
+	var north := _read_lines(WorldDef.DIR + "lines.bin") if isl else _read_lines("res://assets/roads/lines_north.bin")
 	for k in north:
 		if lines.has(k): lines[k] = lines[k] + north[k]
 		else: lines[k] = north[k]
@@ -66,7 +68,7 @@ func setup(m) -> void:
 		tiles.append(td0)
 		_by_key[k] = td0
 	# bridges: the modular kit (scripts/world/bridge_kit.gd) unless BRIDGE_OLD asks for the old baked decks
-	var kit := OS.get_environment("BRIDGE_OLD") == "" and FileAccess.file_exists("res://assets/world/bridges.json")
+	var kit := OS.get_environment("BRIDGE_OLD") == "" and FileAccess.file_exists(WorldDef.file("res://assets/world/bridges.json"))
 	for t in idx.tiles:
 		var key := Vector2i(floori((float(t.x) - X0) / 1024.0), floori((float(t.z) - Z0) / 1024.0))
 		var td := {"pos": Vector3(t.x, 0, t.z), "mi": null, "mesh": null, "body": null, "names": t.names, "lines": lines.get(key, []), "flush": null}

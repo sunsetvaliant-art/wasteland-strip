@@ -38,10 +38,10 @@ func setup(m) -> void:
 		mat.set_shader_parameter("ripple_strength", 0.35)
 		mat.set_shader_parameter("foam_max", 0.15)
 		mat.set_shader_parameter("rough", 0.22)
-		if ResourceLoader.exists("res://assets/world/sea_dist.png"):
-			var t: Texture2D = load("res://assets/world/sea_dist.png")
+		if ResourceLoader.exists(WorldDef.file("res://assets/world/sea_dist.png")):
+			var t: Texture2D = load(WorldDef.file("res://assets/world/sea_dist.png"))
 			mat.set_shader_parameter("sea_mask", t)
-			mat.set_shader_parameter("sea_rect", Vector4(12000.0, -20480.0, t.get_width() * 10.0, t.get_height() * 10.0))
+			mat.set_shader_parameter("sea_rect", Vector4(WorldDef.sea_origin().x, WorldDef.sea_origin().y, t.get_width() * 10.0, t.get_height() * 10.0))
 			mat.set_shader_parameter("use_sea_mask", true)
 		sheet.material_override = mat
 	sheet.visible = false

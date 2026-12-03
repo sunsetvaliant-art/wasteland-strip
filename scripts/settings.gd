@@ -24,6 +24,7 @@ var v := {
 	"show_fps": false,
 	"occlusion": true,         # 0.2.74: buildings hide what's behind them from the renderer
 	"game_mode": "creative",   # creative: Forge (Z) and god mode allowed; survival: the real thing
+	"world": "tropic",         # 0.2.102: tropic (Kinsale Island, generated) or tweed (the real Tweed Valley map)
 	"world_kind": "full",      # 0.2.91: full (the towns) or empty (no buildings; main roads and tracks only)
 	"god_mode": false,
 	"drift_assist": true,      # 0.2.59: the front wheels follow the slide, like BeamNG's steering assist
@@ -110,6 +111,7 @@ func apply(main: Node) -> void:
 	main.veg.low_shadows = int(v.shadow_quality) <= 0
 	main.veg.far_shadows = float(v.shadow_distance) > Vegetation.BAND_MID + 40.0
 	main.veg.set_ranges(float(v.tree_distance), float(v.grass_distance), float(v.grass_density))
+	FarCanopy.set_range(main)          # 0.2.102: the painted canopy starts where the trees stop
 	for c in main.get_tree().get_nodes_in_group("cameras"):
 		(c as Camera3D).far = max(float(v.view_distance) + 2000.0, 48000.0)      # the backdrop's skyline is always in view
 		if not c.has_meta("fixed_fov"):

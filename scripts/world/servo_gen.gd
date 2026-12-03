@@ -18,7 +18,7 @@ var _t := 0.0
 
 func setup(m) -> void:
 	main = m
-	var f := FileAccess.open("res://assets/world/servos.json", FileAccess.READ)
+	var f := FileAccess.open(WorldDef.file("res://assets/world/servos.json"), FileAccess.READ)
 	if f == null: return
 	var d: Dictionary = JSON.parse_string(f.get_as_text())
 	for e in d.servos:

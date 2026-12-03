@@ -17,7 +17,7 @@ var _store := {}          # what's left in the wrecks and vans you've searched, 
 
 func setup(m) -> void:
 	main = m
-	var f := FileAccess.open("res://assets/world/yards.json", FileAccess.READ)
+	var f := FileAccess.open(WorldDef.file("res://assets/world/yards.json"), FileAccess.READ)
 	if f == null: return
 	var d: Dictionary = JSON.parse_string(f.get_as_text())
 	for y in d.get("wreckers", []):

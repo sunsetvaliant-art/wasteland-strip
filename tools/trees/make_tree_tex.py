@@ -68,6 +68,11 @@ KINDS = {
     "greymangrove": dict(L=(0.1, 0.14), WR=(0.34, 0.42), hang="out", curve=0.12, n=20, tw=5, col=(0.27, 0.36, 0.19), seg=0.055, alt=((0.5, 0.54, 0.45), 0.16)),
     "rivermangrove": dict(L=(0.09, 0.12), WR=(0.48, 0.58), hang="out", curve=0.05, n=20, tw=5, col=(0.20, 0.33, 0.14), seg=0.055, alt=((0.46, 0.56, 0.26), 0.1)),
     "redmangrove": dict(L=(0.16, 0.22), WR=(0.42, 0.5), hang="up", curve=0.05, n=12, tw=4, col=(0.19, 0.33, 0.13), seg=0.07, alt=((0.74, 0.64, 0.22), 0.025)),
+    # 0.2.102: the island: a vine's glossy heart-shaped leaves, the beach almond's big paddles (some turning red), the
+    # black bean's dark glossy leaflets
+    "vine": dict(L=(0.12, 0.17), WR=(0.75, 0.9), hang="down", curve=0.05, n=14, tw=4, col=(0.17, 0.31, 0.11), seg=0.07, alt=((0.32, 0.46, 0.16), 0.15)),
+    "almond": dict(L=(0.22, 0.3), WR=(0.48, 0.56), hang="out", curve=0.04, n=10, tw=4, col=(0.26, 0.42, 0.16), seg=0.07, alt=((0.74, 0.28, 0.12), 0.1)),
+    "blackbean": dict(L=(0.11, 0.15), WR=(0.3, 0.36), hang="out", curve=0.08, n=22, tw=5, col=(0.11, 0.22, 0.08), seg=0.06),
 }
 
 
@@ -564,3 +569,8 @@ if __name__ == "__main__":
     bark("bark_rivermangrove", 163, (0.40, 0.37, 0.32), [((0.32, 0.30, 0.26), 0.55), ((0.48, 0.45, 0.39), 0.63)], 5, 0.3, 0.2)
     bark("bark_redmangrove", 165, (0.33, 0.28, 0.24), [((0.24, 0.20, 0.17), 0.5), ((0.42, 0.37, 0.31), 0.62)], 3, 0.6, 0.45)
     print("0.2.93 textures done")
+    # 0.2.102: the island's vines and new trees
+    for nm, kd, sd in (("vine_leaf", "vine", 167), ("almond_leaf", "almond", 169), ("blackbean_leaf", "blackbean", 171)):
+        leaf_atlas(nm, kd, sd)
+    bark("bark_vine", 173, (0.33, 0.27, 0.20), [((0.25, 0.20, 0.15), 0.5), ((0.42, 0.36, 0.27), 0.62)], 6, 0.9, 0.5)
+    print("0.2.102 textures done")

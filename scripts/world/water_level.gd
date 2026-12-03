@@ -19,11 +19,11 @@ var _sea_rect := Vector4.ZERO
 func setup(m) -> void:
 	inst = self
 	main = m
-	if ResourceLoader.exists("res://assets/world/sea_dist.png"):
-		var t: Texture2D = load("res://assets/world/sea_dist.png")
+	if ResourceLoader.exists(WorldDef.file("res://assets/world/sea_dist.png")):
+		var t: Texture2D = load(WorldDef.file("res://assets/world/sea_dist.png"))
 		_sea_img = t.get_image()
 		if _sea_img and _sea_img.is_compressed(): _sea_img.decompress()
-		_sea_rect = Vector4(12000.0, -20480.0, _sea_img.get_width() * 10.0, _sea_img.get_height() * 10.0)
+		_sea_rect = Vector4(WorldDef.sea_origin().x, WorldDef.sea_origin().y, _sea_img.get_width() * 10.0, _sea_img.get_height() * 10.0)
 
 ## A river or creek surface mesh (main._build_water)
 func add_river(mi: MeshInstance3D) -> void:
@@ -93,7 +93,7 @@ func _at(x: float, z: float) -> float:
 	# the sea where it's the sea (off the coast, or the ground under it is below sea level), not in a basement or
 	# under a building dug below 0 m inland
 	var h := -INF
-	if _seaside(x, z) or (main and float(main.height_at(x, z)) < SEA - 0.05): h = SEA
+	if _seaside(x, z) or (main and float(main.height_at(x, z)) < SEA - 0.05): h = Ocean.height(x, z) if Ocean.active() else SEA
 	if flood > 0.0 and not open_sea(x, z): h = maxf(h, SEA + flood)
 	var k := Vector2i(floori(x / CELL), floori(z / CELL))
 	var list: Array = _grid.get(k, [])
