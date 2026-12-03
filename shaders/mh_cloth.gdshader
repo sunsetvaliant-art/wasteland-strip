@@ -18,6 +18,10 @@ instance uniform vec4 tint = vec4(1.0, 1.0, 1.0, 1.0);
 instance uniform float wear = 0.15;
 instance uniform float blood = 0.0;
 instance uniform float pale = 0.0;          // a zombie's dead skin: grey, a little green, bruised
+// 0.2.99: a hi-vis shirt (a = 1): the garment's a plain work shirt, so the fluoro shoulders and sleeves, this colour
+// below them and the reflective tape are painted on here (bug 070458: it came out solid orange)
+instance uniform vec4 mul2 = vec4(1.0, 1.0, 1.0, 0.0);
+varying vec3 mp;
 
 varying float hidden;
 varying float under;     // 1 where the underwear is (bit 23 of the vertex colour: tools/mh/gen_people.py)
@@ -25,6 +29,7 @@ varying float under;     // 1 where the underwear is (bit 23 of the vertex colou
 void vertex() {
 	hidden = 0.0;
 	under = 0.0;
+	mp = vec3((COLOR.r - 0.5) * 1.2, COLOR.g * 2.0, COLOR.b - 0.5);      // (hi-vis: the rest pose, Outfit._rest_coloured)
 	if (is_body) {
 		int bits = int(round(COLOR.r * 255.0)) | (int(round(COLOR.g * 255.0)) << 8) | (int(round(COLOR.b * 255.0)) << 16);
 		if ((bits & worn) != 0) hidden = 1.0;
@@ -58,6 +63,14 @@ void fragment() {
 		// dyed: the multiply on the cloth's own shading (its light parts take the colour, its seams stay dark)
 		float l = dot(c, vec3(0.299, 0.587, 0.114));
 		c = mix(c, mul.rgb * (0.35 + 0.9 * l), step(0.001, 1.0 - min(mul.r, min(mul.g, mul.b))) * 0.9);
+		if (mul2.a > 0.5) {
+			bool upper = mp.y > 1.3 || abs(mp.x) > 0.21;          // (rest pose: a T, so the sleeves are out sideways)
+			if (!upper) c = mul2.rgb * (0.45 + 0.8 * l);
+			else { c = mul.rgb * (0.8 + 0.4 * l); EMISSION = mul.rgb * 0.12; }      // fluoro: bright whatever the cloth's shade
+			float tape = step(abs(mp.y - 1.2), 0.022) + step(abs(mp.y - 1.02), 0.022) * (upper ? 0.0 : 1.0)
+				+ step(abs(abs(mp.x) - 0.42), 0.025) * step(0.23, abs(mp.x));
+			if (tape > 0.5) { c = vec3(0.74); METALLIC = 0.5; }
+		}
 	}
 	vec3 lp = vec3(UV * 24.0, 0.5);          // on the cloth, so it doesn't swim as they move
 	float n1 = vnoise(lp);

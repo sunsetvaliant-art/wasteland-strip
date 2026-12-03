@@ -31,6 +31,7 @@ const GEN := {"spottedgum0": ["spottedgum_0", 26.0], "spottedgum1": ["spottedgum
 	"banana0": ["banana_0", 4.5], "burrawang0": ["burrawang_0", 1.6], "grasstree0": ["grasstree_0", 2.6], "bamboo0": ["bamboo_0", 11.0],
 	"tussock0": ["tussock_0", 0.75], "lomandra0": ["lomandra_0", 0.95], "bladygrass0": ["bladygrass_0", 1.2], "spinifex0": ["spinifex_0", 0.4],
 	"slashpine0": ["slashpine_0", 26.0], "log0": ["log_0", 0.6],
+	"groundfern0": ["groundfern_0", 1.0], "elephantear0": ["elephantear_0", 1.3], "brushshrub0": ["brushshrub_0", 1.8],
 	"greymangrove0": ["greymangrove_0", 6.5], "rivermangrove0": ["rivermangrove_0", 3.2], "redmangrove0": ["redmangrove_0", 7.0], "pneu0": ["pneu_0", 0.3]}
 
 # the generated trees' textures, shared by all of them (the glbs' own copies are dropped once baked)
@@ -40,7 +41,8 @@ const GEN_TEX := {"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": [
 	"fig": ["bark_fig", "fig_leaf"], "poinciana": ["bark_poinciana", "poinciana_leaf"], "jacaranda": ["bark_poinciana", "jacaranda_leaf"],
 	"banksia": ["bark_banksia", "banksia_leaf"], "casuarina": ["bark_casuarina", "needle_leaf"], "cottonwood": ["bark_banksia", "cottonwood_leaf"],
 	"bangalow": ["bark_palm", "palm_frond"], "cabbagepalm": ["bark_palm", "fan_frond"], "coconut": ["bark_palm", "coconut_frond"],
-	"treefern": ["bark_treefern", "fern_frond"], "pandanus": ["bark_pandanus", "strap_leaf"],
+	"treefern": ["bark_treefern", "fern_frond"], "groundfern": ["bark_treefern", "fern_frond"],
+	"elephantear": ["bark_banana", "banana_frond"], "brushshrub": ["bark_camphor", "lillypilly_leaf"], "pandanus": ["bark_pandanus", "strap_leaf"],
 	"scribblygum": ["bark_scribbly", "eucalypt_leaf"], "ironbark": ["bark_ironbark", "eucalypt_leaf"], "blackbutt": ["bark_blackbutt", "eucalypt_leaf"],
 	"swampmahogany": ["bark_mahogany", "brushbox_leaf"], "hooppine": ["bark_hooppine", "hooppine_leaf"], "lillypilly": ["bark_camphor", "lillypilly_leaf"],
 	"flametree": ["bark_poinciana", "flame_leaf"], "mango": ["bark_mango", "mango_leaf"], "frangipani": ["bark_frangipani", "frangipani_leaf"],

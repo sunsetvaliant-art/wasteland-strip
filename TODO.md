@@ -2,7 +2,24 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0098, 2026-12-03.
+Newest requests at the top of each section. Last updated: patch 0099, 2026-12-03.
+
+## Generated plants only, frame rate, bugs 2026-12-03 (0099)
+User: "Please also fix dandelion grass clumps, and remove any non generated foliage or flora. Keep optimising FPS
+today." / bug 06:57 "qld terrain pokes through our main terrain" / bug 07:02 "road node builder flattened terrain, no
+collision" / bug 07:04 "hi vis shirt from zombie is just solid orange on me"
+- [x] 0099 Every imported and scanned plant retired (not placed, not loaded, not in the Forge): the scanned
+      undergrowth, the imported ferns, shrubs, palms and trees, the scanned weeds and the dandelions (23,000 triangles
+      each; they were loaded every start and never placed). Three new generated plants take their places: a ground
+      fern, an elephant ear and a rainforest shrub. The scanned grass clumps stay (ask if those should go too)
+- [x] 0099 NPCs think and move at 60 a second near you, 30 out to 60 m, 15 beyond (they were doing it 120 times a
+      second with the physics: five times a frame at 25 fps); people further off are animated every 2nd / 4th frame
+- [x] 0099 Volumetric fog on a coarser grid on the lower shadow settings
+- [x] 0099 The country past the map isn't drawn over the map's own ground any more (the Queensland ground added
+      since its hole was cut)
+- [x] 0099 Ground the Forge's road tool grades gets its collision rebuilt (you sank into it)
+- [x] 0099 The hi-vis shirt on a MakeHuman body: fluoro shoulders and sleeves, dark body, reflective tape
+- [ ] Frame rate, next: cars' physics at 120 a second; shadow casters in the forest
 
 ## Tree detail, worn roads 2026-12-03 (0098)
 User: "Fix the tree lod. Make the roads look not real with cracks, pot holes and puddles"
@@ -41,7 +58,7 @@ bug 21:51 "What are these random puffs?" / bug 21:53 "Floating leaf piles arent 
       change; roads no longer cast shadows (400+ shadow draws); on the lowest shadows the scrub casts none and every
       model drops to its simpler versions sooner
 - [x] 0098 Frame rate, next: the trees' level of detail per tree (was per 256 m block)
-- [ ] Frame rate: the dandelion scans are 23,000 triangles a clump
+- [x] 0099 Frame rate: the dandelion scans (23,000 triangles a clump) are gone
 
 ## See-through trees, 3D clouds 2026-12-02 (0095)
 User (bug report 20:05, Medium settings): "this tree is clearly still see through" / "the weather systems need to be

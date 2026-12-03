@@ -625,3 +625,12 @@ From the user's lists and the docs:
   blocks), rd_pothole (4 m grid, chance by dmg; x depth, y rim, z holds water in the dry), puddles from ground_wet
   (global shader param, SkyCycle.wet; env WET= forces it) in potholes and noise low spots; road_wear uniform scales
   it all. seal = grey (asphalt) vs a saturated dirt track (no cracks there).
+- 0099: Vegetation.RETIRED lists the imported / scanned kinds (no weights, not loaded, not in the Forge palette);
+  generated groundfern0 / elephantear0 / brushshrub0 (gen_trees.py species groundfern, elephantear, brushshrub) in
+  their groups. _load_scans loads grass_medium_01 only. NPC: _physics_process_inner ticks at 60 / 30 / 15 Hz by
+  distance to the player (_lod_acc, _step_k: the slide and gun bursts scale by the physics steps skipped);
+  _check_cars shares one vehicles list per physics step. Rig._process advances far rigs every 2nd / 4th frame.
+  Settings: volumetric fog volume 32/48/64/64 by shadow quality. Backdrop: shaders/backdrop.gdshader discards over a
+  160 m mask of where the Terrain3D regions have ground. Forge grading calls collision.update(true) (without true
+  only moved shapes were rebuilt). Hi-vis on MH: mh_cloth.gdshader mul2 (a = 1) paints the two-tone and tape off
+  the rest-pose position Outfit._rest_coloured bakes into the shirt's vertex colours.

@@ -95,6 +95,11 @@ func apply(main: Node) -> void:
 	env.ssr_enabled = v.ssr
 	env.glow_enabled = v.glow
 	env.volumetric_fog_enabled = v.volumetric_fog
+	# 0.2.99: the fog's grid coarser on the lower shadow settings (it was full size whatever else was turned down: a
+	# big part of the frame on a laptop card)
+	var vq := clampi(int(v.shadow_quality), 0, 3)
+	RenderingServer.environment_set_volumetric_fog_volume_size([32, 48, 64, 64][vq], [32, 48, 64, 96][vq])
+	RenderingServer.environment_set_volumetric_fog_filter_active(vq >= 2)
 	env.tonemap_exposure = float(v.brightness)
 	# haze thick enough to fade the map's own far edge, thin enough that the ranges past it (the backdrop, out to
 	# ~45 km) still stand up on the skyline the way they do on a clear day

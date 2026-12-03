@@ -629,7 +629,7 @@ func _grade(pts3: Array, hw: float) -> void:
 		if is_nan(h0): continue
 		data.set_height(p3, lerpf(h0, float(want[key][0]), float(want[key][1])))
 	data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
-	main.terrain.collision.update()
+	main.terrain.collision.update(true)        # (0.2.99: true: rebuild the shapes; without it only shapes that moved were redone, so a graded patch kept its old collision: bug 070226)
 	var c: Vector3 = sm[n / 2]
 	main.veg.refresh_area(c, Vector2(sm[0].x - sm[n - 1].x, sm[0].z - sm[n - 1].z).length() * 0.5 + hw + 20.0)
 	forge.terrain_dirty = true
@@ -717,7 +717,7 @@ func _lay_bridge(e: Dictionary, first: bool) -> void:
 	if first:
 		if BridgeKit.conform(data, [br]) > 0:
 			data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
-			main.terrain.collision.update()
+			main.terrain.collision.update(true)        # (0.2.99: true: rebuild the shapes; without it only shapes that moved were redone, so a graded patch kept its old collision: bug 070226)
 			forge.terrain_dirty = true
 	var P: PackedVector3Array = br.P
 	var org := P[P.size() / 2]
@@ -1055,7 +1055,7 @@ func _grade_marine(k: MarineKit) -> void:
 		if is_nan(h0): continue
 		data.set_height(p3, lerpf(h0, float(want[key][0]), float(want[key][1])))
 	data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
-	main.terrain.collision.update()
+	main.terrain.collision.update(true)        # (0.2.99: true: rebuild the shapes; without it only shapes that moved were redone, so a graded patch kept its old collision: bug 070226)
 	forge.terrain_dirty = true
 
 # ------------------------------------------------------------------ delete

@@ -20,11 +20,15 @@ const DEF := {
 	"rubberfig": {}, "ghostgum": {},"tree2": {},
 	"coconut": {}, "palms": {}, "palm4": {},
 	"banana": {}, "bamboo": {}, "jacaranda": {},
-	"fern": {"under": 1.0, "edge": 0.15}, "fern2": {"under": 1.0, "edge": 0.35}, "monstera": {"under": 0.7, "edge": 0.1}, "elephant": {"under": 0.7, "wet": 0.2, "edge": 0.2},
+	# 0.2.99: the imported and scanned plants are retired (the user: "remove any non generated foliage or flora"):
+	# no group weights, so nothing places them. Generated ones in their places (groundfern0, elephantear0, brushshrub0)
+	"fern": {}, "fern2": {}, "monstera": {}, "elephant": {},
 	# Poly Haven plants added 2026-11-13 (tools/bake_veg.gd PH): more kinds under the trees and along the edges
-	"pachira": {"wet": 0.4, "town": 0.4, "forest": 0.12}, "calathea": {"under": 0.7}, "fern3": {"under": 0.9, "edge": 0.3}, "anthurium": {"under": 0.2},
-	"shrub2": {"edge": 0.6, "under": 0.2}, "shrub3": {"edge": 0.7, "under": 0.15}, "nettle": {"edge": 0.35}, "periwinkle": {"edge": 0.25},
-	"stump": {"under": 0.12, "edge": 0.08}, "mossrock": {"under": 0.15},
+	"pachira": {}, "calathea": {}, "fern3": {}, "anthurium": {},
+	"shrub2": {}, "shrub3": {}, "nettle": {}, "periwinkle": {},
+	"stump": {}, "mossrock": {},
+	"groundfern0": {"under": 1.6, "edge": 0.3}, "elephantear0": {"under": 0.6, "wet": 0.3, "edge": 0.2},
+	"brushshrub0": {"edge": 1.6, "under": 0.5, "town": 0.15},
 	# 0.2.78-82: the generated trees (tools/trees/). Forest: tall gums with brush box and camphor, figs and palms in the
 	# gullies, tree ferns under them; open country: ghost and red gums, camphor in the paddocks; towns: poincianas,
 	# jacarandas, figs, palms, brush box street trees; wet ground: paperbarks, river she-oaks, ferns, palms; behind the
@@ -57,8 +61,12 @@ const DEF := {
 	"slashpine0": {}, "log0": {},
 	# 0.2.93: the mangroves, placed by their own map (assets/world/mangrove.png, tools/mangroves.py), not by group
 	"greymangrove0": {}, "rivermangrove0": {}, "redmangrove0": {}, "pneu0": {},
-	"bush1": {"edge": 1.0, "under": 0.5}, "shrub1": {"edge": 0.8, "under": 0.25}, "shrub4": {"edge": 0.8, "under": 0.25}, "weed": {"edge": 0.7},
+	"bush1": {}, "shrub1": {}, "shrub4": {}, "weed": {},
 }
+## 0.2.99: imported and scanned plants no longer used anywhere (not loaded, not in the Forge palette)
+const RETIRED := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut", "palms", "palm4", "banana", "bamboo", "jacaranda",
+	"fern", "fern2", "monstera", "elephant", "pachira", "calathea", "fern3", "anthurium", "shrub2", "shrub3", "nettle", "periwinkle",
+	"stump", "mossrock", "bush1", "shrub1", "shrub4", "weed"]
 ## 0.2.92: the forest is five forests, by where it is (forest_type): rainforest in the gullies and up on the caldera,
 ## wet sclerophyll (tall blackbutt, tallowwood and brush box over a rainforest understorey) on the mid slopes, dry
 ## sclerophyll (spotted gum, ironbark, red gum, scribbly gum over grass trees, burrawangs and grass) on the lower
@@ -74,13 +82,12 @@ const FOREST := {
 	"swamp": {"paperbark0": 0.6, "paperbark1": 0.55, "swampmahogany0": 0.45, "casuarina0": 0.18, "cabbagepalm0": 0.15, "bangalow0": 0.08},
 	"pine": {"hooppine0": 0.5, "slashpine0": 0.5},
 	# under the trees
-	"under_rain": {"fern": 0.9, "fern2": 0.9, "fern3": 0.8, "elephant": 0.6, "calathea": 0.3, "mossrock": 0.25, "log0": 0.35,
-		"stump": 0.1, "lomandra0": 0.15, "monstera": 0.2},
-	"under_wetscl": {"fern": 0.5, "fern2": 0.6, "fern3": 0.4, "lomandra0": 0.3, "log0": 0.4, "lantana0": 0.15, "elephant": 0.2, "stump": 0.1},
+	"under_rain": {"groundfern0": 2.6, "elephantear0": 0.9, "brushshrub0": 0.35, "log0": 0.45, "lomandra0": 0.15},
+	"under_wetscl": {"groundfern0": 1.5, "lomandra0": 0.3, "log0": 0.5, "lantana0": 0.15, "elephantear0": 0.2, "brushshrub0": 0.2},
 	"under_dryscl": {"grasstree0": 0.5, "burrawang0": 0.45, "tussock0": 0.6, "bladygrass0": 0.45, "lantana0": 0.25, "log0": 0.35,
-		"lomandra0": 0.2, "stump": 0.15, "mossrock": 0.1},
-	"under_swamp": {"lomandra0": 0.6, "fern2": 0.4, "elephant": 0.35, "bladygrass0": 0.3, "log0": 0.15},
-	"under_pine": {"log0": 0.2, "stump": 0.35, "fern2": 0.15, "lantana0": 0.08},
+		"lomandra0": 0.2},
+	"under_swamp": {"lomandra0": 0.6, "groundfern0": 0.4, "elephantear0": 0.35, "bladygrass0": 0.3, "log0": 0.15},
+	"under_pine": {"log0": 0.45, "groundfern0": 0.15, "lantana0": 0.08},
 }
 const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut", "palms", "palm4", "banana", "bamboo", "jacaranda",
 	"spottedgum0", "spottedgum1", "redgum0", "redgum1", "ghostgum0", "ghostgum1", "paperbark0", "paperbark1",
@@ -88,7 +95,7 @@ const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut"
 	"bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0",
 	"scribblygum0", "ironbark0", "blackbutt0", "swampmahogany0", "hooppine0", "lillypilly0", "flametree0", "mango0",
 	"frangipani0", "bottlebrush0", "macadamia0", "banana0", "bamboo0", "greymangrove0", "rivermangrove0", "redmangrove0"]
-const SMALL := ["fern", "fern2", "monstera", "elephant", "bush1", "shrub1", "shrub4", "weed", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
+const SMALL := ["groundfern0", "elephantear0", "brushshrub0", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
 
 var terrain: Terrain3D
 var mask: Image
@@ -186,6 +193,7 @@ func setup(t: Terrain3D) -> void:
 		mangmask = load("res://assets/world/mangrove.png")
 	var t_solid := Time.get_ticks_msec()
 	for k in DEF:
+		if k in RETIRED: continue
 		# (the mangroves keep their bark's LODs: their trunks are hidden in the crowns and their roots are most of them)
 		# (0.2.95: the bark keeps its LODs again: the see-through trunks were the shader's (foliage.gdshader), not seams)
 		meshes[k] = load("res://assets/veg/%s.res" % k)
@@ -216,7 +224,9 @@ func setup(t: Terrain3D) -> void:
 ## into its own mesh, and give it the wind / translucency shader with its own photo textures.
 func _load_scans() -> void:
 	# grass sets are a scene of separate clumps; the weeds are one plant made of pieces (merge them)
-	var sets := {"grass_medium_01": [1.0, false], "weed_plant_02": [0.05, true], "dandelion_01": [0.04, true]}
+	# (0.2.99: the scanned weeds are gone: the dandelions were 23,000 triangles a plant, over the 4000 limit below, so
+	# they were loaded every start and never placed; the weed plant goes with the other non-generated plants)
+	var sets := {"grass_medium_01": [1.0, false]}
 	for id in sets:
 		var path := "res://assets/ph/grass/%s/%s.gltf" % [id, id]
 		if not ResourceLoader.exists(path):
@@ -759,7 +769,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 			# bananas, bamboo and palms come in clumps; ferns in drifts
 			var extra := 0
 			if layer == "tree" and kind in ["banana", "bamboo", "banana0", "bamboo0", "bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0"]: extra = rng.randi_range(1, 3)
-			elif layer == "small" and kind in ["fern", "fern2", "elephant"]: extra = rng.randi_range(0, 2)
+			elif layer == "small" and kind in ["groundfern0", "elephantear0"]: extra = rng.randi_range(0, 2)
 			for _c in extra:
 				var ca := rng.randf() * TAU
 				var cr := rng.randf_range(1.6, 4.2) if layer == "tree" else rng.randf_range(0.5, 1.4)

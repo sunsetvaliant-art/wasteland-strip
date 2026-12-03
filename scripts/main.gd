@@ -594,14 +594,37 @@ func _build_backdrop() -> void:
 		return
 	var n: Node3D = (load("res://assets/backdrop/backdrop.glb") as PackedScene).instantiate()
 	n.name = "Backdrop"
+	# 0.2.99: not over any of the map's own terrain (the Queensland ground came after its hole was cut: bug 065759)
+	var locs: Array = terrain.data.get_region_locations()
+	var lo := Vector2i(100000, 100000); var hi := Vector2i(-100000, -100000)
+	for l: Vector2i in locs:
+		lo = Vector2i(mini(lo.x, l.x), mini(lo.y, l.y)); hi = Vector2i(maxi(hi.x, l.x), maxi(hi.y, l.y))
+	# (a region is 5 km: the mask is finer, 160 m, and only where the region has ground, not holes)
+	var rgn := float(terrain.region_size) * terrain.vertex_spacing
+	var rm := 160.0
+	var per := int(rgn / rm)
+	var have_img := Image.create(maxi((hi.x - lo.x + 1) * per, 1), maxi((hi.y - lo.y + 1) * per, 1), false, Image.FORMAT_R8)
+	for l: Vector2i in locs:
+		for iy in per:
+			for ix in per:
+				var wx := (l.x * per + ix + 0.5) * rm
+				var wz := (l.y * per + iy + 0.5) * rm
+				if not is_nan(terrain.data.get_height(Vector3(wx, 0, wz))):
+					have_img.set_pixel((l.x - lo.x) * per + ix, (l.y - lo.y) * per + iy, Color(1, 0, 0))
+	var have_tex := ImageTexture.create_from_image(have_img)
+	lo *= per
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var m: Material = (mi as MeshInstance3D).mesh.surface_get_material(0)
-		if m is StandardMaterial3D:
-			var sm := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
-			sm.roughness = 1.0
-			sm.metallic_specular = 0.2
-			(mi as MeshInstance3D).material_override = sm
+		var bm := ShaderMaterial.new()
+		bm.shader = load("res://shaders/backdrop.gdshader")
+		if m is StandardMaterial3D: bm.set_shader_parameter("albedo_tex", (m as StandardMaterial3D).albedo_texture)
+		bm.set_shader_parameter("have", have_tex)
+		bm.set_shader_parameter("region_m", rm)
+		bm.set_shader_parameter("grid0", Vector2(lo))
+		bm.set_shader_parameter("grid_n", Vector2(have_img.get_width(), have_img.get_height()))
+		(mi as MeshInstance3D).material_override = bm
+	print("BACKDROP masked over %d regions at %.0f m" % [locs.size(), rm])
 	add_child(n)
 
 # ---------------------------------------------------------------- rivers and sea

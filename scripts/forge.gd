@@ -873,7 +873,7 @@ func _sculpt(dt: float) -> void:
 				nh = h + amt * w
 			data.set_height(p, nh)
 	data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
-	main.terrain.collision.update()
+	main.terrain.collision.update(true)        # (0.2.99: true: rebuild the shapes; without it only shapes that moved were redone, so a graded patch kept its old collision: bug 070226)
 	main.veg.refresh_area(c, brush + 10.0)
 	terrain_dirty = true
 
@@ -1048,7 +1048,8 @@ func _build_ui() -> void:
 	for g in ["Weapons", "Car parts", "Tools", "Survival", "World", "Nature"]:
 		var items: Array = groups[g]
 		if g == "Nature":
-			for k in Vegetation.DEF: items.append({"type": "plant", "key": k, "name": k.capitalize() + " (plant)"})
+			for k in Vegetation.DEF:
+				if not k in Vegetation.RETIRED: items.append({"type": "plant", "key": k, "name": k.capitalize() + " (plant)"})
 		_palette_page(tabs, g, items)
 	_engine_page(tabs)
 	_my_parts_page(tabs)

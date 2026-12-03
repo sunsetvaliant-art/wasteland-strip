@@ -222,13 +222,24 @@ func load_model(key: String) -> void:
 	skel.add_child(mods)
 
 var _head_hidden := false
+var _anim_acc := 0.0
+var _anim_ph := randi() % 4
 func _process(dt: float) -> void:
 	if action != "":
 		_action_t -= dt
 		if _action_t <= 0.15:
 			action = ""
 	if anim and not frozen:
-		anim.advance(dt)
+		# 0.2.99: people further off are posed less often (every 2nd frame past 35 m, every 4th past 80 m), with the
+		# time they missed: a whole skeleton's animation blended for each of them every frame added up
+		_anim_acc += dt
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam:
+			var d2 := cam.global_position.distance_squared_to(global_position)
+			var every := 1 if d2 < 1225.0 else (2 if d2 < 6400.0 else 4)
+			if every > 1 and (Engine.get_process_frames() + _anim_ph) % every != 0: return
+		anim.advance(_anim_acc)
+		_anim_acc = 0.0
 		if _head_hidden and head_bone >= 0:
 			skel.set_bone_pose_scale(head_bone, Vector3.ONE * 0.001)
 

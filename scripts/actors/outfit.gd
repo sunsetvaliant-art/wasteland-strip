@@ -242,11 +242,41 @@ static func dress_mh(model: Node3D, key: String, lk: Dictionary) -> void:
 		m.set_instance_shader_parameter("worn", mask if body else 0)
 		m.set_instance_shader_parameter("worn2", mask2 if body else 0)
 		m.set_instance_shader_parameter("mul", wear.get(nm, Color.WHITE) if garment else Color.WHITE)
+		# 0.2.99: the hi-vis two-tone and tape (mh_cloth.gdshader), on the work shirt that stands in for it
+		var hv := Color(1, 1, 1, 0)
+		if garment and str(lk.get("top", "")) == "shirt_work" and nm in (MH_ITEMS.shirt_work["f" if is_female(key) else "m"] as Array):
+			var c2: Color = (lk.get("top_c", [Color.WHITE, Color.WHITE]) as Array)[1]
+			hv = Color(c2.r, c2.g, c2.b, 1.0)
+			m.mesh = _rest_coloured(m.mesh)
+		m.set_instance_shader_parameter("mul2", hv)
 		m.set_instance_shader_parameter("tint", (lk.get("tint", Color.WHITE) as Color))
 		m.set_instance_shader_parameter("wear", float(lk.get("wear", 0.15)))
 		m.set_instance_shader_parameter("blood", float(lk.get("blood", 0.0)))
 		m.set_instance_shader_parameter("pale", 0.8 if body and lk.get("zombie", false) else 0.0)
 	_mh_shadow(model, key)
+
+## 0.2.99: the garment with each vertex's rest-pose position in its colour (x / 1.2 + 0.5, y / 2, z + 0.5), so the
+## hi-vis pattern (mh_cloth.gdshader) stays put on the cloth whatever the arms are doing. Cached per mesh
+static var _rest_meshes := {}
+static func _rest_coloured(m: Mesh) -> Mesh:
+	if not (m is ArrayMesh) or m.has_meta("rest_col"): return m
+	if _rest_meshes.has(m): return _rest_meshes[m]
+	var am := m as ArrayMesh
+	var out := ArrayMesh.new()
+	for i in am.get_surface_count():
+		var arr := am.surface_get_arrays(i)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var cols := PackedColorArray()
+		cols.resize(vs.size())
+		for k in vs.size():
+			var v := vs[k]
+			cols[k] = Color(clampf(v.x / 1.2 + 0.5, 0.0, 1.0), clampf(v.y * 0.5, 0.0, 1.0), clampf(v.z + 0.5, 0.0, 1.0))
+		arr[Mesh.ARRAY_COLOR] = cols
+		out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.surface_set_material(i, am.surface_get_material(i))
+	out.set_meta("rest_col", true)
+	_rest_meshes[m] = out
+	return out
 
 ## One shadow for the lot: the bare body, drawn into the shadow maps only, on a plain material. Everything else (the
 ## body on its cloth shader, hair, eyes, each garment) casts none, so a person costs one draw per shadow cascade

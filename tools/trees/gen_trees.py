@@ -57,6 +57,12 @@ SPECIES = {
     # 0.2.92: plantation slash pine (tall and bare, the crown in the top third), and a fallen log for the forest floor
     "slashpine": dict(h=26.0, r=0.42, crown=0.66, limbs=(9, 12), limb_len=0.2, limb_ang=(55, 82), rise=0.12, subs=(2, 3), cards=(6, 9), card=1.7, bark="bark_slashpine", leaf="needle_leaf", lean=2, wig=0.03, bark_v=2.0),
     "log": dict(form="log", h=0.6, r=0.28, wig=0.0, lean=0, bark="bark_redgum", leaf="eucalypt_leaf", bark_v=1.0),
+    # 0.2.99: generated understorey in place of the imported and scanned plants (the user: "remove any non generated
+    # foliage"): a ground fern (a tree fern with no trunk), an elephant ear (a few broad leaves on stalks), and a
+    # rainforest shrub (a little lilly pilly)
+    "groundfern": dict(form="palm", h=0.08, r=0.07, wig=0.0, lean=3, fronds=(12, 16), frond=1.25, elev=(62, 8), droop=0.38, fw=0.7, vshape=0.15, bark="bark_treefern", leaf="fern_frond", bark_v=1.0),
+    "elephantear": dict(form="palm", h=0.15, r=0.06, wig=0.02, lean=4, fronds=(5, 7), frond=1.3, elev=(68, 30), droop=0.12, fw=1.05, vshape=0.05, bark="bark_banana", leaf="banana_frond", bark_v=1.0),
+    "brushshrub": dict(h=1.8, r=0.05, crown=0.05, limbs=(6, 8), limb_len=0.7, limb_ang=(35, 70), rise=0.3, subs=(3, 4), cards=(6, 9), card=0.9, bark="bark_camphor", leaf="lillypilly_leaf", lean=5, wig=0.2, bark_v=1.0, flare=1.0),
     # grasses: one clump of ribbons from a point (n blades, length, width, elevation range, droop)
     "tussock": dict(form="clump", h=0.8, n=80, L=(0.5, 0.85), w=0.045, elev=(55, 86), droop=0.45, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),
     "lomandra": dict(form="clump", h=1.0, n=55, L=(0.7, 1.1), w=0.06, elev=(40, 82), droop=0.35, seg=3, bark="bark_grasstree", leaf="grass_blade", bark_v=1.0, lean=0, wig=0, r=0.05),

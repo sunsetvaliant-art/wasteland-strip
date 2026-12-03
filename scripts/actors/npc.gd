@@ -183,6 +183,7 @@ func _setup_scav() -> void:
 # ---------------------------------------------------------------- brain
 var _lod_acc := 0.0
 var _lod_phase := randi() % 3
+var _step_k := 1.0                # 0.2.99: physics steps this tick stands for (the slide moves that much further)
 
 func _physics_process(dt: float) -> void:
 	var _pt := Prof.t()
@@ -227,15 +228,17 @@ func _physics_process_inner(dt: float) -> void:
 		player = best
 	var pd: float = 1e9 if player == null else global_position.distance_to(player.global_position)
 	var far: bool = pd > 160.0
-	# 0.2.55: past 50 m and not after anyone, think and look round every third frame (38 of them cost 16 ms a frame);
-	# in between it just keeps walking the way it was going
-	if pd > 50.0 and state in ["idle", "wander", "patrol"]:
-		_lod_acc += dt
-		if (Engine.get_physics_frames() + _lod_phase) % 3 != 0:
-			if velocity.length_squared() > 0.01: move_and_slide()
-			return
-		dt = _lod_acc
+	# 0.2.99: physics runs at 120 a second (for the cars), and at 25 fps that's five steps a frame: every NPC thought,
+	# cast its rays and slid five times a frame (4-8 ms of the frame in the user's bug reports). Now each one ticks at
+	# 60 a second within 15 m of you, 30 out to 60 m, 15 beyond (the steps between do nothing), staggered so they
+	# don't all land on the same step; a tick moves it as far as the steps it skipped
+	var rate := 60.0 if pd < 15.0 else (30.0 if pd < 60.0 else 15.0)
+	_lod_acc += dt
+	if _lod_acc < 1.0 / rate - 0.0001 or (_lod_acc < 2.0 / rate and (Engine.get_physics_frames() + _lod_phase) % 2 != 0 and rate < 60.0):
+		return
+	dt = minf(_lod_acc, 0.25)
 	_lod_acc = 0.0
+	_step_k = dt / get_physics_process_delta_time()
 	_check_cars()
 	if dead:
 		return
@@ -612,7 +615,7 @@ func _combat(dt: float) -> void:
 		gun.start_reload()
 
 func _shoot(aim_pt: Vector3, d: float) -> void:
-	burst_t -= get_physics_process_delta_time()
+	burst_t -= get_physics_process_delta_time() * _step_k        # (0.2.99: a tick can stand for several physics steps)
 	if burst_t > 0.0:
 		return
 	var semi: bool = gun.def.action in ["semi", "revolver"]
@@ -732,7 +735,10 @@ func _move(dt: float) -> void:
 	else:
 		if not is_on_floor():
 			velocity.y -= 9.8 * dt
+		# (0.2.99: one slide for the steps it skipped)
+		if _step_k > 1.01: velocity *= _step_k
 		StepUp.slide(self)
+		if _step_k > 1.01: velocity = velocity / _step_k
 		# leaning on a shut door pushes it open
 		for ci in get_slide_collision_count():
 			var col := get_slide_collision(ci).get_collider()
@@ -1092,8 +1098,15 @@ func free_body() -> void:
 	queue_free()
 
 ## Cars: anything faster than a walk knocks it down, fast enough and it comes apart
+static var _veh_frame := -1
+static var _veh: Array = []
 func _check_cars() -> void:
-	for c in get_tree().get_nodes_in_group("vehicles"):
+	# (0.2.99: the list once a physics step for everyone, not once each)
+	if _veh_frame != Engine.get_physics_frames():
+		_veh_frame = Engine.get_physics_frames()
+		_veh = get_tree().get_nodes_in_group("vehicles")
+	for c in _veh:
+		if not is_instance_valid(c): continue
 		if not (c is Car): continue          # (boats have no car def)
 		var car := c as RigidBody3D
 		if car.global_position.distance_squared_to(global_position) > 49.0:
