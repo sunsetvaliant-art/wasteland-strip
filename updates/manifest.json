@@ -727,6 +727,13 @@
    "date": "2026-12-03",
    "size": 3551740,
    "notes": "Frame rate. F3 now shows where each frame goes (scripts, physics, the renderer, the graphics card) and which part of your PC is holding it back; bug reports carry it too. New: Esc menu > Benchmark, a 2-minute flight over a town, the bush and the coast, saved and sent with your next bug report. Hills now hide what's behind them from the renderer. Animals tick less often when far away. Trees past 130 m cast no shadows when your shadows don't reach that far. Scrub and grass are drawn in bigger blocks (about half the draws). Small car parts are only drawn up close and cast no shadows. At most 16 to 40 people are awake at once, depending on your shadow setting. Also the mangrove mud from 0.2.93 finally ships."
+  },
+  {
+   "file": "patch_0.2.0_0101.pck",
+   "version": "0.2.101",
+   "date": "2026-12-03",
+   "size": 106324,
+   "notes": "Trees and forests are back (the tree detail change from 0.2.98 left them all empty, and was costing a lot of frame time for nothing). Valley fog set in the Forge now stays whatever the time of day."
   }
  ],
  "full": {
