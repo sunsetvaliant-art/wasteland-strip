@@ -7,6 +7,7 @@ extends Node3D
 
 var main: Node
 var boats: Array = []
+var _berths: Array = []
 
 func setup(m: Node) -> void:
 	main = m
@@ -31,6 +32,7 @@ func setup(m: Node) -> void:
 		add_child(root)
 		root.global_position = k.org
 		for bl in k.blockers: Buildings.add_blocker(bl[0], bl[1], bl[2], bl[3], bl[4])
+		if str(e.kind) == "pontoon": _berths.append_array(k.berths)
 	if OS.get_environment("BOATS_OFF") != "":
 		return
 	for bd in data.get("boats", []):
@@ -42,6 +44,13 @@ func setup(m: Node) -> void:
 		main.add_child.call_deferred(bt)
 		var pos := Vector3(float(bd.x), WaterLevel.SEA - float(BoatSpecs.HULLS[hull].d0) + 0.05, float(bd.z))      # at its own draft (the far ones sleep there)
 		var yaw := float(bd.yaw)
+		if bd.has("berth"):
+			# (0.2.108: in a marina berth: where the pontoon as built put its fingers)
+			var bi := int(bd.berth)
+			if bi >= _berths.size(): continue
+			var bp: Vector3 = _berths[bi][0]
+			pos = Vector3(bp.x, pos.y, bp.z)
+			yaw = float(_berths[bi][1]) + (PI if int(bd.get("flip", 0)) == 1 else 0.0)
 		bt.transform = Transform3D(Basis(Vector3.UP, yaw), pos)
 		if bool(bd.get("moor", true)):
 			bt.moor = {"pos": pos, "yaw": yaw}

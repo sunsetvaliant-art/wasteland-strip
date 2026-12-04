@@ -129,6 +129,9 @@ func setup(m) -> void:
 		if kind == "tramway":
 			_tramway(f)
 			continue
+		if kind == "seawall":
+			_seawall(f)
+			continue
 		if not has_method("_f_" + kind): continue
 		var k := Kit.new()
 		var y := float(f.y)
@@ -176,7 +179,9 @@ func _process(dt: float) -> void:
 		_t -= dt
 		if _t <= 0.0:
 			_t = 0.5
-			var w = RenderingServer.global_shader_parameter_get("veg_wind")
+			# (the weather's wind as the sky keeps it: asking the renderer for its global every half second is an error
+			# in the compatibility renderer, and slow)
+			var w = main.sky.get("_wind") if main.get("sky") and main.sky else null
 			var ws := clampf(float(w) if w != null else 1.0, 0.0, 3.0)
 			# the trade wind's from the east-south-east: the sock streams downwind, drooping in a calm
 			_sock.rotation = Vector3(-deg_to_rad(lerpf(55.0, 2.0, clampf(ws / 2.2, 0, 1))), atan2(-1.0, -0.35) + sin(Time.get_ticks_msec() * 0.0007) * 0.15, 0)
@@ -708,3 +713,65 @@ func _along(pts: PackedVector3Array, s: float) -> Vector3:
 		if acc + L >= s: return pts[i].lerp(pts[i + 1], (s - acc) / maxf(L, 0.01))
 		acc += L
 	return pts[pts.size() - 1]
+
+# ------------------------------------------------------------------ the port's seawall (0.2.108)
+## The reclaimed front: a concrete wall from the esplanade's level down into the water, a capping beam, a galvanised
+## rail along the top with gaps for the jetty and the marina's gangway, lamps every 30 m, rock armour at its toe
+func _seawall(f: Dictionary) -> void:
+	var P: Array = f.pts
+	if P.size() < 2: return
+	var top := float(f.y) + 0.05
+	var inl := Vector3(float(f.inland[0]), 0, float(f.inland[1]))
+	var k := Kit.new()
+	var rng := RandomNumberGenerator.new(); rng.seed = 21
+	var gaps := []
+	for st in _marine_roots(): gaps.append(st)
+	var acc := 0.0
+	var next_lamp := 15.0
+	for i in P.size() - 1:
+		var a := Vector3(float(P[i][0]), top, float(P[i][1])); var b := Vector3(float(P[i + 1][0]), top, float(P[i + 1][1]))
+		var seg := b - a
+		var L := seg.length()
+		var out := -inl
+		# the wall's face (2.7 m out, in front of where the ground falls away), leaning back a little, down past the bed
+		var fa := a + out * 2.7; var fb := b + out * 2.7
+		k.quad(fa + Vector3(0, -4.5, 0) + out * 0.5, fb + Vector3(0, -4.5, 0) + out * 0.5, fb, fa, Color(0.66, 0.65, 0.6))
+		# the promenade slab over the top back to the fill, and the capping beam along its edge
+		k.quad(a + out * 2.7 + Vector3(0, -0.02, 0), b + out * 2.7 + Vector3(0, -0.02, 0), b + inl * 3.5 + Vector3(0, -0.05, 0), a + inl * 3.5 + Vector3(0, -0.05, 0), Color(0.74, 0.73, 0.69))
+		var bs := BoxShape3D.new(); bs.size = Vector3(6.2, 0.4, L + 0.05)
+		k.shapes.append([Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (a + b) * 0.5 + out * 0.4 + Vector3(0, -0.22, 0)), bs])
+		k.box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (a + b) * 0.5 + Vector3(0, 0.12, 0) + out * 2.45), Vector3(0.6, 0.3, L + 0.05), Color(0.78, 0.77, 0.73), true)
+		# rock armour at the toe
+		for j in int(L / 2.2):
+			var p := a.lerp(b, (j + rng.randf()) / int(L / 2.2)) + out * rng.randf_range(3.4, 5.5)
+			p.y = minf(main.height_at(p.x, p.z), 0.4) - 0.2
+			k.box(Transform3D(Basis(Vector3(rng.randf() - 0.5, 1, rng.randf() - 0.5).normalized(), rng.randf() * TAU), p), Vector3.ONE * rng.randf_range(0.9, 1.7), GRANITE * rng.randf_range(0.7, 1.1))
+		# the rail (posts every 2 m, two rails), broken where the jetty and the gangway leave the wall
+		var mid := (a + b) * 0.5
+		var in_gap := false
+		for gp: Vector3 in gaps:
+			if Vector2(gp.x - mid.x, gp.z - mid.z).length() < 6.0: in_gap = true
+		if not in_gap:
+			for j in int(L / 2.0) + 1:
+				var p := a.lerp(b, float(j) / maxi(int(L / 2.0), 1)) + out * 2.45 - Vector3(0, 0.0, 0)
+				k.cyl(p + Vector3(0, 0.3, 0), p + Vector3(0, 1.3, 0), 0.03, 0.03, GALV, 6)
+			for hy: float in [0.8, 1.28]:
+				k.beam(a + out * 2.45 + Vector3(0, hy, 0), b + out * 2.45 + Vector3(0, hy, 0), 0.045, GALV)
+		while next_lamp <= acc + L:
+			var p := a.lerp(b, (next_lamp - acc) / L) + inl * 1.2
+			k.cyl(p, p + Vector3(0, 6.0, 0), 0.08, 0.06, STEEL, 8, true)
+			k.beam(p + Vector3(0, 5.9, 0), p + Vector3(0, 6.0, 0) + out * 1.1, 0.06, STEEL)
+			k.box(Transform3D(Basis.IDENTITY, p + Vector3(0, 5.88, 0) + out * 1.1), Vector3(0.35, 0.12, 0.35), Color(1, 0.95, 0.8), false, true)
+			next_lamp += 30.0
+		acc += L
+	_emit(k, "Seawall", 800.0)
+
+func _marine_roots() -> Array:
+	var out := []
+	var path := WorldDef.file("marine.json")
+	if not FileAccess.file_exists(path): return out
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(d) != TYPE_DICTIONARY: return out
+	for st in d.get("structures", []):
+		out.append(Vector3(float(st.a[0]), 0, float(st.a[2])))
+	return out

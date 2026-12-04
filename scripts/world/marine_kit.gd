@@ -42,6 +42,7 @@ var labels := []                      # [local pos, yaw, text, pixel size, colou
 var blockers := []                    # [world x, z, yaw, w, d]: trees and grass keep off
 var grade := []                       # [s0, s1, half width, y at s0, y at s1]: flat ground wanted (local frame)
 var park := []                        # [s0, s1, half width]: sealed
+var berths := []                      # 0.2.108: a pontoon's finger berths: [world centre, yaw a boat lies at (bow in)]
 var org := Vector3.ZERO
 var f := Vector3.FORWARD               # along, out over the water
 var r := Vector3.RIGHT                 # across
@@ -520,6 +521,9 @@ func _pontoon(a: Vector3, L: float, o: Dictionary, water: float, hfn: Callable) 
 	while made < nf and fs < L - 1.0:
 		var fl := 8.0
 		box(xf(fs, pw * 0.5 + fl * 0.5, yd - 0.3), Vector3(fl, 0.6, 1.0), PONT, "conc", true, true)
+		if fs + 7.0 < L - 1.0:
+			var bc := org + P(fs + 3.5, pw * 0.5 + 4.4, water)
+			berths.append([bc, atan2(-r.x, -r.z)])
 		for sz: float in [-1.0, 1.0]:
 			beam(P(fs + 0.55 * sz, pw * 0.5, yd - 0.15), P(fs + 0.55 * sz, pw * 0.5 + fl, yd - 0.15), 0.1, 0.18, RUBBER, "vc", false)
 		for cx: float in [pw * 0.5 + 2.5, pw * 0.5 + fl - 0.6]:

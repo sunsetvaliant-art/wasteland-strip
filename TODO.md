@@ -2,7 +2,35 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0107, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0108, 2026-12-04.
+
+## Town plans with their own character, the island checked over 2026-12-04 (0108)
+User (13:36): "Fix it better and fix it good. Please give each town plan its own shape and character. Double check
+everything you just did with the island."
+- [x] 0108 Port Kinsale is on the water now: a 580 m concrete seawall with a reclaimed front behind it, the esplanade
+      along it (railing, lamps), the jetty and the marina off the wall at the foot of the main street; the main
+      street runs 380 m straight up from the wharf (16 m wide, angle parking both sides, the pub, post office,
+      police, hospital, fire station and 20-odd shops shoulder to shoulder with awnings over the footpath); a grid
+      square to the shore behind it; the works (warehouses, marine workshop, fuel depot) at the north end of the
+      esplanade where the cane tramway comes in. About 390 buildings
+- [x] 0108 Rainbow Beach is strung along its beach: the esplanade follows the back of the dunes for a kilometre, its
+      middle the main street with the shops on the land side and the surf club on the sand; short streets up from it,
+      a back street along the contour, courts off that. About 250 buildings
+- [x] 0108 Turtle Bay curls round its bay: the foreshore road along the water, lanes winding up the slope, a top road
+      on the contour; the tavern and store by the jetty and the boat ramp. About 110 buildings
+- [x] 0108 Cassowary Creek is a ribbon village: houses along the roads through it, two lanes along the contour from
+      the crossroads, no grid. About 30 buildings
+- [x] 0108 Checked over (tools: scratch island_check.py, tools/_marinetest.gd, tools/_islandfeattest.gd):
+      buildings that stood on a road edge (13, the main street's corners: fixed), power poles on a road (35: fixed),
+      road grades over their limits where pieces were joined (5: graded by the real spacing now), the marina's boats
+      sitting on the pontoon fingers (now placed in the berths the pontoon actually builds), big blockers that let
+      trees grow on the ovals (fixed in 0107), road furniture and streets now built where a camera's looking too
+- [ ] Frame rate in Port Kinsale's main street on the GTX 1650 Ti: the screenshot rig counts ~3,450 draw calls there
+      (the jungle spawn was ~2,900). Road furniture and boat models now cull sooner; if it's slow, next is merging
+      the shop rows and the houses' far versions into fewer meshes
+- [ ] Island, next (user 15:08): coral bommies and a living reef (fringing reef in the right places: corals grow best
+      on the windward side, reef flats build up in the lee), sunlight caustics rippling on the sea floor, ruts in the
+      beach sand (cars already sink and bog in soft sand and mud by the ground texture, but leave no ruts yet)
 
 ## Island infrastructure and furniture 2026-12-04 (0107)
 User (10:16): "Any other infrastructure? Road furniture? Town furniture?" Asked to do all four: town streets, power

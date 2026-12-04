@@ -138,6 +138,9 @@ func _anchor() -> Vector3:
 	var me: Vector3 = main.player.global_position if main.player else Vector3.ZERO
 	if main.player and main.player.vehicle: me = main.player.vehicle.global_position
 	if main.forge and main.forge.active: me = main.forge.cam.global_position
+	# (0.2.108: a camera off away from you (a spectator, a screenshot) gets the streets where it's looking)
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_to(me) > 60.0: me = cam.global_position
 	return me
 
 func _process(dt: float) -> void:

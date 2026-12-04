@@ -8,8 +8,8 @@ extends Node3D
 ##   for the wires, one for the rail, one static body (poles and rail you can hit).
 
 const TILE := 256.0
-const R := 620.0
-const DROP := 780.0
+const R := 480.0
+const DROP := 600.0
 const ARMS := [Vector3(-1.15, 9.86, 0.0), Vector3(1.15, 9.86, 0.0), Vector3(0.0, 10.78, 0.0)]
 
 var main
@@ -65,6 +65,16 @@ func _process(dt: float) -> void:
 		if Vector2((k.x + 0.5) * TILE, (k.y + 0.5) * TILE).distance_to(Vector2(me.x, me.z)) > DROP:
 			(tiles[k] as Node).queue_free()
 			tiles.erase(k)
+	# a jump (a teleport, the Forge's camera, a screenshot): build everything in reach now, not a tile a pass
+	var burst := 1
+	if me.distance_to(_last) > 150.0: burst = 64
+	_last = me
+	for _b in burst:
+		if not _build_nearest(me): break
+
+var _last := Vector3(1e9, 0, 1e9)
+
+func _build_nearest(me: Vector3) -> bool:
 	var best := Vector2i.ZERO
 	var bd := INF
 	var n := int(ceil(R / TILE))
@@ -80,6 +90,8 @@ func _process(dt: float) -> void:
 		var t := _build(best)
 		add_child(t)
 		tiles[best] = t
+		return true
+	return false
 
 func _pole_xf(i: int) -> Transform3D:
 	var p: Array = poles[i]
@@ -107,7 +119,7 @@ func _build(k: Vector2i) -> Node3D:
 		cs.position = xf.origin + Vector3(0, 4.6, 0)
 		body.add_child(cs)
 	for key in lists:
-		_multi(root, key, lists[key], 700.0)
+		_multi(root, key, lists[key], 480.0)
 	# the wires: three conductors, each a thin three-sided tube hanging in a curve
 	if not b.spans.is_empty():
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -120,7 +132,7 @@ func _build(k: Vector2i) -> Node3D:
 				_wire(st, pa, pb)
 		st.generate_normals()
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = _wire_mat
-		mi.visibility_range_end = 420.0
+		mi.visibility_range_end = 320.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	# the signs
@@ -156,7 +168,7 @@ func _build(k: Vector2i) -> Node3D:
 		cs.shape = cy; cs.position = Vector3(x, y + 1.3, z) - org
 		body.add_child(cs)
 	for key in sl:
-		_multi(root, key, sl[key], 360.0)
+		_multi(root, key, sl[key], 250.0)
 	# guard rail: W-beam on posts every 2 m
 	if not b.rails.is_empty():
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -164,7 +176,7 @@ func _build(k: Vector2i) -> Node3D:
 			_rail(st, rails[i], org, body)
 		st.generate_normals()
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = _rail_mat
-		mi.visibility_range_end = 500.0
+		mi.visibility_range_end = 350.0
 		root.add_child(mi)
 	return root
 

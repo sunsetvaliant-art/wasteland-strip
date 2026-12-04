@@ -34,6 +34,8 @@ func _process(dt: float) -> void:
 	_t = 0.25
 	if OS.get_environment("ROADSIDE_OFF") != "": return
 	var me: Vector3 = main.player.vehicle.global_position if main.player.vehicle else main.player.global_position
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_to(me) > 60.0: me = cam.global_position
 	if main.forge and main.forge.active: me = main.forge.cam.global_position
 	for k in tiles.keys():
 		var c := Vector2((k.x + 0.5) * TILE, (k.y + 0.5) * TILE)

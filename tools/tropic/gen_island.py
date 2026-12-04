@@ -309,6 +309,8 @@ def stage_coast():
     landh = lnd * other + sandland * sandy + rockland * rk + mudland * muddy
     out = np.where(land2, np.maximum(landh, 0.05), sea).astype(np.float32)
     shore = np.where(sandy > 0.5, 1, np.where(rk > 0.5, 2, np.where(muddy > 0.5, 3, 0))).astype(np.uint8)
+    for nm in ("land5", "dl5", "ds5", "mud5", "sandy5"):
+        if os.path.exists(os.path.join(WORK, nm + "_0.npy")): os.remove(os.path.join(WORK, nm + "_0.npy"))
     save("h5c", out); save("land5", land2); save("shore5", shore); save("ds5", ds.astype(np.float32)); save("dl5", dl.astype(np.float32))
     save("sandy5", sandy.astype(np.float32)); save("rock5", rk.astype(np.float32)); save("mud5", muddy.astype(np.float32))
     save("reef5", (reefb * 1.0).astype(np.float32))
@@ -457,6 +459,10 @@ def roughness(h20, r):
     return np.sqrt(np.maximum(m2 - m * m, 0))
 
 def stage_towns():
+    # (the coast as the coast stage left it: the port's reclamation below rewrites these, so a re-run starts clean)
+    for nm in ("land5", "dl5", "ds5", "mud5", "sandy5"):
+        if not os.path.exists(os.path.join(WORK, nm + "_0.npy")): save(nm + "_0", load(nm))
+        save(nm, load(nm + "_0"))
     h = load("h5r"); land = load("land5"); river = load("river5"); sandy = load("sandy5"); ds = load("ds5"); dl = load("dl5")
     mud20 = load("mud5")[::4, ::4]
     h20 = h.reshape(N20, 4, N20, 4).mean(axis=(1, 3))
@@ -465,13 +471,59 @@ def stage_towns():
     driv = ndimage.distance_transform_edt(~riv20) * 20
     u, v = grid_km(N20)
     towns = []
+    sdf = ndimage.gaussian_filter(np.where(land, -dl, ds).astype(np.float32), 6)
+    sgz, sgx = np.gradient(sdf)
+    rivd5 = ndimage.distance_transform_edt(~river) * 5.0
+    rock = load("rock5")
+    Hs = lambda x, z: sample(h, x, z)
     for name, tu, tv, r, kind in TOWNS:
+        if kind == "port":
+            # 0.2.108: a port is on the water. The shore near its spot where the ground behind is low and gentle for
+            # 450 m, the water deepens fast (a wharf without a long jetty), no river mouth and no rock: the town's
+            # front is reclaimed behind a seawall there (stage_towns, below) and the main street runs up from the wharf
+            ii, jj = np.nonzero((ds > 0) & (ds <= 5))
+            xs, zs = X0 + (jj + 0.5) * 5, Z0 + (ii + 0.5) * 5
+            tx_, tz_ = X0 + tu * 1000, Z0 + tv * 1000
+            sel = np.flatnonzero(np.hypot(xs - tx_, zs - tz_) < 3500)[::4]
+            best = None
+            for c in sel:
+                x, z = xs[c], zs[c]
+                gx_, gz_ = sgx[ii[c], jj[c]], sgz[ii[c], jj[c]]; gl_ = math.hypot(gx_, gz_)
+                if gl_ < 1e-4: continue
+                nx_, nz_ = -gx_ / gl_, -gz_ / gl_          # inland
+                ax_, az_ = -nz_, nx_                       # along the shore
+                if rivd5[ii[c], jj[c]] < 220: continue
+                A_, B_ = np.meshgrid(np.linspace(-260, 260, 14), np.linspace(25, 450, 12))
+                X_ = x + ax_ * A_ + nx_ * B_; Z_ = z + az_ * A_ + nz_ * B_
+                lnd = land[np.clip(((Z_ - Z0) / 5).astype(int), 0, N5 - 1), np.clip(((X_ - X0) / 5).astype(int), 0, N5 - 1)]
+                if lnd.mean() < 0.9: continue
+                hh = Hs(X_.ravel(), Z_.ravel())
+                if hh.max() > 45 or np.median(hh) > 25: continue
+                rv = rivd5[np.clip(((Z_ - Z0) / 5).astype(int), 0, N5 - 1), np.clip(((X_ - X0) / 5).astype(int), 0, N5 - 1)]
+                if rv.min() < 25: continue
+                dep = [0.1 - float(Hs([x - nx_ * o], [z - nz_ * o])[0]) for o in (60, 120, 200)]
+                if dep[2] < 2.6: continue
+                rk = float(rock[ii[c], jj[c]])
+                sc = math.hypot(x - tx_, z - tz_) / 400 + np.std(hh) * 0.3 + rk * 20 + max(0, 4.0 - dep[1]) * 2
+                if best is None or sc < best[0]: best = (sc, x, z, nx_, nz_)
+            if best:
+                _, wx, wz, nx_, nz_ = best
+                x, z = wx + nx_ * 280, wz + nz_ * 280
+                # the works at the esplanade's end nearer the cane country (north: -z), where the tramway comes in
+                ax0, az0 = -nz_, nx_
+                works_side = 1.0 if az0 < 0 else -1.0
+                towns.append({"name": name, "x": float(x), "z": float(z), "r": r, "kind": kind,
+                              "wharf": [float(wx), float(wz)], "inland": [float(nx_), float(nz_)], "works": works_side})
+                log("town %s (port): on the shore at %.0f, %.0f, the centre %.0f, %.0f" % (name, wx, wz, x, z))
+                continue
+            log("town %s: no shore fit for a port; inland siting" % name)
         rc = max(int(r / 20), 3)
         rough = roughness(h20, rc * 2)
         sc = rough * 1.0 + np.hypot(u - tu, v - tv) * 2.0
         if kind == "hill": sc += np.where((h20 > 140) & (h20 < 520), 0, 1e4)
         else:
-            sc += np.where((dl20 > r * (0.45 if kind == "port" else 0.9)) & (dl20 < r + 800) & (h20 > 5.0) & (h20 < 35) & (ndimage.maximum_filter(mud20, int(min(r, 260) / 20)) < 0.3), 0, 1e4)
+            lo_ = {"port": 0.45, "bay": 0.4}.get(kind, 0.9) * r
+            sc += np.where((dl20 > lo_) & (dl20 < (r + 120 if kind == "bay" else r + 800)) & (h20 > 5.0) & (h20 < 35) & (ndimage.maximum_filter(mud20, int(min(r, 260) / 20)) < 0.3), 0, 1e4)
             if kind == "port": sc += dl20 * 0.004          # the port as near the water as it can be
         if kind == "surf": sc += (1 - ndimage.maximum_filter(sand20, 60)) * 30
         sc += np.where(driv < r * 0.8, 1e4, 0) + np.where(~land[::4, ::4], 1e5, 0)
@@ -483,7 +535,10 @@ def stage_towns():
     # level each: a plane fitted to the ground (no steeper than 1 in 25), blended out past the edge; rivers untouched
     yy, xx = np.mgrid[0:N5, 0:N5]
     for t in towns:
-        cx = (t["x"] - X0) / 5 - 0.5; cz = (t["z"] - Z0) / 5 - 0.5; R = min(t["r"], 420) / 5      # (the big port: its middle levelled, the edges on the ground)
+        # (0.2.108: each by its kind: the hill village keeps its slopes; the beach towns a gentle fall to the sea)
+        if t["kind"] == "hill":
+            t["y"] = float(sample(h, [t["x"]], [t["z"]])[0]); continue
+        cx = (t["x"] - X0) / 5 - 0.5; cz = (t["z"] - Z0) / 5 - 0.5; R = {"port": 330, "surf": 240, "bay": 200}[t["kind"]] / 5
         i0, i1 = int(max(cz - R * 1.8, 0)), int(min(cz + R * 1.8, N5)); j0, j1 = int(max(cx - R * 1.8, 0)), int(min(cx + R * 1.8, N5))
         sub = h[i0:i1, j0:j1]; X = xx[i0:i1, j0:j1] - cx; Z = yy[i0:i1, j0:j1] - cz
         d = np.hypot(X, Z) / R
@@ -491,13 +546,43 @@ def stage_towns():
         A_ = np.column_stack([X[m], Z[m], np.ones(m.sum())])
         c, *_ = np.linalg.lstsq(A_, sub[m], rcond=None)
         g = math.hypot(c[0], c[1]) / 5.0
-        if g > 0.04: c[0] *= 0.04 / g; c[1] *= 0.04 / g
+        gm = 0.035 if t["kind"] == "port" else 0.06
+        if g > gm: c[0] *= gm / g; c[1] *= gm / g
         pl = c[0] * X + c[1] * Z + c[2]
         w = 1 - smoothstep(0.85, 1.6, d)
         w = w * ~river[i0:i1, j0:j1] * land[i0:i1, j0:j1] * (sub > 0.5)
         pl = np.maximum(pl, 1.8)
         h[i0:i1, j0:j1] = sub * (1 - w) + pl * w
         t["y"] = float(c[2])
+    # the port's waterfront: a straight seawall 8 m out from the shore for 560 m, the ground behind it filled to 2.9 m
+    # (the mud and the gaps in the shore made land), a rock toe going down in front of it
+    for t in towns:
+        if "wharf" not in t: continue
+        wx, wz = t["wharf"]; nx_, nz_ = t["inland"]; ax_, az_ = -nz_, nx_
+        HL = 290.0
+        i0, i1 = int((wz - HL - 200 - Z0) / 5), int((wz + HL + 200 - Z0) / 5); j0, j1 = int((wx - HL - 200 - X0) / 5), int((wx + HL + 200 - X0) / 5)
+        X_ = X0 + (xx[i0:i1, j0:j1] + 0.5) * 5 - wx; Z_ = Z0 + (yy[i0:i1, j0:j1] + 0.5) * 5 - wz
+        A_ = X_ * ax_ + Z_ * az_; B_ = X_ * nx_ + Z_ * nz_          # along, inland (0 at the shore point)
+        wall = -8.0
+        ends = smoothstep(HL - 40, HL, np.abs(A_))                  # the wall's ends turn in
+        inside = (np.abs(A_) < HL) & (B_ > wall + ends * 60) & (B_ < 170)
+        sub = h[i0:i1, j0:j1]
+        fill = np.maximum(sub, 2.9 + np.maximum(B_ - 60, 0) * 0.01)
+        bl_ = 1 - smoothstep(120, 170, B_)
+        sub2 = np.where(inside, sub * (1 - bl_) + np.maximum(fill, sub) * bl_, sub)
+        # in front of the wall straight down (the wall's face stands 2.7 m out, over the ground's 5 m slope)
+        toe = (np.abs(A_) < HL - 30) & (B_ <= wall) & (B_ > wall - 14)
+        sub2 = np.where(toe, np.minimum(sub2, -1.6 - (wall - B_) * 0.1), sub2)
+        h[i0:i1, j0:j1] = sub2
+        land[i0:i1, j0:j1] |= inside
+        for nm in ("mud5", "sandy5"):
+            a_ = load(nm); a_[i0:i1, j0:j1][inside] = 0.0; save(nm, a_)
+        t["seawall"] = [[round(float(wx + ax_ * a + nx_ * (wall + smoothstep(HL - 40, HL, abs(a)) * 60)), 2), round(float(wz + az_ * a + nz_ * (wall + smoothstep(HL - 40, HL, abs(a)) * 60)), 2)]
+                        for a in np.linspace(-HL, HL, 59)]
+        log("town %s: seawall %d m, %.2f km^2 reclaimed" % (t["name"], 2 * HL, inside.sum() * 25e-6))
+    save("land5", land)
+    save("dl5", (ndimage.distance_transform_edt(land) * 5.0).astype(np.float32))
+    save("ds5", (ndimage.distance_transform_edt(~land) * 5.0).astype(np.float32))
     save("h5t", h)
     json.dump(towns, open(os.path.join(WORK, "towns.json"), "w"), indent=1)
 
@@ -505,13 +590,19 @@ def grade_profile(g, step, gmax, sigma, fix=None):
     """a road's level along it: the ground smoothed, then no grade over gmax (forward and back, a few rounds);
     fix: {index: level} held (town centres, junctions, bridge clearances as minimums: (index, level, 'min'))"""
     y = ndimage.gaussian_filter1d(g, sigma, mode="nearest")
-    lim = gmax * step
+    # (0.2.108: step may be the real spacing between the points: a short piece where runs were joined gets its
+    # share of the grade, not a whole 6 m's worth)
+    lim_a = gmax * (np.r_[np.asarray(step, float), 6.0] if np.ndim(step) else np.full(len(g), float(step)))
     for _ in range(40):
         if fix:
             for i, (lv, how) in fix.items():
                 y[i] = max(y[i], lv) if how == "min" else lv
-        for i in range(1, len(y)): y[i] = min(max(y[i], y[i - 1] - lim), y[i - 1] + lim)
-        for i in range(len(y) - 2, -1, -1): y[i] = min(max(y[i], y[i + 1] - lim), y[i + 1] + lim)
+        for i in range(1, len(y)): y[i] = min(max(y[i], y[i - 1] - lim_a[i - 1]), y[i - 1] + lim_a[i - 1])
+        for i in range(len(y) - 2, -1, -1): y[i] = min(max(y[i], y[i + 1] - lim_a[i]), y[i + 1] + lim_a[i])
+    # (0.2.108: the grade wins at the last: a junction or a bridge's level that can't be met gets a short ramp, not a step)
+    for _ in range(3):
+        for i in range(1, len(y)): y[i] = min(max(y[i], y[i - 1] - lim_a[i - 1]), y[i - 1] + lim_a[i - 1])
+        for i in range(len(y) - 2, -1, -1): y[i] = min(max(y[i], y[i + 1] - lim_a[i]), y[i + 1] + lim_a[i])
     return y
 
 ROADS = [  # from, to, kind
@@ -521,6 +612,8 @@ ROADS = [  # from, to, kind
     ("Port Kinsale", "@south", "track")]
 KIND = {"main": dict(hs=3.4, surf=0.0, mark=0.25, wild=0.35, gmax=0.095), "track": dict(hs=2.1, surf=0.5, mark=0.0, wild=0.7, gmax=0.2),
         "street": dict(hs=3.0, surf=0.0, mark=0.0, wild=0.45, gmax=0.12),
+        # 0.2.108: a town's main street: two lanes and angle parking both sides (12 m of seal)
+        "mainst": dict(hs=8.0, surf=0.0, mark=0.25, wild=0.3, gmax=0.08),
         # 0.2.107: the airstrip (a gravel runway graded dead level-ish) and the cane tramway's formation (ballast)
         "strip": dict(hs=10.0, surf=0.6, mark=0.0, wild=0.6, gmax=0.012), "rail": dict(hs=1.7, surf=0.85, mark=0.0, wild=0.8, gmax=0.033)}
 NOT_ROAD = ("strip", "rail")
@@ -570,6 +663,9 @@ def site_marine(towns, lines, h, land, river, route):
         ii, jj = np.nonzero((ds > 2) & (ds <= 7))
         xs = X0 + (jj + 0.5) * 5; zs = Z0 + (ii + 0.5) * 5
         near = np.hypot(xs - t["x"], zs - t["z"]) < t["r"] + 900
+        if "wharf" in t:
+            # the port's jetty off the seawall at the foot of the main street
+            near = np.hypot(xs - t["wharf"][0], zs - t["wharf"][1]) < 45
         cand = np.flatnonzero(near)[::3]
         best = None
         for c in cand:
@@ -661,12 +757,12 @@ def site_marine(towns, lines, h, land, river, route):
                                 "o": {"seed": int(rng.integers(1, 99999)), "fingers": 6, "fuel": True}, "w": SEA_L, "town": t["name"]})
                 gl = min(max(abs(ya - (SEA_L + 0.45)) / 0.22, 5.0), PL - 6.0)
                 fs = gl + 5.0
-                for hull in M["berths"]:
+                for n_b, hull in enumerate(M["berths"]):
                     if fs + 7.0 > PL - 1.0: break
-                    bs = fs + 3.5; ox = 1.2 + 4.3
+                    bs = fs + 3.5; ox = 1.2 + 4.4
                     bx, bz = ax + fx * bs + rx_ * ox, az + fz * bs + rz_ * ox
                     if depth_at(bx, bz) > BOAT_T[hull] + 0.3:
-                        put(hull, bx, bz, math.atan2(-rx_, -rz_) if rng.random() < 0.6 else math.atan2(rx_, rz_))
+                        boats.append({"hull": hull, "x": round(float(bx), 2), "z": round(float(bz), 2), "yaw": 0.0, "moor": True, "berth": n_b, "flip": int(rng.random() < 0.4)})
                     fs += 7.0
                 log("marine %s: marina pontoon %.0f m, %d m along the shore" % (t["name"], PL, off))
                 break
@@ -738,6 +834,15 @@ def site_strip_rail(towns, lines, h, land, river, route, h20, slope, riv20, land
         log("airstrip: nowhere flat enough")
     # the tramway: from a siding at the port's edge out to the cane, off the rivers, never steeper than 1 in 45
     blk = ~land20 | ((h20 < 2.0) & ~riv20)
+    # (and out of the towns: not down anyone's street; the start's left open)
+    tp_ = [np.asarray(l["pts"]) for l in lines if l["kind"] in ("street", "mainst")]
+    if tp_:
+        tp_ = np.concatenate(tp_)
+        tb = np.zeros((N20, N20), bool)
+        tb[np.clip(((tp_[:, 1] - Z0) / 20).astype(int), 0, N20 - 1), np.clip(((tp_[:, 0] - X0) / 20).astype(int), 0, N20 - 1)] = True
+        town_blk = ndimage.binary_dilation(tb, iterations=3)
+    else:
+        town_blk = np.zeros((N20, N20), bool)
     nob = bridge_ok      # (over the rivers on timber trestles)
     if "strip" in out:
         sp_ = out["strip"]["line"]["pts"]
@@ -748,12 +853,17 @@ def site_strip_rail(towns, lines, h, land, river, route, h20, slope, riv20, land
     # the cane goes to the wharf: the tramway starts at a loading siding near the port's jetty (the bins tipped into the
     # ships there), and runs out round the town to the cane
     jt = [s_ for s_ in (marine or {}).get("structures", []) if s_["kind"] == "jetty" and s_["town"] == pk["name"]]
+    if "wharf" in pk:
+        # (0.2.108: from behind the port's works, at the end of the esplanade: the bins tipped into ships at the wharf)
+        ax_, az_ = -pk["inland"][1], pk["inland"][0]
+        ws_ = float(pk.get("works", 1.0))
+        jt = [{"a": [pk["wharf"][0] + ax_ * ws_ * 300 + pk["inland"][0] * 70, 0, pk["wharf"][1] + az_ * ws_ * 300 + pk["inland"][1] * 70]}]
     if jt:
         ja = (jt[0]["a"][0], jt[0]["a"][2])
-        for r_ in (140, 200, 260, 320):
+        for r_ in ((0, 40, 80, 120) if "wharf" in pk else (140, 200, 260, 320)):
             for a in np.radians(np.arange(0, 360, 30)):
                 x, z = ja[0] + math.cos(a) * r_, ja[1] + math.sin(a) * r_
-                if G(land20, x, z) and not G(blk, x, z) and G(rdist, x, z) > 30 and G(dl20, x, z) > 60: starts.append((x, z))
+                if G(land20, x, z) and not G(blk, x, z) and G(rdist, x, z) > 25 and G(dl20, x, z) > 35: starts.append((x, z))
     for a in np.radians(np.arange(180, 360, 20)):         # (else: north-ish of the port, z grows south)
         x, z = pk["x"] + math.cos(a) * pk["r"] * 1.05, pk["z"] + math.sin(a) * pk["r"] * 1.05
         if G(land20, x, z) and not G(blk, x, z) and G(rdist, x, z) > 25: starts.append((x, z))
@@ -762,8 +872,10 @@ def site_strip_rail(towns, lines, h, land, river, route, h20, slope, riv20, land
     for (sx, sz) in starts:
         for (ex, ez) in ends:
             si, sj = int((sz - Z0) / 20), int((sx - X0) / 20); ti, tj = int((ez - Z0) / 20), int((ex - X0) / 20)
-            if blk[ti, tj]: continue
-            path = E.astar(h20, slope, blk, nob, riv20, np.ones((N20, N20)), si, sj, ti, tj, 20.0, 0.045)      # (searched at 4.5 %: the formation's cut and fill bring it to 1 in 45)
+            blk_s = blk | town_blk
+            blk_s[max(si - 4, 0):si + 5, max(sj - 4, 0):sj + 5] = False
+            if blk_s[ti, tj]: continue
+            path = E.astar(h20, slope, blk_s, nob, riv20, np.ones((N20, N20)), si, sj, ti, tj, 20.0, 0.045)      # (searched at 4.5 %: the formation's cut and fill bring it to 1 in 45)
             if len(path) < 2 or path[0] != si * N20 + sj: continue
             pi = np.array(path) // N20; pj = np.array(path) % N20
             pts = np.column_stack([X0 + (pj + 0.5) * 20.0, Z0 + (pi + 0.5) * 20.0])
@@ -806,6 +918,8 @@ def site_pads(towns, lines, h, land, river, rclear, places, marine, extra):
                 k0, k1 = max(k - 2, 0), min(k + 2, len(p) - 1)
                 best = (d_[k], math.atan2(p[k1, 0] - p[k0, 0], p[k1, 1] - p[k0, 1]))
         return best[1]
+    ms_ = [np.asarray(l["pts"]) for l in lines if l["kind"] == "mainst"]
+    ms_ = np.concatenate(ms_) if ms_ else np.zeros((0, 2))
     def find(kind, cx, cz, rmin, rmax, yaws, dlmin=40.0, score=None, step=12.0):
         w, d, _, _, maxr, margin = PADS[kind]
         best = None
@@ -819,6 +933,8 @@ def site_pads(towns, lines, h, land, river, rclear, places, marine, extra):
                     X, Z = rect(x, z, yaw, w + 6, d + 6)
                     if not at(land, X, Z).all() or at(rivd, X, Z).min() < 20 or at(dl, X, Z).min() < dlmin: continue
                     if at(rclear, X, Z).min() < margin: continue
+                    # (the main streets' frontages are the shops': nothing big right behind them)
+                    if len(ms_) and np.hypot(ms_[:, None, 0] - X[None, ::7], ms_[:, None, 1] - Z[None, ::7]).min() < 32: continue
                     hh = sample(h, X, Z)
                     if hh.min() < 2.5 or hh.max() - hh.min() > maxr: continue
                     sc = (hh.max() - hh.min()) + r_ * 0.01 + (score(x, z, hh) if score else 0.0)
@@ -858,11 +974,20 @@ def site_pads(towns, lines, h, land, river, rclear, places, marine, extra):
             b = find("caravan", t["x"], t["z"], 0.3 * r, 2.0 * r, ys, dlmin=35, score=lambda x, z, hh: float(at(dl, x, z)) * 0.03, step=12)
             if b: add("caravan", b, t["name"])
     pk = towns["Port Kinsale"]
+    if "seawall" in pk:
+        sw = pk["seawall"]
+        feats.append(dict(kind="seawall", x=sw[len(sw) // 2][0], z=sw[len(sw) // 2][1], yaw=0.0, w=0, d=0, y=2.9, town=pk["name"], seed=3,
+                          pts=sw, inland=pk["inland"]))
     jet = [s_ for s_ in marine["structures"] if s_["kind"] == "jetty" and s_["town"] == "Port Kinsale"]
     if jet:
         a = jet[0]["a"]; fx, fz = jet[0]["b"][0] - a[0], jet[0]["b"][2] - a[2]; fl = math.hypot(fx, fz)
         yj = math.atan2(fx / fl, fz / fl)
-        b = find("depot", a[0], a[2], 30, 320, [yj, yj + math.pi / 2], dlmin=25, step=10)
+        anc = (a[0], a[2])
+        if "wharf" in pk:
+            ax_, az_ = -pk["inland"][1], pk["inland"][0]
+            ws_ = float(pk.get("works", 1.0))
+            anc = (pk["wharf"][0] + ax_ * ws_ * 250 + pk["inland"][0] * 90, pk["wharf"][1] + az_ * ws_ * 250 + pk["inland"][1] * 90)
+        b = find("depot", anc[0], anc[1], 0, 200, [yj, yj + math.pi / 2], dlmin=10, step=8)
         if b: add("depot", b, "Port Kinsale")
     # the water tower: the highest gentle ground near the port with a road close by (the town's pressure)
     b = find("watertower", pk["x"], pk["z"], 250, 1500, [0.0], dlmin=100, step=25,
@@ -930,6 +1055,173 @@ def site_pads(towns, lines, h, land, river, rclear, places, marine, extra):
             log("marine Turtle Bay: boat ramp %.0f m along the shore" % off)
             break
     return feats
+
+
+# ------------------------------------------------------------------ 0.2.108: the towns' own plans
+def _ok_run(q, h, land, river, gmax=0.16, need=8):
+    """the longest stretch of a street line on dry land, off the rivers, no steeper than gmax between points"""
+    ii = np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1); jj = np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)
+    ok = land[ii, jj] & ~river[ii, jj] & (sample(h, q[:, 0], q[:, 1]) > 1.0)
+    if len(q) > 1:
+        g = np.abs(np.diff(sample(h, q[:, 0], q[:, 1]))) / np.maximum(np.hypot(*np.diff(q, axis=0).T), 0.1)
+        ok[1:] &= g < gmax * 1.6          # (cut and fill will bring it under gmax; past this it's a cliff)
+    lab_, n_ = ndimage.label(ok)
+    if not n_: return None
+    big = 1 + int(np.argmax(ndimage.sum(ok, lab_, range(1, n_ + 1))))
+    idx = np.flatnonzero(lab_ == big)
+    return q[idx[0]:idx[-1] + 1] if len(idx) >= need else None
+
+def _from_start(q, h, land, river, need=6):
+    """a street from where it starts until it first leaves the dry land (a street off another keeps its join)"""
+    ii = np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1); jj = np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)
+    ok = land[ii, jj] & ~river[ii, jj] & (sample(h, q[:, 0], q[:, 1]) > 1.0)
+    n_ = int(np.argmin(np.r_[ok, False])) if not ok.all() else len(q)
+    return q[:n_] if n_ >= need else None
+
+def _trace(F, x, z, target, dx, dz, length, step=6.0, turn_max=0.5):
+    """a line along the level of field F (the sea's distance, the ground's height) from (x, z), setting off along
+    (dx, dz): each step along the level, then pulled back onto it"""
+    pts = [(x, z)]
+    d = np.array([dx, dz], float); d /= np.linalg.norm(d)
+    for _ in range(int(length / step)):
+        gx_ = (sample(F, [x + 2.5], [z])[0] - sample(F, [x - 2.5], [z])[0]) / 5.0
+        gz_ = (sample(F, [x], [z + 2.5])[0] - sample(F, [x], [z - 2.5])[0]) / 5.0
+        g = np.array([gx_, gz_]); gl = np.linalg.norm(g)
+        if gl < 1e-6: break
+        tang = np.array([-g[1], g[0]]) / gl
+        if np.dot(tang, d) < 0: tang = -tang
+        # no sharp turns: blend with the way it was going
+        nd = d * (1 - turn_max) + tang * turn_max; nd /= np.linalg.norm(nd)
+        x, z = x + nd[0] * step, z + nd[1] * step
+        err = sample(F, [x], [z])[0] - target
+        corr = -err * g / (gl * gl)
+        cl = np.linalg.norm(corr)
+        if cl > step * 0.5: corr *= step * 0.5 / cl
+        x, z = x + corr[0], z + corr[1]
+        d = nd
+        pts.append((x, z))
+    return np.array(pts)
+
+def _street(kind, q, t):
+    q, _ = resample(chaikin(np.asarray(q, float), 2) if len(q) > 3 else np.asarray(q, float), 6.0)
+    return {"kind": kind, "pts": q, "a": t["name"], "b": ""}
+
+def town_layout(t, lines, h, land, river):
+    out = []
+    k = t["kind"]
+    dl = load("dl5")
+    hs_ = ndimage.gaussian_filter(h, 3)
+    dls = ndimage.gaussian_filter(dl, 3)
+    def add(kind, q, gmax=0.16, from_start=False):
+        q = np.asarray(q, float)
+        q, _ = resample(q, 6.0)
+        q = _from_start(q, h, land, river) if from_start else _ok_run(q, h, land, river, gmax)
+        if q is not None: out.append(_street(kind, q, t))
+        return q
+    if k == "port" and "wharf" in t:
+        # the port: the esplanade along the seawall, the main street straight up from the wharf, a grid square to the
+        # shore behind (the streets getting shorter towards the edges, as a town grows out from its centre)
+        wx, wz = t["wharf"]; nx_, nz_ = t["inland"]; ax_, az_ = -nz_, nx_
+        P = lambda a, b: (wx + ax_ * a + nx_ * b, wz + az_ * a + nz_ * b)
+        add("street", [P(a, 16) for a in np.linspace(-270, 270, 10)])
+        add("mainst", [P(0, 18), P(0, 380)], from_start=True)
+        for a, L in ((-95, 560), (95, 560), (-190, 520), (190, 520), (-285, 430), (285, 430), (-380, 300), (380, 300)):
+            add("street", [P(a, 22), P(a, L)], from_start=True)
+        for b, half in ((115, 285), (210, 380), (305, 380), (400, 340), (495, 290), (590, 200)):
+            add("street", [P(a, b) for a in np.linspace(-half, half, 16)])
+        t["shopfront"] = "both"
+    elif k == "surf":
+        # the surf town: strung out along its beach. The esplanade on the dune's back (90 m in from the sea) a kilometre
+        # long, its middle the main street (shops on the land side, the surf club and the foreshore on the sea side),
+        # short streets up from it, a back street, a couple of courts off that
+        dl_c = float(sample(dl, [t["x"]], [t["z"]])[0])
+        # the nearest point on the 90 m line
+        gx_ = float(sample(dls, [t["x"] + 3], [t["z"]])[0] - sample(dls, [t["x"] - 3], [t["z"]])[0]) / 6
+        gz_ = float(sample(dls, [t["x"]], [t["z"] + 3])[0] - sample(dls, [t["x"]], [t["z"] - 3])[0]) / 6
+        gl = math.hypot(gx_, gz_) or 1
+        sx, sz = t["x"] - gx_ / gl * (dl_c - 90), t["z"] - gz_ / gl * (dl_c - 90)
+        a1 = _trace(dls, sx, sz, 90.0, -gz_, gx_, 540)
+        a2 = _trace(dls, sx, sz, 90.0, gz_, -gx_, 540)
+        esp = np.vstack([a2[::-1], a1[1:]])
+        al = np.r_[0, np.cumsum(np.hypot(*np.diff(esp, axis=0).T))]
+        mid = al[len(a2) - 1]
+        m0, m1 = np.searchsorted(al, mid - 130), np.searchsorted(al, mid + 130)
+        if m0 > 2: add("street", esp[:m0 + 1])
+        add("mainst", esp[m0:m1 + 1])
+        if m1 < len(esp) - 3: add("street", esp[m1:])
+        t["shopfront"] = "land"
+        # up from the esplanade: four streets, inland along the slope of the sea-distance field
+        for s_ in (mid - 330, mid - 150, mid + 150, mid + 330):
+            j = int(np.clip(np.searchsorted(al, s_), 1, len(esp) - 2))
+            p0 = esp[j]; tt = esp[j + 1] - esp[j - 1]; tt /= np.linalg.norm(tt)
+            n_in = np.array([tt[1], -tt[0]])
+            if float(sample(dl, [p0[0] + n_in[0] * 20], [p0[1] + n_in[1] * 20])[0]) < 90: n_in = -n_in
+            L = 230 if abs(s_ - mid) < 200 else 170
+            add("street", [p0 + n_in * 3, p0 + n_in * L * 0.5 + tt * 8, p0 + n_in * L], from_start=True)
+        # the back street (300 m in) and two courts off it
+        bs_ = None
+        try:
+            p_back = _trace(dls, sx + gx_ / gl * 210, sz + gz_ / gl * 210, 300.0, -gz_, gx_, 360)
+            p_back2 = _trace(dls, sx + gx_ / gl * 210, sz + gz_ / gl * 210, 300.0, gz_, -gx_, 360)
+            bs_ = add("street", np.vstack([p_back2[::-1], p_back[1:]]))
+        except Exception:
+            pass
+        if bs_ is not None:
+            for j in (len(bs_) // 4, 3 * len(bs_) // 4):
+                p0 = bs_[j]; tt = bs_[min(j + 1, len(bs_) - 1)] - bs_[j - 1]; tt /= np.linalg.norm(tt)
+                n_in = np.array([tt[1], -tt[0]])
+                if float(sample(dl, [p0[0] + n_in[0] * 20], [p0[1] + n_in[1] * 20])[0]) < float(sample(dl, [p0[0]], [p0[1]])[0]): n_in = -n_in
+                add("street", [p0 + n_in * 3, p0 + n_in * 70], from_start=True)
+    elif k == "bay":
+        # the fishing village: the foreshore road round the bay (55 m back from the water), lanes winding up the slope
+        # from it, a top road along the contour
+        dl_c = float(sample(dl, [t["x"]], [t["z"]])[0])
+        gx_ = float(sample(dls, [t["x"] + 3], [t["z"]])[0] - sample(dls, [t["x"] - 3], [t["z"]])[0]) / 6
+        gz_ = float(sample(dls, [t["x"]], [t["z"] + 3])[0] - sample(dls, [t["x"]], [t["z"] - 3])[0]) / 6
+        gl = math.hypot(gx_, gz_) or 1
+        sx, sz = t["x"] - gx_ / gl * (dl_c - 55), t["z"] - gz_ / gl * (dl_c - 55)
+        f1 = _trace(dls, sx, sz, 55.0, -gz_, gx_, 400, turn_max=0.35)
+        f2 = _trace(dls, sx, sz, 55.0, gz_, -gx_, 400, turn_max=0.35)
+        fore = add("street", np.vstack([f2[::-1], f1[1:]]))
+        t["shopfront"] = "none"
+        if fore is not None:
+            al = np.r_[0, np.cumsum(np.hypot(*np.diff(fore, axis=0).T))]
+            tops = []
+            for frac in (0.2, 0.5, 0.8):
+                j = int(np.clip(np.searchsorted(al, al[-1] * frac), 1, len(fore) - 2))
+                p0 = fore[j]
+                # up the slope, the way the ground rises (a lane bends as it climbs)
+                q = [p0]; x, z = p0
+                for _ in range(30):
+                    gxh = float(sample(hs_, [x + 3], [z])[0] - sample(hs_, [x - 3], [z])[0]); gzh = float(sample(hs_, [x], [z + 3])[0] - sample(hs_, [x], [z - 3])[0])
+                    gg = math.hypot(gxh, gzh)
+                    if gg < 1e-3: break
+                    # half up the hill, half across it: lanes zig up rather than straight up the fall line
+                    ux, uz = gxh / gg, gzh / gg
+                    cx_, cz_ = -uz, ux
+                    if (len(q) // 8) % 2: cx_, cz_ = -cx_, -cz_
+                    d_ = np.array([ux * 0.7 + cx_ * 0.3, uz * 0.7 + cz_ * 0.3]); d_ /= np.linalg.norm(d_)
+                    x, z = x + d_[0] * 6, z + d_[1] * 6
+                    q.append((x, z))
+                ln_ = add("street", q, from_start=True)
+                if ln_ is not None: tops.append(ln_[-1])
+            if len(tops) >= 2:
+                # the top road: along the contour from the middle lane's top
+                ht = float(sample(hs_, [tops[1][0]], [tops[1][1]])[0]) if len(tops) > 2 else float(sample(hs_, [tops[0][0]], [tops[0][1]])[0])
+                st_ = tops[len(tops) // 2]
+                d0 = fore[-1] - fore[0]
+                u1 = _trace(hs_, st_[0], st_[1], ht, d0[0], d0[1], 220, turn_max=0.3)
+                u2 = _trace(hs_, st_[0], st_[1], ht, -d0[0], -d0[1], 220, turn_max=0.3)
+                add("street", np.vstack([u2[::-1], u1[1:]]), gmax=0.14)
+    elif k == "hill":
+        # the hill village: houses along the roads through it (make_lots), a lane along the contour each way from the
+        # crossroads, a short climb to the church
+        ht = float(sample(hs_, [t["x"]], [t["z"]])[0])
+        t["shopfront"] = "none"
+        for d0 in ((1.0, 0.3), (-1.0, -0.3)):
+            q = _trace(hs_, t["x"] + d0[0] * 30, t["z"] + d0[1] * 30, ht, d0[0], d0[1], 200, turn_max=0.3)
+            add("street", q, gmax=0.12)
+    return out
 
 
 def stage_roads():
@@ -1001,41 +1293,12 @@ def stage_roads():
                 kept.append({"kind": l["kind"], "pts": l["pts"][idx[0]:idx[-1] + 1], "a": l["a"], "b": l["b"]})
     log("roads: %d stretches after joining shared runs (from %d)" % (len(kept), len(lines)))
     lines = kept
-    # town streets: a short grid square to the main road through each town
+    # 0.2.108: each town laid out to its own plan (town_layout): the port's grid off its wharf and main street, the
+    # surf town strung along its beachfront esplanade, the fishing village round its bay, the hill village along its
+    # roads and the contour
     for t in towns.values():
-        G_ = GRID[t["kind"]]; nst, ln = G_["nst"], G_["ln"]
-        # the main road's direction through town
-        best = None
-        for l in lines:
-            d = np.hypot(l["pts"][:, 0] - t["x"], l["pts"][:, 1] - t["z"])
-            k = int(np.argmin(d))
-            if best is None or d[k] < best[0]: best = (d[k], l, k)
-        _, l, k = best
-        p = l["pts"]; k0, k1 = max(k - 3, 0), min(k + 3, len(p) - 1)
-        tx, tz = p[k1] - p[k0]; tl = math.hypot(tx, tz); tx /= tl; tz /= tl
-        nx, nz = -tz, tx
-        for si_ in range(nst):
-            off = (si_ - (nst - 1) * 0.5) * G_["gap"]
-            cx, cz = t["x"] + tx * off, t["z"] + tz * off
-            for side in (-1, 1):
-                q = np.array([[cx + nx * side * 6, cz + nz * side * 6], [cx + nx * side * ln * 0.5, cz + nz * side * ln * 0.5], [cx + nx * side * ln, cz + nz * side * ln]])
-                q, _ = resample(q, 6.0)
-                ok = land[np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1), np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)]
-                okr = ~river[np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1), np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)]
-                n_ok = int(np.argmin(np.r_[ok & okr, False])) if not (ok & okr).all() else len(q)
-                if n_ok >= 8: lines.append({"kind": "street", "pts": q[:n_ok], "a": t["name"], "b": ""})
-        # a back street along, behind the cross streets
-        for side, fr in [(sd, f_) for sd in (-1, 1) for f_ in G_["backs"]]:
-            o = ln * fr * side; bl = G_["bl"]
-            q = np.array([[t["x"] + nx * o - tx * bl, t["z"] + nz * o - tz * bl], [t["x"] + nx * o + tx * bl, t["z"] + nz * o + tz * bl]])
-            q, _ = resample(q, 6.0)
-            ii = np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1); jj = np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)
-            okb = land[ii, jj] & ~river[ii, jj]
-            lab_, nl_ = ndimage.label(okb)
-            if nl_:
-                big = 1 + int(np.argmax(ndimage.sum(okb, lab_, range(1, nl_ + 1))))
-                idx_ = np.flatnonzero(lab_ == big)
-                if len(idx_) >= 10: lines.append({"kind": "street", "pts": q[idx_[0]:idx_[-1] + 1], "a": t["name"], "b": ""})
+        lines.extend(town_layout(t, lines, h, land, river))
+    json.dump(list(towns.values()), open(os.path.join(WORK, "towns.json"), "w"), indent=1)
     # 0.2.106: the jetties, the port's marina, and the boats at them (and a road down to each jetty)
     blk0 = ((h20 < 1.2) & ~riv20) | ~land20
     def route(x0, z0, x1, z1):
@@ -1069,7 +1332,7 @@ def stage_roads():
                 d = np.hypot(q["pts"][:, 0] - p[end, 0], q["pts"][:, 1] - p[end, 1])
                 m = int(np.argmin(d))
                 if d[m] < 14: fix[end] = (q["y"][m], "set"); break
-        y = grade_profile(g, 6.0, K["gmax"], 6 if l["kind"] != "track" else 3, fix)
+        y = grade_profile(g, np.hypot(*np.diff(p, axis=0).T), K["gmax"], 6 if l["kind"] != "track" else 3, fix)
         l["y"] = y; l["g"] = g; l["onr"] = onr
         laid.append(l)
     # bridges: over the river and wherever the road stands more than 11 m over the ground for 30 m or more
@@ -1352,7 +1615,7 @@ def stage_out():
         nodes.append((x, z)); return len(nodes) - 1
     edges = []
     # the main roads and tracks, cut where another one's end joins them partway along (so it's a junction)
-    segs = [(np.array(l["pts"]), np.array(l["y"]), l["kind"]) for l in roads["lines"] if l["kind"] != "street" and l["kind"] not in NOT_ROAD]
+    segs = [(np.array(l["pts"]), np.array(l["y"]), l["kind"]) for l in roads["lines"] if l["kind"] not in ("street", "mainst") and l["kind"] not in NOT_ROAD]
     ends = [q[0][0] for q in segs] + [q[0][-1] for q in segs]
     pieces = []
     for p, y, kind in segs:
@@ -1455,15 +1718,21 @@ def make_roadfurn(towns, roads, h, land, river, lots):
     ko = np.array(keep_off) if keep_off else np.zeros((0, 3))
     from scipy.spatial import cKDTree
     kt = cKDTree(ko[:, :2])
+    RP_ = np.concatenate([np.asarray(l["pts"]) for l in roads["lines"]]); RH_ = np.concatenate([[KIND[l["kind"]]["hs"]] * len(l["pts"]) for l in roads["lines"]])
+    rkt = cKDTree(RP_)
+    def off_roads(x, z, m=0.8):
+        idx = rkt.query_ball_point([x, z], 25.0)
+        return not idx or float((np.hypot(RP_[idx, 0] - x, RP_[idx, 1] - z) - RH_[idx]).min()) > m
     def clear(x, z, r=0.6):
+        if not off_roads(x, z): return False
         for i in kt.query_ball_point([x, z], 40.0):
             if (ko[i, 0] - x) ** 2 + (ko[i, 1] - z) ** 2 < (ko[i, 2] + r) ** 2: return False
         return True
     def townd(x, z):
         return min(math.hypot(x - t["x"], z - t["z"]) / t["r"] for t in towns)
     poles, runs, signs, rails = [], [], [], []
-    OFF = {"main": 4.6, "street": 1.9, "track": 2.6}
-    GAP = {"main": 58.0, "street": 38.0, "track": 66.0}
+    OFF = {"main": 4.6, "street": 1.9, "track": 2.6, "mainst": 1.1}
+    GAP = {"main": 58.0, "street": 38.0, "track": 66.0, "mainst": 30.0}
     lt = roads["lines"]
     feats_by = {f_["kind"]: f_ for f_ in feats}
     for l in lt:
@@ -1499,7 +1768,7 @@ def make_roadfurn(towns, roads, h, land, river, lots):
             poles.append([round(float(q[0]), 2), round(float(q[1]), 2), round(math.atan2(t_[0], t_[1]), 3), lamp])
             s_ += GAP[kind]
         if len(poles) - run0 >= 2: runs.append([run0, len(poles) - 1])
-        if kind == "street": continue
+        if kind in ("street", "mainst"): continue
         # ---- the bends: warning signs before them, chevrons round the outside of the tight ones
         W = 5
         hd = np.unwrap(np.arctan2(tan[:, 1], tan[:, 0]))
@@ -1582,6 +1851,70 @@ def make_roadfurn(towns, roads, h, land, river, lots):
     return {"poles": poles, "runs": runs, "signs": signs, "rails": rails}
 
 
+SHOPS = {"port": [("general", "KINSALE IGA"), ("chemist", "PORT PHARMACY"), ("newsagent", "KINSALE NEWSAGENCY"), ("cafe", "WHARF CAFE"),
+                  ("bank", "KINSALE CO-OP BANK"), ("hardware", "PORT HARDWARE"), ("clothes", "REEF WEAR"), ("cafe", "FISH AND CHIPS"),
+                  ("grocer", "FRUIT AND VEG"), ("sports", "TACKLE WORLD"), ("cafe", "THE BAKERY"), ("general", "OP SHOP"), ("clothes", "BARBER"),
+                  ("general", "KINSALE BOTTLE SHOP"), ("cafe", "MANGO CAFE"), ("newsagent", "BOOK EXCHANGE")],
+         "surf": [("cafe", "SURF CAFE"), ("sports", "RAINBOW SURF SHOP"), ("general", "BEACH GENERAL STORE"), ("cafe", "GELATO"),
+                  ("chemist", "BEACH PHARMACY"), ("clothes", "SWIMWEAR"), ("cafe", "PIZZA"), ("sports", "BOARD HIRE"), ("newsagent", "NEWSAGENCY")]}
+
+def main_street_lots(t, l, civic, lots, taken, free, site_ok, corners_clear, dlm, rng):
+    """shops along a main street: buildings side by side at the footpath's back edge, their awnings out over it"""
+    p = np.array(l["pts"]); hs = KIND["mainst"]["hs"]
+    al = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    shops = list(SHOPS.get(t["kind"], []))
+    n_ = 0
+    surf_club = t["kind"] == "surf"
+    for side in (-1, 1):
+        sp = 8.0
+        while sp < al[-1] - 8.0:
+            k = min(int(np.searchsorted(al, sp)), len(p) - 2)
+            x, z = p[k]
+            tx, tz = p[k + 1] - p[k]; tl = math.hypot(tx, tz) or 1; tx /= tl; tz /= tl
+            nx, nz = -tz * side, tx * side
+            seaward = float(dlm[int((z + nz * 20 - Z0) / 5), int((x + nx * 20 - X0) / 5)]) < float(dlm[int((z - Z0) / 5), int((x - X0) / 5)])
+            if t.get("shopfront") == "land" and seaward:
+                if surf_club and al[-1] * 0.35 < sp:
+                    # the surf club, on the beach side, halfway along
+                    w, d = 30.0, 20.0
+                    off = hs + 3.0 + d / 2
+                    cx, cz = x + nx * off, z + nz * off
+                    if free(cx, cz, max(w, d) * 0.55):
+                        lots.append(["club", round(float(cx), 2), round(float(cz), 2), round(math.atan2(-nx, -nz), 4), w, d, int(rng.integers(1, 2 ** 31 - 1))])
+                        taken.append((cx, cz, max(w, d) * 0.55)); n_ += 1
+                        if "RAINBOW SURF CLUB" in civic: civic.remove("RAINBOW SURF CLUB")
+                    surf_club = False
+                sp += 12.0; continue
+            if civic:
+                name = civic[0]
+                if "HOSPITAL" in name: kind, w, d, sub = "hospital", 24.0, 16.0, ""
+                elif "HOTEL" in name or "TAVERN" in name: kind, w, d, sub = "pub", 26.0, 20.0, name
+                elif name == "POST OFFICE": kind, w, d, sub = "post", 14.0, 12.0, ""
+                elif name == "POLICE": kind, w, d, sub = "police", 16.0, 12.0, ""
+                elif name == "FIRE STATION": kind, w, d, sub = "fire", 16.0, 14.0, ""
+                elif "MOTEL" in name: kind, w, d, sub = "motel", 40.0, 14.0, name
+                elif "CLUB" in name: kind, w, d, sub = "club", 30.0, 20.0, ""
+                else: kind, w, d, sub = "shop", 12.0, 16.0, "general/0/3.5/" + name
+            elif shops:
+                st_, nm = shops.pop(0)
+                w = float(rng.choice([9.0, 10.5, 12.0, 14.0])); d = 16.0
+                kind, sub = "shop", "%s/0/3.5/%s" % (st_, nm)
+            else:
+                kind, w, d = "shop", float(rng.choice([9.0, 10.5, 12.0])), 16.0
+                sub = "%s/0/3.5/" % ["cafe", "general", "clothes", "chemist", "newsagent"][int(rng.integers(0, 5))]
+            back = 3.5 if kind == "shop" else 6.0          # the shops' fronts on the footpath; the rest set back a little
+            off = hs + back + d / 2
+            cx, cz = x + nx * off, z + nz * off
+            if free(cx, cz, min(w, d) * 0.5) and site_ok(cx, cz, w, d) and corners_clear(cx, cz, math.atan2(-nx, -nz), w, d):
+                lots.append([kind, round(float(cx), 2), round(float(cz), 2), round(math.atan2(-nx, -nz), 4), w, d, int(rng.integers(1, 2 ** 31 - 1))] + ([sub] if sub else []))
+                taken.append((cx, cz, min(w, d) * 0.5))
+                n_ += 1
+                if civic and (civic[0] == sub or kind != "shop" or sub.endswith(civic[0])): civic.pop(0)
+                sp += w + 0.4
+            else:
+                sp += 4.0
+    return civic, n_
+
 def make_lots(towns, roads, h, land, river, slope):
     dlm = load("dl5")
     """houses along the streets: Queenslanders up on stumps, cottages, sheds out the back; a pub, a shop or two, a servo
@@ -1599,17 +1932,29 @@ def make_lots(towns, roads, h, land, river, slope):
         for (a, b, rr) in taken:
             if (a - x) ** 2 + (b - z) ** 2 < (r + rr) ** 2: return False
         return True
-    def site_ok(x, z, w, d):
+    def site_ok(x, z, w, d, mind=35):
         i = int((z - Z0) / 5); j = int((x - X0) / 5)
         r = int(max(w, d) / 10) + 2
         if i - r < 0 or j - r < 0 or i + r >= N5 or j + r >= N5: return False
         hs = h[i - r:i + r + 1, j - r:j + r + 1]
         return (land[i - r:i + r + 1, j - r:j + r + 1].all() and not river[i - r - 4:i + r + 5, j - r - 4:j + r + 5].any()
-                and hs.max() - hs.min() < 4.5 and hs.min() > 2.5 and dlm[i, j] > 35)
+                and hs.max() - hs.min() < 4.5 and hs.min() > 2.5 and dlm[i, j] > mind)
     street_pts = [np.array(l["pts"]) for l in roads["lines"]]      # (the strip and the tramway too: houses keep off them)
     allp = np.concatenate(street_pts)
     def road_d(x, z):
         return np.min(np.hypot(allp[:, 0] - x, allp[:, 1] - z))
+    from scipy.spatial import cKDTree
+    allh = np.concatenate([[KIND[l["kind"]]["hs"]] * len(l["pts"]) for l in roads["lines"]])
+    akt = cKDTree(allp)
+    def corners_clear(x, z, yaw, w, d, m=0.6):
+        """every corner and edge middle of a lot clear of every road's edge"""
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        for lx in (-w / 2, 0, w / 2):
+            for lz in (-d / 2, 0, d / 2):
+                qx, qz = x + lx * c + lz * s_, z - lx * s_ + lz * c
+                idx = akt.query_ball_point([qx, qz], 20.0)
+                if idx and float((np.hypot(allp[idx, 0] - qx, allp[idx, 1] - qz) - allh[idx]).min()) < m: return False
+        return True
     names = {"port": ["THE KINSALE HOTEL", "KINSALE GENERAL STORE", "POST OFFICE", "REEF MARINE", "POLICE", "BAIT AND TACKLE", "KINSALE HOSPITAL", "FIRE STATION"],
              "hill": ["CASSOWARY CREEK HOTEL", "CREEK STORE"], "surf": ["RAINBOW SURF CLUB", "BEACH KIOSK", "RAINBOW MOTEL", "POST OFFICE"],
              "bay": ["TURTLE BAY TAVERN", "BAY STORE"]}
@@ -1617,11 +1962,39 @@ def make_lots(towns, roads, h, land, river, slope):
         tr = t["r"]
         civic = list(names[t["kind"]])
         servo = t["kind"] in ("port", "surf")
+        # 0.2.108: the main street first: the pub, the civic buildings and the shops shoulder to shoulder down both
+        # sides (the beach town's on the land side only: the surf club and the foreshore face the sea)
         for l in roads["lines"]:
-            if l["kind"] in NOT_ROAD: continue
+            if l["kind"] != "mainst" or l["a"] != t["name"]: continue
+            # (the beach town's surf club goes on the sand side, its motel out on the road in: not in the shop row)
+            keep = [c for c in civic if t["kind"] == "surf" and ("CLUB" in c or "MOTEL" in c)]
+            rest, n_ = main_street_lots(t, l, [c for c in civic if c not in keep], lots, taken, free, site_ok, corners_clear, dlm, rng)
+            civic = rest + [c for c in keep if not (c == "RAINBOW SURF CLUB" and any(q[0] == "club" for q in lots[-60:]))]
+            log("lots: %s main street, %d buildings" % (t["name"], n_))
+        if t["kind"] == "port" and "wharf" in t:
+            # 0.2.108: the port's works at the far end of the esplanade, past the shops: warehouses, the marine workshop,
+            # the slipway sheds, facing the water (the fuel depot's there too, site_pads)
+            wx, wz = t["wharf"]; nx_, nz_ = t["inland"]; ax_, az_ = -nz_, nx_
+            works = [("warehouse", 26, 22, ""), ("workshop", 16, 12, "mech:KINSALE MARINE"), ("warehouse", 30, 20, ""), ("machine_shed", 18, 12, ""),
+                     ("workshop", 14, 12, "mech:REEF DIESEL"), ("warehouse", 24, 18, ""), ("machine_shed", 16, 10, "")]
+            a_ = 150.0; n_w = 0; row = 0
+            ws_ = float(t.get("works", 1.0))
+            while n_w < len(works) and row < 2:
+                kind, w, d, sub = works[n_w]
+                b_ = 16 + KIND["street"]["hs"] + 5.0 + d / 2 + row * 34
+                cx, cz = wx + ax_ * ws_ * (a_ + w / 2) + nx_ * b_, wz + az_ * ws_ * (a_ + w / 2) + nz_ * b_
+                if free(cx, cz, max(w, d) * 0.5) and site_ok(cx, cz, w, d, mind=10) and corners_clear(cx, cz, math.atan2(-nx_, -nz_), w, d, 1.5):
+                    lots.append([kind, round(float(cx), 2), round(float(cz), 2), round(math.atan2(-nx_, -nz_), 4), float(w), float(d), int(rng.integers(1, 2 ** 31 - 1))] + ([sub] if sub else []))
+                    taken.append((cx, cz, max(w, d) * 0.5)); n_w += 1
+                a_ += w + 6.0
+                if a_ > 275: a_ = 150.0; row += 1
+            log("lots: %d port works on the esplanade" % n_w)
+        for l in roads["lines"]:
+            if l["kind"] in NOT_ROAD or l["kind"] == "mainst": continue
+            own = l["kind"] == "street" and l["a"] == t["name"]
             p = np.array(l["pts"])
             dd = np.hypot(p[:, 0] - t["x"], p[:, 1] - t["z"])
-            if dd.min() > tr: continue
+            if dd.min() > tr and not own: continue
             al = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
             hs = KIND[l["kind"]]["hs"]
             sp = 0.0
@@ -1629,13 +2002,13 @@ def make_lots(towns, roads, h, land, river, slope):
                 k = int(np.searchsorted(al, sp))
                 k = min(k, len(p) - 2)
                 x, z = p[k]
-                if np.hypot(x - t["x"], z - t["z"]) > tr * 1.05 or l.get("bridge", [0])[min(k, len(l["bridge"]) - 1)]:
+                if (np.hypot(x - t["x"], z - t["z"]) > tr * 1.05 and not own) or l.get("bridge", [0])[min(k, len(l["bridge"]) - 1)]:
                     sp += 12; continue
                 tx, tz = p[k + 1] - p[k]; tl = math.hypot(tx, tz) or 1; tx /= tl; tz /= tl
                 central = np.hypot(x - t["x"], z - t["z"]) < tr * 0.35
                 for side in (-1, 1):
                     nx, nz = -tz * side, tx * side
-                    if central and civic and l["kind"] == "main":
+                    if central and civic and (l["kind"] == "main" or (own and t["kind"] in ("bay", "hill"))):
                         name = civic[0]
                         if "HOSPITAL" in name: kind, w, d, sub = "hospital", 24, 16, ""
                         elif "HOTEL" in name or "TAVERN" in name: kind, w, d, sub = "pub", 26, 20, name
@@ -1655,9 +2028,9 @@ def make_lots(towns, roads, h, land, river, slope):
                             kind, w, d, sub = island_house(t["kind"], float(dlm[int((z - Z0) / 5), int((x - X0) / 5)]), rng.random())
                     off = hs + 4.5 + d / 2
                     cx, cz = x + nx * off, z + nz * off
-                    if not free(cx, cz, max(w, d) * 0.55) or road_d(cx, cz) < hs + 2.5 + min(w, d) * 0.45 or not site_ok(cx, cz, w, d):
-                        continue
                     yaw = math.atan2(-nx, -nz)
+                    if not free(cx, cz, max(w, d) * 0.55) or road_d(cx, cz) < hs + 2.5 + min(w, d) * 0.45 or not site_ok(cx, cz, w, d) or not corners_clear(cx, cz, yaw, w, d, 1.5):
+                        continue
                     lots.append([kind, round(float(cx), 2), round(float(cz), 2), round(yaw, 4), float(w), float(d), int(rng.integers(1, 2 ** 31 - 1))] + ([sub] if sub else []))
                     taken.append((cx, cz, max(w, d) * 0.55))
                     if kind in ("pub", "shop", "motel", "club", "post", "police", "fire", "hospital") and sub != "servo/1/0/Liberty" and civic: civic.pop(0)
@@ -1665,53 +2038,22 @@ def make_lots(towns, roads, h, land, river, slope):
                     # a shed out the back of the houses
                     if kind in ("qlder", "cottage", "brick") and sub not in ("shack", "pole") and rng.random() < 0.4:
                         bx, bz = cx + nx * (d / 2 + 6), cz + nz * (d / 2 + 6)
-                        if free(bx, bz, 3.5) and site_ok(bx, bz, 4, 6) and road_d(bx, bz) > 8:
+                        if free(bx, bz, 3.5) and site_ok(bx, bz, 4, 6) and road_d(bx, bz) > 8 and corners_clear(bx, bz, yaw, 4, 6, 1.0):
                             lots.append(["shed", round(float(bx), 2), round(float(bz), 2), round(yaw + rng.uniform(-0.15, 0.15), 4), 3.6, 5.5, int(rng.integers(1, 2 ** 31 - 1))])
                             taken.append((bx, bz, 3.5))
                 sp += float(rng.uniform(17, 26))
         # 0.2.107: the port's works (warehouses, the marine workshop, sheds) down the road to the jetty, away from the
         # houses, by the fuel depot: a port precinct, not sheds dropped among the homes
-        if t["kind"] == "port":
-            mj = json.load(open(os.path.join(WORK, "marine.json")))
-            jt = [s_ for s_ in mj["structures"] if s_["kind"] == "jetty" and s_["town"] == t["name"]]
-            if jt:
-                ja = np.array([jt[0]["a"][0], jt[0]["a"][2]])
-                best = None
-                for l in roads["lines"]:
-                    if l["kind"] != "street": continue
-                    q = np.array(l["pts"])
-                    for e in (0, -1):
-                        dd_ = np.hypot(*(q[e] - ja))
-                        if best is None or dd_ < best[0]: best = (dd_, q if e == -1 else q[::-1])
-                if best and best[0] < 30:
-                    q = best[1]                               # running towards the jetty
-                    al = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
-                    works = [("warehouse", 26, 22, ""), ("workshop", 16, 12, "mech:KINSALE MARINE"), ("warehouse", 30, 20, ""), ("machine_shed", 18, 12, ""),
-                             ("workshop", 14, 12, "mech:REEF DIESEL"), ("warehouse", 24, 18, ""), ("machine_shed", 16, 10, ""), ("warehouse", 22, 20, "")]
-                    sp = al[-1] - 70.0; side = 1; n_w = 0
-                    while sp > max(al[-1] - 700.0, 0) and n_w < len(works):
-                        k = min(int(np.searchsorted(al, sp)), len(q) - 2)
-                        tx, tz = q[k + 1] - q[k]; tl = math.hypot(tx, tz) or 1; tx /= tl; tz /= tl
-                        kind, w, d, sub = works[n_w]
-                        nx, nz = -tz * side, tx * side
-                        off = KIND["street"]["hs"] + 6.0 + d / 2
-                        cx, cz = q[k, 0] + nx * off, q[k, 1] + nz * off
-                        if free(cx, cz, max(w, d) * 0.55) and road_d(cx, cz) > KIND["street"]["hs"] + 3 + min(w, d) * 0.45 and site_ok(cx, cz, w, d):
-                            lots.append([kind, round(float(cx), 2), round(float(cz), 2), round(math.atan2(-nx, -nz), 4), float(w), float(d), int(rng.integers(1, 2 ** 31 - 1))] + ([sub] if sub else []))
-                            taken.append((cx, cz, max(w, d) * 0.55)); n_w += 1
-                        side = -side
-                        sp -= 22.0 if side == 1 else 0.0
-                    log("lots: %d port works down the jetty road" % n_w)
         # a church and (the port) a school at the edge of town
         for kind, w, d, sub in ([("church", 12, 20, ""), ("school", 12.5, 8.5, "era/1960")] if t["kind"] == "port" else [("church", 10, 16, "")]):
             for _ in range(60):
                 a = rng.uniform(0, 2 * math.pi); r = rng.uniform(0.4, 0.9) * tr
                 cx, cz = t["x"] + math.cos(a) * r, t["z"] + math.sin(a) * r
                 rd = road_d(cx, cz)
-                if free(cx, cz, max(w, d) * 0.6) and 9 < rd < 30 and site_ok(cx, cz, w, d):
+                k = int(np.argmin(np.hypot(allp[:, 0] - cx, allp[:, 1] - cz)))
+                yaw = math.atan2(allp[k, 0] - cx, allp[k, 1] - cz)
+                if free(cx, cz, max(w, d) * 0.6) and 9 < rd < 30 and site_ok(cx, cz, w, d) and corners_clear(cx, cz, yaw, w, d, 1.5):
                     # face the nearest road
-                    k = int(np.argmin(np.hypot(allp[:, 0] - cx, allp[:, 1] - cz)))
-                    yaw = math.atan2(allp[k, 0] - cx, allp[k, 1] - cz)
                     lots.append([kind, round(cx, 2), round(cz, 2), round(yaw, 4), w, d, int(rng.integers(1, 2 ** 31 - 1))] + ([sub] if sub else []))
                     taken.append((cx, cz, max(w, d) * 0.6)); break
     return lots
@@ -1747,8 +2089,8 @@ def make_map(h, land, river, roads, towns, cane, mangz, canopy):
     px = lambda x, z_: ((x - X0) / SIZE * 2048, (z_ - Z0) / SIZE * 2048)
     for l in roads["lines"]:
         pts = [px(a, b) for a, b in l["pts"][::2]]
-        w = {"main": 5, "track": 2, "street": 3, "strip": 9, "rail": 2}[l["kind"]]
-        c = {"main": (190, 60, 40), "track": (120, 85, 50), "street": (90, 90, 90), "strip": (170, 160, 140), "rail": (30, 30, 30)}[l["kind"]]
+        w = {"main": 5, "track": 2, "street": 3, "mainst": 5, "strip": 9, "rail": 2}[l["kind"]]
+        c = {"main": (190, 60, 40), "track": (120, 85, 50), "street": (90, 90, 90), "mainst": (60, 60, 60), "strip": (170, 160, 140), "rail": (30, 30, 30)}[l["kind"]]
         if l["kind"] == "main": dr.line(pts, fill=(250, 240, 200), width=w + 3)
         dr.line(pts, fill=c, width=w)
     try: font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 30)

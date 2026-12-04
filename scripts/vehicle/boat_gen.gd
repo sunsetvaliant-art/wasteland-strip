@@ -95,6 +95,10 @@ static func model(hull_key: String) -> Node3D:
 	raw.position = Vector3(-bb2.get_center().x, foot - bb2.position.y + float(md.get("dy", 0.0)), -bb2.get_center().z)
 	for mi in raw.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# (0.2.108: a boat model's drawn to 900 m (a superyacht's seen further); its parts are many draw calls)
+	var vis := 1400.0 if hull_key == "superyacht" else 900.0
+	for mi in holder.find_children("*", "GeometryInstance3D", true, false):
+		(mi as GeometryInstance3D).visibility_range_end = vis
 	return holder
 
 static func _bounds(n: Node3D) -> AABB:

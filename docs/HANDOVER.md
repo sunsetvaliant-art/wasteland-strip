@@ -711,3 +711,12 @@ From the user's lists and the docs:
   grades the ramp's ground at load (Terrain3D set_height). Streets: ISLAND_DIR=assets/world/tropic
   python3 tools/make_streets.py (no Overture: give-ways/stops/bus stops by rule; its own poles off, the generator's
   have wires). Env offs: FEATURES_OFF, ROADFURN_OFF, BOATS_OFF.
+- 0108 Town plans: gen_island.py town_layout() per kind (port grid off its wharf + "mainst"; surf esplanade traced on the
+  sea-distance level (_trace) with a mainst middle; bay foreshore traced at 55 m + lanes up the slope + a contour top
+  road; hill: contour lanes). Port siting is on the shore (stage_towns: wharf, inland, works side), with a seawall and
+  reclaimed land (h >= 2.9 behind it; land5/dl5/ds5/mud5/sandy5 rewritten from *_0 copies so towns can re-run).
+  KIND "mainst" hs 8 (angle parking painted by make_streets in island mode). make_lots: main_street_lots() first
+  (civic then SHOPS, sub "type/0/3.5/NAME"), corners_clear() keeps every lot off every road edge. grade_profile takes
+  the real point spacing. Marina berths: MarineKit.berths (world centre, yaw) and boats with "berth": n.
+  Checks: python3 tools/tropic/island_check.py (lots/poles/signs/boats/features/grades), _marinetest.gd,
+  _islandfeattest.gd. Streets, Roadside and IslandRoadFurn follow a camera that's > 60 m from the player.

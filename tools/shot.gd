@@ -211,7 +211,7 @@ func _ready():
 			if main.player and OS.get_environment("SHOT_SHOW_PLAYER") == "": main.player.visible = false
 			fc.look_at_from_position(Vector3(float(a[2]), ty + float(a[6]), float(a[3])), Vector3(tx, ty, tz), Vector3.UP)
 			fc.current = true
-			for _i in 20: await get_tree().process_frame
+			for _i in 60: await get_tree().process_frame          # (0.2.108: time for the streets and road furniture near it to build)
 		elif mode == "airdrop":
 			# 0.2.93: an air drop aimed at (a[2], a[3]); camera a[4] m off to the south, watching; a[5] = "fall" (shoot it
 			# under the canopy) or "land" (on the ground, smoking); time runs 8x while it comes

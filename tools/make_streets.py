@@ -687,6 +687,24 @@ if ISL:
             tt = np.array([q2.x - q.x, q2.y - q.y]); tt /= max(np.linalg.norm(tt), 1e-6)
             n = np.array([tt[1], -tt[0]]) * (1 if k == 0 else -1)
             infra[("transit", "bus_stop")].append(Point(q.x + n[0] * 4.5, q.y + n[1] * 4.5))
+    # the main streets (12 m and wider): angle parking painted down both kerbs, 60 degrees, 2.8 m bays
+    nb = 0
+    for ls, hs, mk in seal:
+        if hs < 7.5: continue
+        L = ls.length
+        s_ = 6.0
+        while s_ < L - 6.0:
+            c = np.array(ls.interpolate(s_).coords[0]); c2 = np.array(ls.interpolate(min(s_ + 1.0, L)).coords[0])
+            t = (c2 - c) / max(np.linalg.norm(c2 - c), 1e-6); n = np.array([t[1], -t[0]])
+            for side in (-1, 1):
+                kp = c + n * side * (hs - 0.15)
+                ip = c + n * side * (hs - 4.9) - t * 2.8
+                add_paint(LineString([kp, ip]).buffer(0.06, cap_style=2), 0.0, 1.0); nb += 1
+            s_ += 2.8
+        # the bays' inner edge
+        for side in (-1, 1):
+            add_paint(ls.offset_curve(side * (hs - 4.9)).buffer(0.06, cap_style=2), 0.0, 1.0)
+    log("island: %d angle parking bay lines" % nb)
     log("island: %d give-ways, %d stops, %d bus stops" % (len(infra[("transportation", "give_way")]), len(infra[("transportation", "stop")]), len(infra[("transit", "bus_stop")])))
 ns = sum(line_and_sign(g.centroid, FURN["stop"], False) for g in infra[("transportation", "stop")])
 ng = sum(line_and_sign(g.centroid, FURN["give_way"], True) for g in infra[("transportation", "give_way")])

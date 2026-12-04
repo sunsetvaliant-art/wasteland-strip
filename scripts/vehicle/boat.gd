@@ -361,7 +361,7 @@ func _physics_process(dt: float) -> void:
 	# sail
 	if sail_up and sail != null and _sub > 0.0:
 		var wdir := Vector3(1.0, 0.0, 0.35).normalized()
-		var ws: float = 4.0 * float(RenderingServer.global_shader_parameter_get("veg_wind") if RenderingServer.global_shader_parameter_get("veg_wind") != null else 1.0)
+		var ws: float = 4.0 * (SkyCycle.inst._wind if SkyCycle.inst else 1.0)      # (0.2.108: not the renderer's global: an error in the compatibility renderer)
 		var fwd := xf.basis.z; fwd.y = 0; fwd = fwd.normalized()
 		var ca := fwd.dot(wdir)
 		var a := acos(clampf(ca, -1.0, 1.0))
