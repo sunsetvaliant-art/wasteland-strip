@@ -50,7 +50,7 @@ const PAGES := [
 • [b]Barricade[/b] a house's doors and windows: a hammer, nails and planks ([b]F[/b] on the door or window).
 Pick high ground near a creek: water close, a view of who's coming."""],
 	["Danger", """• [b]Zombies[/b] come to noise: gunshots carry a long way, a car engine too. Fight hand to hand when you can ([b]H[/b] puts the gun away, [b]LMB[/b] swings, [b]Q[/b] kicks, [b]Alt[/b] dodges). Brutes hit hard: keep moving.
-• [b]Scavs[/b] camp in the bush: a column of smoke by day, a glow at night. They shoot on sight. Their camps have loot.
+• [b]Scavs[/b] hold up in houses, pubs and shops they've taken over: windows boarded, sandbags and razor wire across the front, a wreck across the drive, a lookout out the back. A column of smoke by day, a glow at night. They shoot on sight. Their outposts have loot; the way in is round the back.
 • [b]Bandits[/b] drive the main roads in a convoy. Hear an engine? Get off the road and into the trees.
 • [b]Storms[/b]: lightning, rivers rising. Don't camp in the creek bed.
 • Long grass and scrub hide you; open paddocks and beaches don't."""],

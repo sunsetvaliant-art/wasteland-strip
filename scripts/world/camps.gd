@@ -1,9 +1,12 @@
 class_name ScavCamps
 extends Node3D
-## Scav camps: fixed sites (same every game), each on flat dry ground a short walk off a road, built only when
-## you're near and torn down when you leave. A camp is a fire in the middle, shelters round it facing in, a ring of
-## junk barricade with a gap for the gate, clutter, a wreck, something worth taking, and the scavs who live there:
-## a sentry at the gate and the rest about the fire. Kill them and the camp stays empty until you've been away.
+## Scav outposts (0.2.109; were bush camps): fixed sites (same every game), each a real building the scavs have taken
+## over and fortified militia style: the windows boarded from inside with gaps to shoot through, the outer doors
+## nailed shut but the one round the back (Buildings._board_outpost), a sandbag wall with razor wire across the front
+## yard, a wreck dragged across the drive for a gate, corrugated iron sheets round the sides and back, a timber lookout
+## with a sandbagged platform in the back corner, a flag, painted warnings, the fire drum out the back where they sit,
+## loot, and the scavs: one up the lookout, one on the gate, one behind the sandbags, the rest round the fire. Built only
+## when you're near, torn down when you leave. Kill them and it stays empty until you've been away.
 
 const BUILD_R := 360.0
 const DROP_R := 480.0
@@ -23,53 +26,45 @@ var _picked := false
 func setup(m) -> void:
 	main = m
 
-## Sites: a seeded walk over the country round the pub, keeping spots that are dry, flat-ish, 25-120 m off a
-## road and well apart. The first one is a short walk from the pub so there's always one nearby.
+## Sites: buildings the scavs would pick: an outlying house, a servo, a pub, a shop, a station, a hall: away from the
+## middle of town (a few neighbours at most within 45 m), 600 m to 6 km from where you start, 700 m apart.
+const HOLD := ["qlder", "cottage", "brick", "two_storey", "pub", "shop", "school", "church", "police", "fire", "post", "motel", "club", "workshop", "warehouse", "hospital"]
 func _pick_sites() -> void:
+	var b = main.get("buildings")
+	if b == null or (b as Buildings).lots.is_empty(): return
+	var lots: Array = b.lots
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1977
-	var want := 14
-	var tries := 0
+	var cands := []
 	var centre: Vector3 = main.PUB
-	while sites.size() < want and tries < 6000:
-		tries += 1
-		var r: float = 230.0 if sites.is_empty() and tries < 400 else rng.randf_range(400.0, 5500.0)
-		if sites.is_empty() and tries < 400: r += rng.randf_range(0.0, 120.0)
-		var a := rng.randf() * TAU
-		var p := centre + Vector3(cos(a), 0, sin(a)) * r
-		if not _good_site(p):
-			continue
+	for i in lots.size():
+		var l: Array = lots[i]
+		if not str(l[0]) in HOLD: continue
+		var p := Vector3(float(l[1]), 0, float(l[2]))
+		var d := Vector2(p.x - centre.x, p.z - centre.z).length()
+		if d < 500.0 or d > (14000.0 if WorldDef.tropic() else 6000.0): continue
+		var nb := 0
+		for j in b.lots_near(p, 32.0):
+			if j != i and str(lots[j][0]) != "shed": nb += 1
+		var civic := str(l[0]) in ["pub", "shop", "police", "school", "motel", "club", "workshop", "warehouse", "church", "hospital", "fire", "post"]
+		if nb > (8 if civic else 5): continue
+		# the further out and the fewer neighbours the likelier; a pub, a servo or a station a good deal likelier
+		var sc := rng.randf() + nb * 0.12 - (0.35 if str(l[0]) in ["pub", "shop", "police", "school", "motel", "club", "workshop"] else 0.0)
+		cands.append([sc, i, p])
+	cands.sort_custom(func(a, c): return a[0] < c[0])
+	var want := 14
+	for c in cands:
+		if sites.size() >= want: break
+		var p: Vector3 = c[2]
 		var far := true
 		for s in sites:
-			if (s.pos as Vector3).distance_to(p) < 700.0:
-				far = false
-		if not far:
-			continue
+			if Vector2(s.pos.x - p.x, s.pos.z - p.z).length() < 600.0: far = false; break
+		if not far: continue
 		p.y = main.height_at(p.x, p.z)
-		sites.append({"pos": p, "seed": rng.randi(), "built": null, "scavs": [], "cleared": false})
-
-func _good_site(p: Vector3) -> bool:
-	var h: float = main.height_at(p.x, p.z)
-	if h < 2.0:
-		return false                       # river, swamp, sea
-	var spread := 0.0
-	for o in [Vector3(14, 0, 0), Vector3(-14, 0, 0), Vector3(0, 0, 14), Vector3(0, 0, -14)]:
-		spread = max(spread, abs(main.height_at(p.x + o.x, p.z + o.z) - h))
-	if spread > 3.0:
-		return false                       # too steep to camp on
-	if Buildings.near_any(p.x, p.z, 45.0):
-		return false                       # someone's house
-	if main.veg == null:
-		return true
-	# not on the road, but a road within a couple of minutes' walk (the clearance map only reads ~16 m out)
-	if main.veg.road_clearance(p.x, p.z) < 15.0:
-		return false
-	for r in [40.0, 80.0, 120.0]:
-		for i in 8:
-			var a := TAU * i / 8.0
-			if main.veg.road_clearance(p.x + cos(a) * r, p.z + sin(a) * r) < 4.0:
-				return r > 30.0
-	return false
+		var i: int = c[1]
+		sites.append({"pos": p, "lot": i, "seed": int(lots[i][6]) * 7 + 13, "built": null, "scavs": [], "cleared": false})
+		b.outposts[i] = true
+		if b.full.has(i): b._board_outpost(i, b._plan(i), b.full[i])
 
 func _process(dt: float) -> void:
 	var _pt := Prof.t()
@@ -85,13 +80,14 @@ func _process_inner(dt: float) -> void:
 	if not _picked:
 		_picked = true
 		_pick_sites()
-		print("CAMPS %d sites, nearest %.0f m from the pub at %s" % [sites.size(), sites[0].pos.distance_to(main.PUB) if sites.size() else -1.0, sites[0].pos if sites.size() else Vector3.ZERO])
-	if OS.get_environment("NPC_OFF") != "":
-		return
+		print("CAMPS %d outposts: %s" % [sites.size(), ", ".join(sites.map(func(q): return "%s at %d %d (%s)" % [main.buildings.lots[int(q.lot)][0], int(q.pos.x), int(q.pos.z), main.buildings.town_at(q.pos.x, q.pos.z, 1500.0)]))])
 	var me: Vector3 = main.player.vehicle.global_position if main.player.vehicle else main.player.global_position
 	# 0.2.91: flying the Forge, it's where the camera is (the camps and roadblocks never came up under you)
 	if main.forge and main.forge.active and main.get_viewport().get_camera_3d():
 		me = main.get_viewport().get_camera_3d().global_position
+	# (0.2.109: and a camera off away from you (a spectator, a screenshot) sees them built where it's looking)
+	var cam3: Camera3D = main.get_viewport().get_camera_3d()
+	if cam3 and cam3.global_position.distance_to(me) > 60.0: me = cam3.global_position
 	for s in sites:
 		var d: float = Vector2(me.x - s.pos.x, me.z - s.pos.z).length()
 		if d < BUILD_R and s.built == null:
@@ -110,111 +106,111 @@ func nearest(p: Vector3) -> Dictionary:
 			best = s
 	return best
 
-# ---------------------------------------------------------------- building a camp
+# ---------------------------------------------------------------- building an outpost
+const SIGNS := ["KEEP OUT", "LOOTERS\nWILL BE SHOT", "NO ENTRY", "TURN BACK", "TRESPASSERS\nSHOT", "WE ARE ARMED", "PRIVATE\nKEEP OUT", "GO AWAY", "NO FOOD\nHERE", "THIS MEANS YOU"]
+const SIGN_COL := [Color(0.75, 0.05, 0.04), Color(0.06, 0.06, 0.06), Color(0.75, 0.05, 0.04), Color(0.95, 0.95, 0.92)]
+
 func _build(s: Dictionary) -> void:
+	var b = main.get("buildings")
+	if b == null or not s.has("lot"): return
+	var l: Array = b.lots[int(s.lot)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = s.seed
 	var root := Node3D.new()
-	root.name = "ScavCamp"
+	root.name = "ScavOutpost"
 	main.add_child(root)
-	root.global_position = s.pos
 	s.built = root
-	var c: Vector3 = s.pos
-	var gate_a := rng.randf() * TAU                 # the way in
-	# the fire
-	_place(root, "ph:stone_fire_pit", c, rng.randf() * TAU, true)
-	_fire(root, c)
-	# shelters round the fire, doors facing in
-	var n_sh := rng.randi_range(2, 4)
-	for i in n_sh:
-		var a := gate_a + PI * 0.35 + (TAU * 0.65) * (float(i) + 0.5) / n_sh + rng.randf_range(-0.15, 0.15)
-		var r := rng.randf_range(8.0, 11.0)
-		var p := c + Vector3(cos(a), 0, sin(a)) * r
-		_place(root, SHELTERS[rng.randi() % SHELTERS.size()], p, -a + PI * 0.5, true)
-	# the wall: runs of one kind of junk each (a stretch of drums, a stretch of barriers, a length of fence), stood
-	# shoulder to shoulder along the ring and turned to follow it; the gate is two drums either side of a gap
-	var ring_r := rng.randf_range(15.0, 18.0)
-	var WALL := [["props:barrier", 1.6], ["props:drum1", 0.75], ["props:drum2", 0.75], ["props:tyre", 0.9], ["ph:Barrel_01", 0.75], ["props:wcrate", 0.9]]
-	var wall_a := gate_a + 0.3
-	var run_left := 0
-	var cur: Array = WALL[0]
-	while wall_a < gate_a + TAU - 0.3:
-		if run_left <= 0:
-			cur = WALL[rng.randi() % WALL.size()]
-			run_left = rng.randi_range(3, 7)
-		var pa := c + Vector3(cos(wall_a), 0, sin(wall_a)) * ring_r
-		if rng.randf() > 0.08:                       # now and then a piece has fallen out
-			_place(root, cur[0], pa, -wall_a - PI * 0.5, true)      # long side along the ring
-		run_left -= 1
-		wall_a += float(cur[1]) / ring_r
-	for side in [-1.0, 1.0]:
-		var ga: float = gate_a + side * 0.24
-		_place(root, "props:drum1", c + Vector3(cos(ga), 0, sin(ga)) * ring_r, -ga, true)
-	# round the fire: seats facing it, the stove and a table to one side
-	var SEATS := ["ph:plastic_monobloc_chair_01", "ph:painted_wooden_bench", "ph:Sofa_01", "props:tyre", "ph:wooden_crate_01"]
-	var n_seat := rng.randi_range(3, 5)
-	for i in n_seat:
-		var sa := gate_a + PI * 0.25 + TAU * 0.75 * float(i) / n_seat
-		var sp := c + Vector3(cos(sa), 0, sin(sa)) * rng.randf_range(2.1, 2.6)
-		_place(root, SEATS[rng.randi() % SEATS.size()], sp, atan2(-cos(sa), -sin(sa)), false)     # front (+Z) to the fire
-	var cook := gate_a + PI * 0.15
-	_place(root, "ph:barrel_stove", c + Vector3(cos(cook), 0, sin(cook)) * 4.0, -cook, true)
-	_place(root, "ph:wooden_picnic_table", c + Vector3(cos(cook + 0.5), 0, sin(cook + 0.5)) * 5.2, -cook, true)
-	# the store: shelving with its back to a shelter, crates stacked neatly in front of it, jerry cans in a row
-	var store_a := gate_a + PI * 0.75
-	var store := c + Vector3(cos(store_a), 0, sin(store_a)) * 6.5
-	var along := Vector3(-sin(store_a), 0, cos(store_a))
-	var face := -store_a + PI * 0.5
-	_place(root, "ph:vintage_cabinet_01", store - Vector3(cos(store_a), 0, sin(store_a)) * 1.2, face, true)
-	_place(root, "props:cabinet", store - Vector3(cos(store_a), 0, sin(store_a)) * 1.2 + along * 1.4, face, true)
-	var CRATES := ["ph:wooden_crate_01", "ph:wooden_crate_02", "props:wcrate", "ph:plastic_crate_01", "props:crate"]
-	var ck2: String = CRATES[rng.randi() % CRATES.size()]
-	for col in 3:
-		for lvl in rng.randi_range(1, 2):
-			_place(root, ck2, store + along * (float(col) - 1.0) * 0.9, face, false, lvl)
-	for j in rng.randi_range(2, 4):
-		_place(root, "props:jerry", store + along * (2.4 + j * 0.45) + Vector3(cos(store_a), 0, sin(store_a)) * 0.4, face, false)
-	# the tip: rubbish bags and boxes heaped just outside the wall, away from the gate
-	var tip_a := gate_a + PI + 0.9
-	var tip := c + Vector3(cos(tip_a), 0, sin(tip_a)) * (ring_r + 3.0)
-	for j in rng.randi_range(4, 7):
-		var o := Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
-		_place(root, ["ph:trashbag", "ph:cardboard_box_01", "ph:trashbag", "props:tyre"][rng.randi() % 4], tip + o, rng.randf() * TAU, false)
-	# a wreck dragged in for parts
+	var w := float(l[4]); var d := float(l[5])
+	var xf := Transform3D(Basis(Vector3.UP, float(l[3])), Vector3(float(l[1]), 0.0, float(l[2])))
+	var W := func(x: float, z: float) -> Vector3:      # lot-local (x across, z out the front) to world, on the ground
+		var q: Vector3 = xf * Vector3(x, 0, z)
+		q.y = main.height_at(q.x, q.z)
+		return q
+	var yaw := float(l[3])
+	var hx := w * 0.5 + 4.0                     # the yard's sides
+	var fz := d * 0.5 + 2.6                     # the front line (the kerb's a few metres past it)
+	var bz := -d * 0.5 - 9.0                    # the back fence
+	var kit := OutpostKit.new()
+	kit.main = main
+	var gate_side := -1.0 if rng.randf() < 0.5 else 1.0
+	# the front: a sandbag wall the width of the yard, a gap at the drive, razor wire along its top
+	var gx := gate_side * (hx - 2.2)
+	var a0: Vector3 = W.call(-hx * gate_side, fz)
+	var a1: Vector3 = W.call(gx - gate_side * 2.0, fz)
+	if not _hits_lot(b, int(s.lot), [a0, a1]):
+		kit.sandbags(a0, a1, 4, rng)
+		kit.wire(a0, a1, 4 * 0.14 + 0.05)
+	# a fighting position at the front corner: sandbags round three sides of a square
+	var nest: Vector3 = W.call(-gate_side * (w * 0.5 - 1.0), d * 0.5 + 0.8)
+	var nl: Vector3 = (xf.basis * Vector3(1, 0, 0)) * 1.2
+	var nf: Vector3 = (xf.basis * Vector3(0, 0, 1)) * 1.2
+	kit.sandbags(nest - nl + nf, nest + nl + nf, 5, rng)
+	kit.sandbags(nest - nl - nf * 0.3, nest - nl + nf, 5, rng)
+	kit.sandbags(nest + nl - nf * 0.3, nest + nl + nf, 5, rng)
+	# the gate: a wreck dragged across the drive, a drum each side
 	var cat: Dictionary = Car.catalog()
 	var keys: Array = cat.keys()
-	var wk: String = keys[rng.randi() % keys.size()]
-	var wa := gate_a + PI + rng.randf_range(-0.6, 0.6)
-	var wreck := _wreck(wk, c + Vector3(cos(wa), 0, sin(wa)) * rng.randf_range(5.0, 9.0), rng.randf() * TAU)
+	var gp: Vector3 = W.call(gx, fz + 0.5)
+	var wreck := _wreck(keys[rng.randi() % keys.size()], gp, yaw + PI * 0.5 + rng.randf_range(-0.2, 0.2))
 	if wreck: root.add_child(wreck)
-	# the workshop end: tyres stacked by the wreck and a drum of oil
-	var wp := c + Vector3(cos(wa), 0, sin(wa)) * 9.5
-	for lvl in rng.randi_range(2, 4):
-		_place(root, "props:tyre", wp + Vector3(cos(wa + PI * 0.5), 0, sin(wa + PI * 0.5)) * 2.0, rng.randf() * TAU, false, lvl - 1)
-	_place(root, "props:drum2", wp + Vector3(cos(wa - PI * 0.5), 0, sin(wa - PI * 0.5)) * 2.0, 0.0, true)
-	# something worth the trouble: a gun and rounds by the fire
-	var loot_at := c + Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5))
-	_loot(root, LOOT[rng.randi() % LOOT.size()], loot_at)
-	# the people who live here (on a LAN client they're the host's, sent over)
-	if not s.cleared and (main.net == null or main.net.runs_world()):
-		var n := rng.randi_range(3, 5)
-		for i in n:
+	for sd in [-1.0, 1.0]:
+		_place(root, "props:drum1", W.call(gx + sd * 2.9, fz), rng.randf() * TAU, true)
+	# corrugated iron round the sides and the back (where it doesn't run into next door)
+	var corners := [W.call(-hx, fz - 0.3), W.call(-hx, bz), W.call(hx, bz), W.call(hx, fz - 0.3)]
+	for k in 3:
+		var p0: Vector3 = corners[k]; var p1: Vector3 = corners[k + 1]
+		if _hits_lot(b, int(s.lot), [p0, p1, p0.lerp(p1, 0.5)]): continue
+		kit.tin_fence(p0, p1, rng)
+	# the lookout in a back corner: a timber tower, the platform sandbagged, a tin roof, a flag
+	var tc: Vector3 = W.call(gate_side * (hx - 2.0), bz + 2.2)
+	var top := kit.tower(tc, yaw, rng)
+	# the fire out the back, chairs round it
+	var fc: Vector3 = W.call(-gate_side * (w * 0.25), bz + 3.6)
+	_place(root, "ph:barrel_stove", fc, rng.randf() * TAU, true)
+	_fire(root, fc + Vector3(0, 0.6, 0))
+	s["fire"] = fc
+	for k in 4:
+		var aa := TAU * k / 4.0 + rng.randf_range(-0.3, 0.3)
+		_place(root, ["ph:plastic_monobloc_chair_01", "props:tyre", "ph:wooden_crate_01", "ph:plastic_monobloc_chair_01"][k], fc + Vector3(cos(aa), 0, sin(aa)) * 1.9, atan2(-cos(aa), -sin(aa)), false)
+	# stores along the back fence: crates, jerry cans, a rack
+	for k in rng.randi_range(4, 7):
+		var cp: Vector3 = W.call(-hx + 1.2 + k * 1.0, bz + 0.8)
+		_place(root, ["ph:wooden_crate_01", "props:jerry", "props:crate", "ph:plastic_crate_01", "props:wcrate", "props:jerry", "ph:Barrel_01"][rng.randi() % 7], cp, yaw + rng.randf_range(-0.2, 0.2), false)
+	_place(root, "ph:worn_metal_rack", W.call(hx - 1.0, bz + 4.5), yaw + PI * 0.5, true)
+	# painted warnings: plywood sheets on the sandbags and the fence, one on the gate's wreck
+	var sp := [W.call(-hx * gate_side * 0.5, fz + 0.35), W.call(gx - gate_side * 3.6, fz + 0.4), W.call(-hx + 0.3, (fz + bz) * 0.5)]
+	var syaw := [yaw, yaw, yaw - PI * 0.5]
+	for k in sp.size():
+		kit.sign(sp[k], syaw[k], SIGNS[(s.seed + k * 3) % SIGNS.size()], SIGN_COL[(s.seed + k) % SIGN_COL.size()], rng)
+	# something worth taking, by the fire
+	_loot(root, LOOT[rng.randi() % LOOT.size()], fc + Vector3(1.2, 0, -0.8))
+	root.add_child(kit.node())
+	# the people (on a LAN client they're the host's, sent over)
+	if not s.cleared and (main.net == null or main.net.runs_world()) and OS.get_environment("NPC_OFF") == "":
+		var spots := [[top, 0.6, xf.basis * Vector3(0, 0, 1)], [W.call(gx, fz + 2.0), 3.0, xf.basis * Vector3(0, 0, 1)],
+			[nest - nf * 0.2, 1.0, xf.basis * Vector3(0, 0, 1)], [fc + Vector3(1.5, 0, 1.0), 6.0, Vector3.ZERO], [fc + Vector3(-1.4, 0, 0.6), 6.0, Vector3.ZERO]]
+		var n := rng.randi_range(4, 5)
+		for k in n:
 			var npc := NPC.new()
 			npc.kind = "scav"
-			var p: Vector3
-			if i == 0:
-				p = c + Vector3(cos(gate_a), 0, sin(gate_a)) * (ring_r + 2.5)      # the sentry, on the gate
-			else:
-				var a := rng.randf() * TAU
-				p = c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.0, 7.0)
-			p.y = main.ground_at(p.x, p.z) + 0.1
+			var p: Vector3 = spots[k][0]
+			if k != 0: p.y = main.height_at(p.x, p.z) + 0.1
+			else: p.y += 0.1
 			main.add_child(npc)
 			npc.global_position = p
-			npc.home = c if i > 0 else p
+			npc.home = p
 			npc.goal = p
-			npc.patrol_r = 12.0 if i > 0 else 4.0
-			npc.face_dir = (p - c).normalized() if i == 0 else (c - p).normalized()
+			npc.patrol_r = float(spots[k][1])
+			var fd: Vector3 = spots[k][2]
+			npc.face_dir = fd.normalized() if fd.length() > 0.1 else (fc - p).normalized()
 			s.scavs.append(npc)
+
+## would any of these points stand in another lot (next door's house)?
+func _hits_lot(b, mine: int, pts: Array) -> bool:
+	for q: Vector3 in pts:
+		var j: int = b.lot_at(q, 0.6, true)
+		if j >= 0 and j != mine and str(b.lots[j][0]) != "shed": return true
+	return false
 
 func _teardown(s: Dictionary) -> void:
 	var alive := 0
@@ -390,8 +386,9 @@ func _beacons(_dt: float) -> void:
 func _beacon(s: Dictionary) -> Dictionary:
 	var n := Node3D.new()
 	add_child(n)
-	var y: float = main.ground_at(s.pos.x, s.pos.z)
-	n.global_position = Vector3(s.pos.x, y, s.pos.z)
+	var at: Vector3 = s.get("fire", s.pos)
+	var y: float = main.height_at(at.x, at.z)
+	n.global_position = Vector3(at.x, y, at.z)
 	# the smoke: big soft lit puffs rising slow, swelling, drifting downwind
 	var p := PuffFX.make("dust", 90, 55.0, 14.0)
 	p.color = Color(0.8, 0.8, 0.79, 0.7)

@@ -282,13 +282,34 @@ def stage_coast():
     sandsea = sandsea * (1 - fade) + shelf * fade
     mudsea = mudsea * (1 - fade) + shelf * fade
     sea = shelf * (1 - np.maximum(sandy, np.maximum(rk, muddy))) + sandsea * sandy + rocksea * rk + mudsea * muddy
-    # the reef: a flat 300-700 m off the north and north-west coast, a lagoon behind it
+    # 0.2.109: the fringing reef, by the rules real ones grow by. Corals want clear water moving past them: none off
+    # the mud and the estuary (silt), none in front of the windward surf beaches (sand on the move smothers them);
+    # on the windward rocky points a narrow reef close in, its crest taking the swell; in the lee, where the broken
+    # coral washes round and piles up, broad reef flats with a lagoon (a moat) behind them. W: how far out the reef
+    # runs from each bit of shore, carried out to sea from the nearest shore.
     u, v = grid_km(n)
-    reefz = np.clip((5.5 - v) / 1.5, 0, 1) * np.clip((9.5 - u) / 2, 0, 1)
-    reefb = np.exp(-((ds - 520) / 170) ** 2) * reefz * np.clip(0.55 + nb * 0.8 + fbm(n, [150, 400], [0.7, 0.3], SEED + 24), 0, 1)
-    sea = np.where(reefb > 0.03, np.maximum(sea, -0.55 - 3.0 * (1 - np.clip(reefb * 2.2, 0, 1))), sea)
-    lagoon = np.exp(-((ds - 260) / 120) ** 2) * reefz
-    sea = np.where(lagoon > 0.3, np.minimum(sea, -2.2 + nb * 0.6), sea)
+    turbid = np.clip(ndimage.gaussian_filter(muddy, 60) * 4.0 + estu * 1.6, 0, 1)
+    shore = land2 & ~ndimage.binary_erosion(land2, iterations=1)
+    lee = 1.0 - ex_s
+    Wpt = (110.0 + 70.0 * nb) * np.clip((rk - 0.25) * 3, 0, 1) * np.clip((ex_s - 0.3) * 3, 0, 1)        # windward points
+    Wlee = (220.0 + 420.0 * np.clip(lee - 0.35, 0, 1) + 140.0 * nb) * np.clip((lee - 0.45) * 3, 0, 1) * (1 - 0.6 * sandy)
+    W = np.maximum(Wpt, Wlee) * (1 - turbid) * np.clip(1.0 + fbm(n, [60, 200], [0.6, 0.4], SEED + 24) * 1.2, 0, 1.6)
+    Wsh = np.where(shore, W, 0.0).astype(np.float32)
+    _, (ii_, jj_) = ndimage.distance_transform_edt(~shore, return_indices=True)
+    Wsea = ndimage.gaussian_filter(Wsh[ii_, jj_], 8)
+    reefb = np.clip((Wsea - ds) / 25.0, 0, 1) * np.clip((ds - 6.0) / 10.0, 0, 1) * (~land2)
+    wide = np.clip((Wsea - 200.0) / 100.0, 0, 1)
+    # the flat a hand's depth under low water, rough; the crest at its outer edge a little higher (it breaks the
+    # swell); the slope off its front down to the shelf; on the wide ones a moat behind the flat
+    crest = np.exp(-((ds - Wsea + 18.0) / 12.0) ** 2) * reefb
+    flat = -0.75 + nb * 0.35 + crest * 0.45
+    slope_off = np.clip((ds - Wsea) / 40.0, 0, 1)
+    reef_top = flat * (1 - slope_off) + (flat - 12.0) * slope_off
+    sea = np.where(Wsea > 40, np.maximum(sea, np.where(ds < Wsea + 40, reef_top, sea)), sea)
+    moat = np.exp(-((ds - Wsea * 0.32) / (Wsea * 0.13 + 1.0)) ** 2) * wide * (Wsea > 200)
+    sea = np.where(moat > 0.35, np.minimum(sea, -2.4 + nb * 0.7), sea)
+    reefb = reefb * (1 - (moat > 0.5))
+    lagoon = moat
     sea = np.minimum(sea, -0.12)
     # ---- on land near the shore
     lnd = np.maximum(h, 0.3)
@@ -314,6 +335,7 @@ def stage_coast():
     save("h5c", out); save("land5", land2); save("shore5", shore); save("ds5", ds.astype(np.float32)); save("dl5", dl.astype(np.float32))
     save("sandy5", sandy.astype(np.float32)); save("rock5", rk.astype(np.float32)); save("mud5", muddy.astype(np.float32))
     save("reef5", (reefb * 1.0).astype(np.float32))
+    save("reefw5", Wsea.astype(np.float32)); save("clear5", (1.0 - turbid).astype(np.float32))
     shade(out[::2, ::2], 10.0, "h5c", water=0.0)
     log("coast: land %.1f km^2, sand %.0f%%, rock %.0f%%, mud %.0f%% of the shore" % (land2.sum() * 25e-6,
         *(100 * np.mean(x[(dl > 0) & (dl < 8)] > 0.5) for x in (sandy, rk, muddy))))
@@ -1045,7 +1067,13 @@ def site_pads(towns, lines, h, land, river, rclear, places, marine, extra):
                 if float(sample(h, [q[0]], [q[1]])[0]) >= 2.5: top = q; break
             if top is None: continue
             end = p0 + f * (sea_at + 28)
-            if float(sample(h, [end[0]], [end[1]])[0]) > -1.0: continue
+            if float(sample(h, [end[0]], [end[1]])[0]) > -1.0:
+                # (0.2.109: over a reef flat: a channel dredged out through it to the deeper water, as villages do)
+                for s2 in np.arange(sea_at, sea_at + 90, 2.5):
+                    q = p0 + f * s2
+                    i, j = int((q[1] - Z0) / 5), int((q[0] - X0) / 5)
+                    if land[i, j]: continue
+                    h[i - 1:i + 2, j - 1:j + 2] = np.minimum(h[i - 1:i + 2, j - 1:j + 2], -1.9)
             if any((top[0] - tx) ** 2 + (top[1] - tz) ** 2 < (30 + tr) ** 2 for tx, tz, tr in taken): continue
             marine["structures"].append({"kind": "ramp", "a": [round(float(top[0]), 2), round(float(sample(h, [top[0]], [top[1]])[0]), 2), round(float(top[1]), 2)],
                                          "b": [round(float(end[0]), 2), 0.0, round(float(end[1]), 2)], "o": {"seed": 4242, "lanes": 1, "pontoon": True, "park": True},
@@ -1638,6 +1666,7 @@ def stage_out():
 
     log("out: %d road tiles, %d bridges, %d rivers" % (len(tiles), len(roads["bridges"]), len(rivers)))
     make_rocks(h, land, river, rock, slope, dl, ds, cut, roadclear)
+    make_coral(h, land, ds)
     lots = make_lots(towns, roads, h, land, river, slope)
     json.dump(make_roadfurn(towns, roads, h, land, river, lots), open(os.path.join(OUT, "roadfurn.json"), "w"))
     shutil.copy(os.path.join(WORK, "features.json"), os.path.join(OUT, "features.json"))
@@ -1649,6 +1678,37 @@ def stage_out():
               open(os.path.join(OUT, "buildings.json"), "w"))
     log("out: %d lots" % len(lots))
     make_map(h, land, river, roads, towns, cane, mangz, canopy)
+
+def make_coral(h, land, ds):
+    """0.2.109: bommies: coral heads standing up off the bottom, in the lagoons and moats behind the reef flats, along
+    the reef's front slope, and scattered over the clear sandy floor of the sheltered bays; big round ones (porites),
+    tables, clumps of branching coral; their tops a metre or two under the surface (the odd one awash at low tide).
+    coral.bin: n, then per head x, z, y (the bottom), size, yaw, kind (0 round, 1 table, 2 branching), top, as float32"""
+    reefw = load("reefw5"); clear = load("clear5"); reef = load("reef5")
+    rng = np.random.default_rng(SEED + 131)
+    depth = SEA_L - h
+    zone_lagoon = (depth > 1.2) & (depth < 6.0) & (ds > 15) & (ds < reefw * 0.75) & (reefw > 180)
+    zone_front = (depth > 2.0) & (depth < 14.0) & (ds > reefw) & (ds < reefw + 90) & (reefw > 40)
+    zone_bay = (depth > 1.5) & (depth < 9.0) & (ds > 30) & (ds < 700) & (clear > 0.85) & (reef < 0.1)
+    out = []
+    for zone, dens, sz in ((zone_lagoon, 1 / 900.0, (1.5, 6.5)), (zone_front, 1 / 500.0, (1.2, 4.5)), (zone_bay, 1 / 15000.0, (1.0, 5.0))):
+        ii, jj = np.nonzero(zone & ~land)
+        if not len(ii): continue
+        k = rng.random(len(ii)) < dens * 25.0
+        for i, j in zip(ii[k], jj[k]):
+            x = X0 + (j + rng.random()) * 5; z = Z0 + (i + rng.random()) * 5
+            y = float(h[i, j]); d_ = SEA_L - y
+            size = float(rng.uniform(*sz))
+            kind = int(rng.choice([0, 0, 1, 2]))
+            # the top: a metre or two under (a few at the surface at low tide), never above it
+            top = min(SEA_L - rng.uniform(0.3, 2.2) if rng.random() < 0.85 else SEA_L - 0.15, y + size * (0.9 if kind == 0 else 0.6))
+            top = max(top, y + 0.4)
+            out.append((x, z, y, size, float(rng.uniform(0, 2 * math.pi)), kind, top))
+    arr = np.array(out, np.float32).ravel()
+    with open(os.path.join(OUT, "coral.bin"), "wb") as f:
+        f.write(struct.pack("<I", len(out)))
+        f.write(arr.tobytes())
+    log("coral: %d bommies" % len(out))
 
 def make_rocks(h, land, river, rock, slope, dl, ds, cut, roadclear):
     """boulders: heaped on the rocky points and their platforms (some awash), on the cliff faces and the outcrops up

@@ -28,6 +28,7 @@ var _floor := {}                   # lot index -> floor height (cached)
 var loot_store := {}               # "lot:box" -> {"inv": Dictionary, "t": float, "gen": int}
 var boards := {}                   # "lot:d3" / "lot:w2" -> {"n": planks, "side": +1/-1}: boarded-up doors and windows
 var broken := {}                   # "lot:w2" -> true: windows someone's put through
+var outposts := {}                 # 0.2.109: lot -> true: held by a militia (ScavCamps): windows and outer doors boarded
 var cars_taken := {}               # lot -> true: its project car's been driven off (don't make another)
 var _lot_cars := {}                # lot -> [Node3D, spawn position]
 var _lot_parts := {}               # 0.2.68: lot -> [a part of your own lying about, spawn position]
@@ -1203,7 +1204,39 @@ func _build_full(i: int) -> void:
 				(n as BuildWindow)._smash(false)
 			if boards.has(n.key):
 				board(n, int(boards[n.key].side), int(boards[n.key].n))
+	if outposts.has(i): _board_outpost(i, p, b)
 	_nav.erase(i)
+
+## 0.2.109: a militia's holed up in here: every window boarded over outside (gaps left between the planks to
+## shoot through), the outer doors nailed shut but one (round the back: their way in and out). Planks a zombie or a
+## hammer can take off like any others.
+func _board_outpost(i: int, p: Dictionary, b: Node3D) -> void:
+	var hw := float(p.w) * 0.5; var hd := float(p.d) * 0.5
+	var doors := []
+	for n in b.find_children("*", "", true, false):
+		if not (n is BuildDoor or n is BuildWindow): continue
+		if (n as Node3D).has_method("get") and n.get("boards") != null: continue
+		var lp := b.to_local((n as Node3D).global_position)
+		var outer := absf(absf(lp.x) - hw) < 0.8 or absf(absf(lp.z) - hd) < 0.8
+		if not outer: continue
+		if n is BuildDoor: doors.append([n, lp]); continue
+		# (nailed on the outside: what you see from the street is planks, not glass)
+		var frame: Node3D = n
+		var side := -1 if frame.to_local(b.global_position + Vector3(0, 1.5, 0)).z > 0.0 else 1
+		_board_quiet(n, side, 3 + (hash(n.key) % 2))
+	if doors.is_empty(): return
+	# the way in: the outer door furthest back
+	doors.sort_custom(func(a, c): return a[1].z < c[1].z)
+	for k in range(1, doors.size()):
+		var d: BuildDoor = doors[k][0]
+		var side := -1 if d.pivot.to_local(b.global_position + Vector3(0, 1.0, 0)).z > 0.0 else 1
+		_board_quiet(d, side, 6)
+
+## boarded without going into the save (the outpost boards itself again next time it's built)
+func _board_quiet(host: Node3D, side: int, n: int) -> void:
+	var had := boards.has(str(host.get("key")))
+	board(host, side, n)
+	if not had: boards.erase(str(host.get("key")))
 
 # ------------------------------------------------------------------ yards: fences down the sides and across the back
 ## Australian suburbia: a fence down each side and across the back yard, shared with the neighbours (it stands half

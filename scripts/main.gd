@@ -156,6 +156,10 @@ func _ready() -> void:
 		feats.name = "IslandFeatures"
 		add_child(feats)
 		feats.setup(self)
+		var coral := IslandCoral.new()        # 0.2.109: the bommies on the reef and in the lagoons
+		coral.name = "IslandCoral"
+		add_child(coral)
+		coral.setup(self)
 		var rfurn := IslandRoadFurn.new()     # 0.2.107: power poles and wires, road signs, guard rail
 		rfurn.name = "IslandRoadFurn"
 		add_child(rfurn)
@@ -794,6 +798,14 @@ func _swash_later() -> void:
 	var ok := Swash.apply(self, terrain.material, sea_mat.get_shader_parameter("foam_tex"))
 	if ok: print("swash: on")
 	if FarCanopy.apply(self, terrain.material): print("far canopy: on")
+	if WorldDef.tropic() and Caustics.apply(terrain.material):
+		print("caustics: on")
+		var tm := Timer.new()          # the light on the sea floor follows the sun and the cloud
+		tm.wait_time = 2.0
+		tm.autostart = true
+		tm.timeout.connect(func(): if is_instance_valid(terrain): Caustics.update(terrain.material))
+		add_child(tm)
+		Caustics.update(terrain.material)
 
 # ---------------------------------------------------------------- hud
 func _build_hud() -> void:

@@ -2,7 +2,31 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0108, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0109, 2026-12-04.
+
+## The reef, the sea floor, ruts; scav outposts in real buildings 2026-12-04 (0109)
+User (17:45): "Go ahead on the water changes" (reef and bommies, sunlight ripples on the sea floor, ruts in the sand)
+and: "the camps that currently exist need work ... A hoop of barrels on the ground with all the bad guys in the middle
+is sub par. Can we make them board up a house or establishment militia style?"
+- [x] 0109 The fringing reef grown by the rules real ones follow: corals where the water's clear and moving, none off
+      the mangroves, the mud and the estuary, none in front of the windward surf beaches; a narrow reef with a crest
+      on the windward rocky points, broad reef flats with a moat behind on the sheltered north and north-west (where
+      broken coral washes round and builds up). The surf breaks on the reef crest (it's shallow there)
+- [x] 0109 Bommies: ~3,800 coral heads (round porites, tables, branching staghorn) in the lagoons, down the reef
+      front and on the clear floor of the sheltered bays, their tops a metre or two under; the high ones are solid
+- [x] 0109 Sunlight caustics: the moving net of light on the sea floor in shallow water, by day only, softer under
+      cloud and rain, gone by ~10 m deep
+- [x] 0109 Ruts: tyres leave grooves in soft sand, wet sand and mud on the island (deeper and darker the more they
+      sink), as well as bogging in it
+- [x] 0109 Scav outposts in real buildings instead of the barrel-ring camps: a house, a pub, a shop or a station they've
+      taken over: windows boarded from inside with gaps to shoot through, the outer doors nailed shut but the back
+      one, a sandbag wall with razor wire across the front yard, a sandbagged fighting position at the corner, a wreck
+      dragged across the drive for a gate, corrugated iron round the sides and back, a timber lookout with a
+      sandbagged platform, tin roof and flag in the back corner, painted warnings ("LOOTERS WILL BE SHOT"), the fire
+      drum out the back, stores along the fence, loot; scavs up the lookout, on the gate, behind the sandbags and
+      round the fire. Sandbag model from Sketchfab (capus.design, CC-BY)
+- [ ] Outposts, next: scavs moving inside the building (they hold the yard and the lookout for now); roadblocks of
+      the same kit on the roads near them
 
 ## Town plans with their own character, the island checked over 2026-12-04 (0108)
 User (13:36): "Fix it better and fix it good. Please give each town plan its own shape and character. Double check

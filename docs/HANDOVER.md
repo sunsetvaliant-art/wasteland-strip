@@ -720,3 +720,12 @@ From the user's lists and the docs:
   the real point spacing. Marina berths: MarineKit.berths (world centre, yaw) and boats with "berth": n.
   Checks: python3 tools/tropic/island_check.py (lots/poles/signs/boats/features/grades), _marinetest.gd,
   _islandfeattest.gd. Streets, Roadside and IslandRoadFurn follow a camera that's > 60 m from the player.
+- 0109 Reef: stage_coast W (reef width per bit of shore from exposure, rock, lee, turbidity) carried out to sea
+  (reefw5, clear5 saved), crest/flat/slope/moat profile; make_coral -> coral.bin (x, z, y, size, yaw, kind, top);
+  scripts/world/island_coral.gd (multimesh per kind per 256 m cell, colours per instance, solid near the top).
+  Caustics: scripts/world/caustics.gd patches Terrain3D's shader after the swash (uniform _cau_day from the sky every
+  2 s; CAUSTICS_OFF=1). Ruts: scripts/vehicle/rut_marks.gd, laid by tyre_fx.gd where car wheels have tsoft.
+- 0109 Outposts: ScavCamps picks lots (HOLD kinds, few neighbours, 600 m apart) and marks Buildings.outposts;
+  Buildings._board_outpost boards windows (inside, 3-4 planks) and outer doors but the rearmost when the full
+  building is made. Dressing: scripts/world/outpost_kit.gd (sandbags multimesh from assets/props/sandbag.glb, razor
+  wire lines, tin fence, lookout tower, plywood signs). Camps, streets, road furniture build where a far camera is.
