@@ -790,6 +790,13 @@
    "date": "2026-12-04",
    "size": 29356104,
    "notes": "Scav outposts in real buildings (boarded up, sandbags, razor wire, lookout); a fringing reef grown by real rules with ~3,800 bommies; sunlight caustics on the sea floor; ruts in the sand and mud"
+  },
+  {
+   "file": "patch_0.2.0_0110.pck",
+   "version": "0.2.110",
+   "date": "2026-12-04",
+   "size": 271008,
+   "notes": "Real ruts on all soft ground: the deformable sand and mud from the test strips now works on island beaches, wet sand, mud flats and the Tweed's cane and river mud. Tyres press it down by pressure and load, spinning ones dig, the sides heap up and the ruts stay. The painted rut marks are gone."
   }
  ],
  "full": {
