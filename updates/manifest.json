@@ -776,6 +776,13 @@
    "date": "2026-12-04",
    "size": 27061732,
    "notes": "Island infrastructure: kerbs and footpaths, power poles and wires, road signs, guard rail, lighthouse, water tower, radio mast, boat ramp, fuel depot, airstrip, footy ovals, parks, war memorial, cemetery, caravan park, cane tramway; town planning fixes"
+  },
+  {
+   "file": "patch_0.2.0_0108.pck",
+   "version": "0.2.108",
+   "date": "2026-12-04",
+   "size": 28583808,
+   "notes": "Each town its own plan: Port Kinsale on the water (seawall, wharf, main street with shops and angle parking), Rainbow Beach along its beach, Turtle Bay round its bay, Cassowary Creek a ribbon village; the island checked over and fixed"
   }
  ],
  "full": {
