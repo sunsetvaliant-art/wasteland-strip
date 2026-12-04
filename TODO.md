@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0110, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0110, 2026-12-05.
 
 ## Real ruts everywhere the ground's soft 2026-12-04 (0110)
 User (21:40): "I thought out deformable mud and sand already did ruts with tyres?" and: "Yeah bugger the painted ruts
@@ -15,6 +15,10 @@ off and used the deformable surface everywhere instead"
       drop a wheel into an old one. Up to 32 tiles are kept, the longest-untouched recycled first; past ~220 m from the
       camera it's the old sink-without-ruts so the far-off traffic costs nothing
 - [ ] Ruts saved with the game (they go when you load, and when the tile's recycled)
+- [ ] MAYBE (2026-12-05, parked by user): real terramechanics. Mohr-Coulomb grip (cohesion x contact patch + load x
+      tan friction angle, so airing down grabs more in mud and clay and heavy rigs slide on greasy side slopes), Bekker
+      sinkage with tyre width (wide tyres float), wet and dry clay ground on the island hill tracks and creek banks.
+      Bigger extras: rut walls that grab the tyre (MudRunner feel), soil pushed aside into berms and a bow wave
 
 ## The reef, the sea floor, ruts; scav outposts in real buildings 2026-12-04 (0109)
 User (17:45): "Go ahead on the water changes" (reef and bommies, sunlight ripples on the sea floor, ruts in the sand)
@@ -1161,7 +1165,6 @@ and diffs, with a single cab tub and canopy.
 - [ ] Bonnet cut tool (Forge): draw the shut line on any car, it cuts the bonnet off as a hinged panel (thickened, with an
       underside), and a generic engine bay fills the hole. USER'S IDEA: never draw any of the bay outside the bonnet,
       guard and grille shell (stencil mask / clip to the body), so it can't poke through anywhere. Pilot on 2-3 cars
-- [ ] Per-part damage (bent tie rod pulls, cracked shock mount, cooked head gasket), found by symptoms
 - [ ] Tyres: road / AT / MT, pressures (air down for sand and mud), punctures, plug kits, spare carrier; alignment
 
 ## Landmark buildings from the user's pictures (2026-11-15 night: "you don't get interiors" from Meshy)
@@ -1456,7 +1459,6 @@ owSpawnPatrol) still has the code; its strip game is still in it behind ?strip.
 - [ ] Verandah deck renders too dark in one shot
 ### Cars
 - [ ] Project-car chassis not appearing (user report, parked by user)
-- [ ] Car damage model (spanner repairs have nothing to fix)
 - [ ] Simulation-spec suspension with visible shocks, springs, arms, sway bars
 - [ ] Waiting on user: car files Bare_Bones_Muscle and Rustbound_Chevy_Relic
 ### Survival, base, enemies (half 2 of the 0.3 design, docs/DESIGN_0.3.md)
