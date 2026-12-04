@@ -769,6 +769,13 @@
    "date": "2026-12-04",
    "size": 95926228,
    "notes": "Jetties and a marina with 22 boats you can take, Sketchfab boat models (and four new boats), island house styles, towns sized to the island, 10 new guns, Forge Weapons & items tab"
+  },
+  {
+   "file": "patch_0.2.0_0107.pck",
+   "version": "0.2.107",
+   "date": "2026-12-04",
+   "size": 27061732,
+   "notes": "Island infrastructure: kerbs and footpaths, power poles and wires, road signs, guard rail, lighthouse, water tower, radio mast, boat ramp, fuel depot, airstrip, footy ovals, parks, war memorial, cemetery, caravan park, cane tramway; town planning fixes"
   }
  ],
  "full": {
