@@ -2,7 +2,19 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0109, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0110, 2026-12-04.
+
+## Real ruts everywhere the ground's soft 2026-12-04 (0110)
+User (21:40): "I thought out deformable mud and sand already did ruts with tyres?" and: "Yeah bugger the painted ruts
+off and used the deformable surface everywhere instead"
+- [x] 0110 The painted rut marks (0109) are gone
+- [x] 0110 The deformable ground from the Thornbill Drive test strips (0072: tyres press it down to where they settle by
+      pressure and load, spinning ones dig, the sides heap up, the ruts stay) now works on all the soft ground on both
+      maps: island beach sand and wet sand, mud flats, river mud and the cane paddocks on the Tweed. The ground wakes up
+      in 16 m tiles under the tyres; the tyres ride down in the ruts (yours and anyone's), so you can follow tracks or
+      drop a wheel into an old one. Up to 32 tiles are kept, the longest-untouched recycled first; past ~220 m from the
+      camera it's the old sink-without-ruts so the far-off traffic costs nothing
+- [ ] Ruts saved with the game (they go when you load, and when the tile's recycled)
 
 ## The reef, the sea floor, ruts; scav outposts in real buildings 2026-12-04 (0109)
 User (17:45): "Go ahead on the water changes" (reef and bommies, sunlight ripples on the sea floor, ruts in the sand)
@@ -17,7 +29,7 @@ is sub par. Can we make them board up a house or establishment militia style?"
 - [x] 0109 Sunlight caustics: the moving net of light on the sea floor in shallow water, by day only, softer under
       cloud and rain, gone by ~10 m deep
 - [x] 0109 Ruts: tyres leave grooves in soft sand, wet sand and mud on the island (deeper and darker the more they
-      sink), as well as bogging in it
+      sink), as well as bogging in it. (0110: these were painted marks; replaced by the real deformable ground)
 - [x] 0109 Scav outposts in real buildings instead of the barrel-ring camps: a house, a pub, a shop or a station they've
       taken over: windows boarded from inside with gaps to shoot through, the outer doors nailed shut but the back
       one, a sandbag wall with razor wire across the front yard, a sandbagged fighting position at the corner, a wreck
@@ -719,7 +731,8 @@ height so the axle stays clear); realistic mud and sand rooster tails; make the 
 - [x] 0072 Volumetric diesel soot: puffs of real fog that billow, drift up and thin out (Forward+; the world's
       volumetric fog switches itself on while there's soot about, with no fog of its own if it's off in the settings)
 - [ ] Soft ground across the map (beaches, creek flats, wet paddocks after rain), and saving the ruts (0074: beach sand,
-      river banks and the cane paddocks now give, without ruts; still to come: wet paddocks after rain, saved ruts)
+      river banks and the cane paddocks now give, without ruts; 0110: with real ruts; still to come: wet paddocks after
+      rain, saved ruts)
 - [ ] Winching out, recovery tracks, snatch straps (stretchy) for a bogged car
 
 ## Hide a part in Body tools 2026-11-23 (0071)

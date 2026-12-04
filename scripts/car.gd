@@ -1013,7 +1013,9 @@ func _physics_process_inner(dt: float) -> void:
 				w.soft = hc.get_meta("soft_ground")
 				d += (w.soft as SoftGround).depth_at(hit.position)
 			elif str(w.tsoft) != "":
-				d += float(w.tsink)                                   # 0.2.74: sat down in the terrain's mud or sand
+				# 0.2.74: sat down in the terrain's mud or sand; 0.2.110: in the ruts pressed into it, where there's a tile
+				var pd: float = SoftPatch.depth_at(hit.position) if SoftPatch.on() else -1.0
+				d += pd if pd >= 0.0 else float(w.tsink)
 			var r_eff: float = w.r - w.defl                          # the tyre squats under load
 			w.L = clamp(d - r_eff, -0.05, w.T)
 			w.Lg = clamp(d - w.r, -0.15, w.T)
@@ -1032,6 +1034,7 @@ func _physics_process_inner(dt: float) -> void:
 	for w in wheels:
 		w.N = 0.0
 		if not w.contact:
+			w.erase("lastp")
 			continue
 		var comp: float = w.T - w.L
 		# + = compressing. 0.2.67: from the hub's travel without the tyre's squat; with it in, the damper saw every
@@ -1057,7 +1060,12 @@ func _physics_process_inner(dt: float) -> void:
 		elif str(w.tsoft) != "":
 			# 0.2.74: plain terrain that gives (cane mud, river mud, beach sand)
 			var slip_t: float = float(w.omega) * float(w.r) - float(w.get("vx", 0.0))
-			w.tsink = SoftGround.settle(str(w.tsoft), float(w.tsink), w.N, float(design.get("tyre_psi", 32.0)), slip_t, float(w.get("vx", 0.0)), dt)
+			var psi_t := float(design.get("tyre_psi", 32.0))
+			var pd2 := -1.0
+			if SoftPatch.on():
+				pd2 = SoftPatch.press(str(w.tsoft), w.point, w.get("lastp", w.point), w.N, psi_t, w.r, float(w.r) * 0.72, slip_t, dt)
+			w.lastp = w.point
+			w.tsink = pd2 if pd2 >= 0.0 else SoftGround.settle(str(w.tsoft), float(w.tsink), w.N, psi_t, slip_t, float(w.get("vx", 0.0)), dt)
 			w.sink = w.tsink
 			var clear_t: float = float(w.r) - (0.13 if str(w.a.get("type", "")) == "live" else 0.07)
 			w.belly = clampf((w.sink - clear_t) / 0.06, 0.0, 1.0)
@@ -1065,6 +1073,7 @@ func _physics_process_inner(dt: float) -> void:
 			w.sink = 0.0
 			w.belly = 0.0
 			w.tsink = 0.0
+			w.erase("lastp")
 	# sidewall deflection for next step: N over the tyre's vertical stiffness (about 200 kN/m at 32 psi)
 	var psi: float = float(design.get("tyre_psi", 32.0))
 	for w in wheels:

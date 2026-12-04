@@ -724,8 +724,21 @@ From the user's lists and the docs:
   (reefw5, clear5 saved), crest/flat/slope/moat profile; make_coral -> coral.bin (x, z, y, size, yaw, kind, top);
   scripts/world/island_coral.gd (multimesh per kind per 256 m cell, colours per instance, solid near the top).
   Caustics: scripts/world/caustics.gd patches Terrain3D's shader after the swash (uniform _cau_day from the sky every
-  2 s; CAUSTICS_OFF=1). Ruts: scripts/vehicle/rut_marks.gd, laid by tyre_fx.gd where car wheels have tsoft.
+  2 s; CAUSTICS_OFF=1). Ruts: (0110: rut_marks.gd removed, see SoftPatch).
 - 0109 Outposts: ScavCamps picks lots (HOLD kinds, few neighbours, 600 m apart) and marks Buildings.outposts;
   Buildings._board_outpost boards windows (inside, 3-4 planks) and outer doors but the rearmost when the full
   building is made. Dressing: scripts/world/outpost_kit.gd (sandbags multimesh from assets/props/sandbag.glb, razor
   wire lines, tin fence, lookout tower, plywood signs). Camps, streets, road furniture build where a far camera is.
+- 0110: SoftPatch (scripts/world/soft_patch.gd): SoftGround's depth grid on the terrain's own soft ground, both worlds.
+  Car: on terrain with w.tsoft (Car.TERRAIN_SOFT by texture id), the ray adds SoftPatch.depth_at(hit) and the press
+  step calls SoftPatch.press(kind, point, w.lastp, ...) (swept from last step's contact so fast tyres leave a solid rut);
+  -1 back from either = no tile / too far from the camera (NEAR 220 m) and it falls back to SoftGround.settle().
+  Tiles: 16 m, 161x161 at 10 cm (edge rows shared and pressed in both), static dict SoftPatch.tiles, MAX 32, oldest
+  touched recycled. One shared grid ArrayMesh; per tile a depth RF texture (uploaded every 0.08 s while dirty), a 17x17
+  base-height texture (main.height_at every metre) and a 16x16 texture-id map. Drawing: transparent, depth_test
+  disabled; untouched cells discard so the terrain shows; a pressed fragment is depth-tested by hand against the depth
+  buffer at the point where the eye ray crosses the untouched surface (anything nearer hides it; anything between that
+  and the rut floor, i.e. a tyre in the rut, shows through). Colour from the terrain's own albedo array
+  (assets.get_albedo_array_rid via RenderingServer.material_set_param), darker and (mud) glossier with depth.
+  SOFT_OFF=1 turns it off. Tests: tools/_softpatchtest.gd (autoload X, WASTELAND_AUTOPLAY; drives a ute 32/14 psi on
+  sand and on mud), tools/_softshot.gd (pictures, /tmp/shots/soft_*.png). The 0072 test strips are unchanged.

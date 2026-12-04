@@ -16,9 +16,6 @@ var car
 var smoke: Array = []          # per wheel CPUParticles3D
 var spray: Array = []
 var last_mark: Array = []      # per wheel: last mark point (or null)
-var last_rut: Array = []       # 0.2.109: per wheel: last rut point in soft ground (or null)
-static var ruts: RutMarks
-const RUT_COL := {"soft_sand": Color(0.78, 0.68, 0.5), "wet_sand": Color(0.42, 0.38, 0.32), "mud": Color(0.26, 0.2, 0.14)}
 var screech: AudioStreamPlayer3D
 var scrub: AudioStreamPlayer3D
 static var marks: SkidMarks
@@ -121,11 +118,6 @@ func _physics_process(dt: float) -> void:
 	if marks == null or not is_instance_valid(marks):
 		marks = SkidMarks.new()
 		get_tree().current_scene.add_child(marks)
-	if ruts == null or not is_instance_valid(ruts):
-		ruts = RutMarks.new()
-		get_tree().current_scene.add_child(ruts)
-	if last_rut.size() != car.wheels.size():
-		last_rut.resize(car.wheels.size())
 	var hard_slip := 0.0
 	var loose_slip := 0.0
 	var spd: float = car.linear_velocity.length()
@@ -163,21 +155,6 @@ func _physics_process(dt: float) -> void:
 				last_mark[i] = pt
 		else:
 			last_mark[i] = null
-		# 0.2.109: ruts in soft sand and mud: a groove where the tyre's pressed in, deeper and darker the more it sank
-		var soft := str(w.get("tsoft", ""))
-		if soft != "" and RUT_COL.has(soft) and w.contact and ground and spd > 0.2:
-			var rp: Vector3 = w.point + w.normal * 0.015
-			if last_rut[i] != null and (last_rut[i] as Vector3).distance_to(rp) > 0.35:
-				var sink: float = float(w.get("tsink", 0.0))
-				var c: Color = RUT_COL[soft]
-				c.a = clampf(0.35 + sink * 6.0 + (0.25 if slip > 2.0 else 0.0), 0.3, 0.95)
-				if (last_rut[i] as Vector3).distance_to(rp) < 3.0:
-					ruts.add(last_rut[i], rp, w.normal, float(w.a.get("tyre_w", 0.2)), c)
-				last_rut[i] = rp
-			elif last_rut[i] == null:
-				last_rut[i] = rp
-		else:
-			last_rut[i] = null
 		if hard: hard_slip = max(hard_slip, slip)
 		elif w.kind != "flesh": loose_slip = max(loose_slip, slip)
 	# screech: louder with slip, higher with road speed; the dirt scrub is a lower rush
