@@ -762,6 +762,13 @@
    "date": "2026-12-04",
    "size": 26711592,
    "notes": "Kinsale Island fixes: trees and gardens in the towns, towns up off the water, gentler ranges, roads no steeper than 10% (tracks about 20%)."
+  },
+  {
+   "file": "patch_0.2.0_0106.pck",
+   "version": "0.2.106",
+   "date": "2026-12-04",
+   "size": 95926228,
+   "notes": "Jetties and a marina with 22 boats you can take, Sketchfab boat models (and four new boats), island house styles, towns sized to the island, 10 new guns, Forge Weapons & items tab"
   }
  ],
  "full": {
