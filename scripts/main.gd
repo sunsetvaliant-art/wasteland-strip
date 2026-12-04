@@ -136,6 +136,7 @@ func _ready() -> void:
 			road_pilot.call("setup")
 		else:
 			push_error("Road pilot didn't load; carrying on without it")
+	Buildings.clear_blockers()          # (0.2.107: a world switched to doesn't keep the last one's)
 	if Buildings.available():
 		buildings = Buildings.new()
 		buildings.name = "Buildings"
@@ -151,6 +152,14 @@ func _ready() -> void:
 		marine.name = "IslandMarine"
 		add_child(marine)
 		marine.setup(self)
+		var feats := IslandFeatures.new()     # 0.2.107: the oval, parks, cemetery, caravan park, depot, towers, lighthouse, airstrip, tramway
+		feats.name = "IslandFeatures"
+		add_child(feats)
+		feats.setup(self)
+		var rfurn := IslandRoadFurn.new()     # 0.2.107: power poles and wires, road signs, guard rail
+		rfurn.name = "IslandRoadFurn"
+		add_child(rfurn)
+		rfurn.setup(self)
 	veg = Vegetation.new()
 	veg.name = "Vegetation"
 	add_child(veg)

@@ -2,7 +2,35 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0106, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0107, 2026-12-04.
+
+## Island infrastructure and furniture 2026-12-04 (0107)
+User (10:16): "Any other infrastructure? Road furniture? Town furniture?" Asked to do all four: town streets, power
+and road signs, island infrastructure, town features.
+- [x] 0107 Town streets: kerb and gutter, footpaths, driveway crossovers, fences, give-way and stop signs and lines at
+      the junctions, bus stops and shelters in each town (tools/make_streets.py now runs for the island too)
+- [x] 0107 Power: 950 timber poles with crossarms and three sagging wires down the roads and streets, a street light on
+      every other pole in town, power out the tracks to the radio mast and the lighthouse
+- [x] 0107 Road signs: town name boards and 50 / 100 signs where the main roads come into the towns, curve warnings
+      with their advisory speeds before the bends, chevron boards round the tight ones, W-beam guard rail where the
+      ground drops away (1.2 km)
+- [x] 0107 Infrastructure: Cape Kinsale lighthouse (its beam turns at night) with the keeper's cottage, the port's
+      water tower, a 45 m radio mast on the range with red lights, a boat ramp with pontoon and car park at Turtle
+      Bay, the port's fuel depot (three tanks in a bund), an 800 m gravel airstrip with a hangar, markers and a
+      windsock
+- [x] 0107 Town features: footy ovals at Port Kinsale (with lights) and Rainbow Beach (goals, clubrooms, scoreboard),
+      a park in every town (playground, picnic shelter, BBQ; the war memorial and flagpole at the port), Port Kinsale
+      cemetery, Rainbow Beach caravan park, a 3.8 km cane tramway through the cane with trestles over the rivers, a
+      siding of cane bins and the loco, cross-bucks at the road crossings
+- [x] 0107 User 11:35: "From a town planners perspective, does the placement of everything in plan view make sense?"
+      Checked each town in plan. Fixed: the airstrip sat at the port's edge with its approach over the houses (now
+      2.5 km west, no town within 2 km of either end's flight path, its own road); the port's warehouses and workshops
+      were dotted among the houses (now a works precinct down the jetty road by the fuel depot); the tramway started
+      nowhere (now from a loading siding by the wharf, round the town, out to the cane); the port had no police, post
+      office, fire station or hospital (now on the main street with the pub and shops)
+- [ ] Planning, next: Port Kinsale sits 1 km back from its jetty (the shore by the town is mangrove mud): a real
+      waterfront would need a seawall and reclaimed wharf, or the town sited on the next bay
+- [ ] Planning, next: a proper main street (shops both sides, angle parking, awnings) in Port Kinsale and Rainbow Beach
 
 ## Jetties, boats, island houses, guns 2026-12-04 (0106)
 User (08:33): "Put out some piers and jetties and some boats! And make some new house styles to suit islands. Make sure

@@ -700,3 +700,14 @@ From the user's lists and the docs:
 - 0106 Guns: 10 more in Gun.DEFS (assets/guns/<key>/scene.glb, credits in assets/guns/credits.json); glb_slim_post.py
   --solid for models whose materials are all BLEND. Forge "Weapons & items" tab (forge.gd _items_page, entry type item).
   Boat models: assets/boats/<hull>.glb via BoatGen.model(); BoatSpecs.MODELS yaw/dy; BOAT_CODED=1 for the code hulls.
+- 0107 Island infrastructure. Generator: site_strip_rail() (airstrip and cane tramway as lines of kind "strip" / "rail",
+  NOT_ROAD: graded and painted like roads but no lots, patrols or streets; rail bridges are trestles, not in
+  bridges.json), site_pads() (graded pads -> features.json: oval, park, cemetery, caravan, depot, watertower,
+  lighthouse, mast, airstrip apron, tramway with trestle flags and level crossings; Turtle Bay's boat ramp goes into
+  marine.json), make_roadfurn() -> roadfurn.json (poles + runs, signs [kind, x, z, yaw, text], guard rail polylines).
+  Lots keep off features (make_lots reads features.json). Runtime: scripts/world/island_features.gd (Kit: vertex-
+  colour mesh + glow surface + one body per feature; lighthouse beam uses main.sky.night) and
+  scripts/world/island_road_furn.gd (256 m tiles near you: multimesh per kind, wires and rail meshes). IslandMarine
+  grades the ramp's ground at load (Terrain3D set_height). Streets: ISLAND_DIR=assets/world/tropic
+  python3 tools/make_streets.py (no Overture: give-ways/stops/bus stops by rule; its own poles off, the generator's
+  have wires). Env offs: FEATURES_OFF, ROADFURN_OFF, BOATS_OFF.

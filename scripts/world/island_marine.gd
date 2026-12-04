@@ -22,6 +22,10 @@ func setup(m: Node) -> void:
 		var a := Vector3(e.a[0], e.a[1], e.a[2]); var b := Vector3(e.b[0], e.b[1], e.b[2])
 		a.y = main.height_at(a.x, a.z)
 		var k := MarineKit.build(str(e.kind), a, b, e.o, float(e.w), hfn)
+		if str(e.kind) == "ramp":
+			# 0.2.107: a boat ramp: the ground under it and its car park graded to what it wants, then its furniture
+			if not k.grade.is_empty(): _grade(k)
+			k.ramp_furniture(e.o, float(e.w), hfn)
 		var root := k.node(conc)
 		root.name = "%s_%s" % [str(e.get("town", "")).replace(" ", ""), str(e.kind)]
 		add_child(root)
@@ -42,3 +46,31 @@ func setup(m: Node) -> void:
 		if bool(bd.get("moor", true)):
 			bt.moor = {"pos": pos, "yaw": yaw}
 		boats.append(bt)
+
+## the ground under a ramp and its car park (as the Forge does it): flat at the kit's levels, blended out over 8 m
+func _grade(k: MarineKit) -> void:
+	var data: Terrain3DData = main.terrain.data
+	const SP := 5.0
+	const BLEND := 8.0
+	var want := {}
+	for gr in k.grade:
+		var s0: float = gr[0]; var s1: float = gr[1]; var hw: float = gr[2]
+		var c0 := k.org + k.f * (s0 - BLEND); var c1 := k.org + k.f * (s1 + BLEND)
+		var rr := hw + BLEND
+		for gx in range(floori((minf(c0.x, c1.x) - rr) / SP), ceili((maxf(c0.x, c1.x) + rr) / SP) + 1):
+			for gz in range(floori((minf(c0.z, c1.z) - rr) / SP), ceili((maxf(c0.z, c1.z) + rr) / SP) + 1):
+				var p := Vector3(gx * SP, 0, gz * SP) - k.org
+				var s := p.dot(k.f); var x := p.dot(k.r)
+				var dist := Vector2(maxf(maxf(s0 - s, s - s1), 0.0), maxf(absf(x) - hw, 0.0)).length()
+				if dist > BLEND: continue
+				var w := 1.0 - smoothstep(0.0, 1.0, dist / BLEND)
+				var t := clampf((s - s0) / maxf(s1 - s0, 0.01), 0.0, 1.0)
+				var key := Vector2i(gx, gz)
+				var cur: Array = want.get(key, [0.0, -1.0])
+				if w > float(cur[1]): want[key] = [lerpf(float(gr[3]), float(gr[4]), t), w]
+	for key in want:
+		var p3 := Vector3(key.x * SP, 0, key.y * SP)
+		var h0 := data.get_height(p3)
+		if is_nan(h0): continue
+		data.set_height(p3, lerpf(h0, float(want[key][0]), float(want[key][1])))
+	data.update_maps(Terrain3DRegion.TYPE_HEIGHT)

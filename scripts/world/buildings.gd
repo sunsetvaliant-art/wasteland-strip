@@ -69,8 +69,11 @@ func setup(m) -> void:
 
 ## Is (x, z) on a building's lot (within pad metres of its walls)?
 static func blocked(x: float, z: float, pad := 0.0) -> bool:
-	for e in _extra:
-		if absf(x - float(e[0])) < 14.0 and absf(z - float(e[1])) < 14.0:
+	# (0.2.107: the extras are found through a 50 m grid, so there can be many and big ones: a footy oval's a blocker)
+	var ek := Vector2i(floori(x / 50.0), floori(z / 50.0))
+	for ei in _extra_q.get(ek, []):
+		var e: Array = _extra[ei]
+		if true:
 			var dx := x - float(e[0])
 			var dz := z - float(e[1])
 			var yw := float(e[2])
@@ -98,15 +101,32 @@ static func blocked(x: float, z: float, pad := 0.0) -> bool:
 	return false
 
 static var _extra: Array = []          # other things trees and grass keep off: [x, z, yaw, w, d]
+static var _extra_q := {}              # 50 m cell -> indices into _extra (each in every cell its rectangle, padded, reaches)
+
+static func _q_extra(i: int) -> void:
+	var e: Array = _extra[i]
+	var r := Vector2(float(e[3]), float(e[4])).length() * 0.5 + 4.0
+	for gx in range(floori((float(e[0]) - r) / 50.0), floori((float(e[0]) + r) / 50.0) + 1):
+		for gz in range(floori((float(e[1]) - r) / 50.0), floori((float(e[1]) + r) / 50.0) + 1):
+			var k := Vector2i(gx, gz)
+			if not _extra_q.has(k): _extra_q[k] = []
+			_extra_q[k].append(i)
+
+static func clear_blockers() -> void:
+	_extra.clear()
+	_extra_q.clear()
 
 static func add_blocker(x: float, z: float, yaw: float, w: float, d: float) -> void:
 	_extra.append([x, z, yaw, w, d])
+	_q_extra(_extra.size() - 1)
 
 static func remove_blocker(e: Array) -> void:
 	for i in _extra.size():
 		var x: Array = _extra[i]
 		if absf(float(x[0]) - float(e[0])) < 0.01 and absf(float(x[1]) - float(e[1])) < 0.01 and absf(float(x[3]) - float(e[3])) < 0.01:
 			_extra.remove_at(i)
+			_extra_q.clear()
+			for j in _extra.size(): _q_extra(j)
 			return
 
 ## Is anything built within r of (x, z)?

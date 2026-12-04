@@ -38,6 +38,11 @@ T0 = time.time()
 def log(*a): print("%6.1fs" % (time.time() - T0), *a, flush=True)
 
 AREA = [float(v) for v in sys.argv[1:5]] if len(sys.argv) >= 5 else None
+# 0.2.107: ISLAND_DIR=assets/world/tropic: the island (its own roads, lots and bridges; no Overture data: the stop signs
+# and bus stops are placed by rule instead)
+ISL = os.environ.get("ISLAND_DIR", "")
+import random; rng_isl = random.Random(7)
+WD = os.path.join(GAME, ISL) if ISL else f"{GAME}/assets/world"
 TILE = 128.0
 X0, Z0 = -12288.0, -20736.0          # tile grid origin (multiple of 128 below the map's corner)
 
@@ -63,7 +68,7 @@ def read_lines(path):
             out.append((hs, sf, mk, a[:, :2].astype(np.float64)))
     return out
 
-raw = read_lines(f"{GAME}/assets/roads/lines.bin") + read_lines(f"{GAME}/assets/roads/lines_north.bin")
+raw = read_lines(f"{WD}/lines.bin") if ISL else read_lines(f"{GAME}/assets/roads/lines.bin") + read_lines(f"{GAME}/assets/roads/lines_north.bin")
 M = 300.0
 seal, gravel = [], []
 for hs, sf, mk, a in raw:
@@ -75,7 +80,7 @@ for hs, sf, mk, a in raw:
     (gravel if sf > 0.25 else seal).append((ls, float(hs), float(mk)))
 log("road pieces: %d sealed, %d gravel" % (len(seal), len(gravel)))
 
-lots = json.load(open(f"{GAME}/assets/world/buildings.json"))["lots"]
+lots = json.load(open(f"{WD}/buildings.json"))["lots"]
 HOUSE = {"qlder", "cottage", "brick", "two_storey"}
 SHOPK = {"shop", "pub", "mall", "motel", "club", "post", "hardware"}
 INDK = {"warehouse", "workshop", "factory"}
@@ -112,14 +117,14 @@ for i in range(len(P)):
     estate[i] = brick >= 6 and aligned >= 5
 
 bridges = []
-for b in json.load(open(f"{GAME}/assets/world/bridges.json"))["bridges"]:
+for b in json.load(open(f"{WD}/bridges.json"))["bridges"]:
     pts = [(p[0], p[2]) for p in b["pts"]]
     if len(pts) >= 2: bridges.append(LineString(pts).buffer(float(b["hw"]) + 4.0))
 bridge_zone = unary_union(bridges) if bridges else Polygon()
 
 servo_zone = []
 try:
-    for s in json.load(open(f"{GAME}/assets/world/servos.json"))["servos"]:
+    for s in json.load(open(f"{WD}/servos.json"))["servos"]:
         for key in ("area", "forecourt", "outline"):
             if key in s and len(s[key]) >= 3:
                 servo_zone.append(Polygon([(p[0], p[1]) for p in s[key]]).buffer(2.0))
@@ -128,6 +133,7 @@ except Exception as e:
 servo_zone = unary_union(servo_zone) if servo_zone else Polygon()
 
 def ov(name):
+    if ISL: return []
     p = f"{GAME}/docs/ref/streets/{name}.geojsonl"
     out = []
     for line in open(p):
@@ -651,6 +657,37 @@ def line_and_sign(p, sign_kind, dashed):
     return True
 
 FURN = {"signal": 1, "bus_sign": 2, "shelter": 3, "bin": 4, "bench": 5, "lamp": 6, "pole": 7, "stop": 8, "give_way": 9}
+if ISL:
+    # the island has no map data: a give-way on every side road where it meets the road through (the one whose two
+    # arms run straightest on), a stop where a street comes out onto the main road; two bus stops in each town
+    for jp in junc:
+        arms = []
+        for g in (noded.geoms if hasattr(noded, "geoms") else [noded]):
+            cs = np.array(g.coords)
+            for end, nxt in ((cs[0], cs[min(3, len(cs) - 1)]), (cs[-1], cs[max(-4, -len(cs))])):
+                if math.hypot(end[0] - jp.x, end[1] - jp.y) < 0.2 and g.length > 14.0:
+                    pt = g.interpolate(10.0) if end is cs[0] else g.interpolate(g.length - 10.0)
+                    v = np.array([pt.x - jp.x, pt.y - jp.y]); v /= max(np.linalg.norm(v), 1e-6)
+                    arms.append((pt, v))
+        if len(arms) < 3: continue
+        best = max(((i, k) for i in range(len(arms)) for k in range(i + 1, len(arms))), key=lambda ik: -np.dot(arms[ik[0]][1], arms[ik[1]][1]))
+        for i, (pt, v) in enumerate(arms):
+            if i in best: continue
+            r_ = road_at(pt, 6.0)
+            infra[("transportation", "stop" if len(arms) == 3 and r_ is not None and r_[1] < 3.2 and rng_isl.random() < 0.35 else "give_way")].append(pt)
+    for t in json.load(open(f"{WD}/world.json"))["towns"]:
+        c = Point(t["x"], t["z"])
+        ids = seal_tree.query(c.buffer(260.0))
+        if not len(ids): continue
+        ls = min((seal_lines[i] for i in ids), key=lambda l: l.distance(c))
+        s0 = ls.project(c)
+        for k, off in enumerate((-55.0, 55.0)):
+            ss = min(max(s0 + off, 2.0), ls.length - 2.0)
+            q = ls.interpolate(ss); q2 = ls.interpolate(min(ss + 1.0, ls.length))
+            tt = np.array([q2.x - q.x, q2.y - q.y]); tt /= max(np.linalg.norm(tt), 1e-6)
+            n = np.array([tt[1], -tt[0]]) * (1 if k == 0 else -1)
+            infra[("transit", "bus_stop")].append(Point(q.x + n[0] * 4.5, q.y + n[1] * 4.5))
+    log("island: %d give-ways, %d stops, %d bus stops" % (len(infra[("transportation", "give_way")]), len(infra[("transportation", "stop")]), len(infra[("transit", "bus_stop")])))
 ns = sum(line_and_sign(g.centroid, FURN["stop"], False) for g in infra[("transportation", "stop")])
 ng = sum(line_and_sign(g.centroid, FURN["give_way"], True) for g in infra[("transportation", "give_way")])
 log("stop lines %d, give way lines %d" % (ns, ng))
@@ -746,7 +783,7 @@ for k, td in list(tiles.items()):
                 elif i % 3 == 2:
                     bp = p + n * 1.6 + t * 6.0
                     add_furn(FURN["bench"], bp[0], bp[1], yaw); gen["benches"] += 1
-            else:
+            elif not ISL:          # (the island's poles come with their wires from the generator: roadfurn.json)
                 # one side of the street: the side whose block lies north-east of the road
                 if n[0] - n[1] > 0.2:
                     lp = p + n * 0.9
@@ -1009,7 +1046,7 @@ def wtile(k, td):
     b += struct.pack("<I", len(mk)) + mk
     return bytes(b), mask_at
 
-out = os.environ.get("STREETS_OUT") or f"{GAME}/assets/world/streets.bin"
+out = os.environ.get("STREETS_OUT") or f"{WD}/streets.bin"
 keys = sorted(k for k, td in tiles.items() if td["kerb"] or td["paint"] or td["furn"] or td["slab"] or td["fence"])
 blobs = [wtile(k, tiles[k]) for k in keys]
 with open(out, "wb") as f:
@@ -1020,4 +1057,4 @@ with open(out, "wb") as f:
         f.write(struct.pack("<iiIII", k[0], k[1], off, len(bl), ma)); off += len(bl)
     for bl, ma in blobs: f.write(bl)
 log("wrote %s: %d tiles, %.1f MB" % (out, len(keys), os.path.getsize(out) / 1e6))
-json.dump({k: (round(v) if isinstance(v, float) else v) for k, v in stats.items()}, open(f"{GAME}/docs/ref/streets/stats.json", "w"), indent=1)
+if not ISL: json.dump({k: (round(v) if isinstance(v, float) else v) for k, v in stats.items()}, open(f"{GAME}/docs/ref/streets/stats.json", "w"), indent=1)
