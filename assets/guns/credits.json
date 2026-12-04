@@ -34,5 +34,65 @@
   "author": "milinam2002",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b"
+ },
+ "ak47": {
+  "title": "AK-47S",
+  "author": "Frostoise",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ak-47s-07065c43bdb2459ca8faf7a99b075b9b"
+ },
+ "m1911": {
+  "title": "Colt 1911",
+  "author": "hungdo",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/colt-1911-e9c4fa703b6f4b388d84068c417da642"
+ },
+ "ar15": {
+  "title": "AR-15 style rifle",
+  "author": "jeandiz",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798"
+ },
+ "mosin": {
+  "title": "Mosin Nagant M91",
+  "author": "Doinkoloink",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/mosin-nagant-m91-55c00242c4024307a761a89167e39a7c"
+ },
+ "mp5": {
+  "title": "HK MP5 (9mm submachine gun)",
+  "author": "so_O",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/hk-mp5-9mm-submachine-gun-c503d96157614fb78b5953d49e643b78"
+ },
+ "win1873": {
+  "title": "Winchester 1873 Free Model",
+  "author": "dsamuta",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/winchester-1873-free-model-c781f7f4ad8042f789b979ebbbe75944"
+ },
+ "deagle": {
+  "title": "Low-Poly Desert Eagle",
+  "author": "TastyTony",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-desert-eagle-b81da261345f4462b2c4412352162287"
+ },
+ "garand": {
+  "title": "Realistic M1 Garand (Updated)",
+  "author": "kommanderkarl",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/realistic-m1-garand-updated-6fd36614d97d4f7e887ef0e2f2cf8733"
+ },
+ "thompson": {
+  "title": "Thompson submachine gun",
+  "author": "Artem.Goyko",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/thompson-submachine-gun-5fe11dfebf734b4aa49c43545397abd1"
+ },
+ "mini14": {
+  "title": "Ruger Mini 14",
+  "author": "calico16",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ruger-mini-14-2e6bd2adb0234b3fa627f451e17f1d6b"
  }
 }

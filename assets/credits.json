@@ -462,5 +462,113 @@
   "author": "Adobe Mixamo",
   "license": "Mixamo terms (free for use in games)",
   "url": "https://www.mixamo.com"
+ },
+ "boat_tinny": {
+  "title": "\u00abProgress\u00bb motorboat",
+  "author": "isiosiusin",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/progress-motorboat-4d0e69bb45a34f669709c416eec37b15"
+ },
+ "boat_punt": {
+  "title": "little jon boat",
+  "author": "chriss123212",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/little-jon-boat-f9f3d94210a6476a96b71a3fc4c89553"
+ },
+ "boat_fishing": {
+  "title": "Fisher boat",
+  "author": "Batuhan13",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/fisher-boat-385b039e95754dca8d8c045ed0c515cf"
+ },
+ "boat_runabout": {
+  "title": "Riva aquarama lamborghini",
+  "author": "AntonKovalev",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/riva-aquarama-lamborghini-9d5716a2ab6645b9a1452f1d6b0372ef"
+ },
+ "boat_cruiser": {
+  "title": "Yatch I (second edition)",
+  "author": "dannzjs",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/yatch-i-second-edition-b826e1c52d604c599b893967bed8a254"
+ },
+ "boat_superyacht": {
+  "title": "Yacht",
+  "author": "sergeif",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/yacht-0dd451f295d049cea20c17d3ffa87ee3"
+ },
+ "boat_yacht_s": {
+  "title": "Pocket Cruiser Sailboat",
+  "author": "parsonsben",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pocket-cruiser-sailboat-88d6c5c325254579a0e3b419540ac8dc"
+ },
+ "boat_inflatable": {
+  "title": "Dinghy",
+  "author": "a3flife",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dinghy-92b24c2f8b874360ab84bf0e881883fe"
+ },
+ "gun_ak47": {
+  "title": "AK-47S",
+  "author": "Frostoise",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ak-47s-07065c43bdb2459ca8faf7a99b075b9b"
+ },
+ "gun_m1911": {
+  "title": "Colt 1911",
+  "author": "hungdo",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/colt-1911-e9c4fa703b6f4b388d84068c417da642"
+ },
+ "gun_ar15": {
+  "title": "AR-15 style rifle",
+  "author": "jeandiz",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798"
+ },
+ "gun_mosin": {
+  "title": "Mosin Nagant M91",
+  "author": "Doinkoloink",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/mosin-nagant-m91-55c00242c4024307a761a89167e39a7c"
+ },
+ "gun_mp5": {
+  "title": "HK MP5 (9mm submachine gun)",
+  "author": "so_O",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/hk-mp5-9mm-submachine-gun-c503d96157614fb78b5953d49e643b78"
+ },
+ "gun_win1873": {
+  "title": "Winchester 1873 Free Model",
+  "author": "dsamuta",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/winchester-1873-free-model-c781f7f4ad8042f789b979ebbbe75944"
+ },
+ "gun_deagle": {
+  "title": "Low-Poly Desert Eagle",
+  "author": "TastyTony",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-desert-eagle-b81da261345f4462b2c4412352162287"
+ },
+ "gun_garand": {
+  "title": "Realistic M1 Garand (Updated)",
+  "author": "kommanderkarl",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/realistic-m1-garand-updated-6fd36614d97d4f7e887ef0e2f2cf8733"
+ },
+ "gun_thompson": {
+  "title": "Thompson submachine gun",
+  "author": "Artem.Goyko",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/thompson-submachine-gun-5fe11dfebf734b4aa49c43545397abd1"
+ },
+ "gun_mini14": {
+  "title": "Ruger Mini 14",
+  "author": "calico16",
+  "license": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ruger-mini-14-2e6bd2adb0234b3fa627f451e17f1d6b"
  }
 }

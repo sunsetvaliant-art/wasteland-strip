@@ -12,7 +12,7 @@ const Z0 := -10240.0
 const SIZE := 15360.0
 const N := 3072
 ## the island's version: user files laid down for an older island (Forge terrain edits, the save) aren't used
-const VER := "tropic3"
+const VER := "tropic4"      # 0.2.106: the towns resized, the jetty roads
 
 static var _info := {}
 

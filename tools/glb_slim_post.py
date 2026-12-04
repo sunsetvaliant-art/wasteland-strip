@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """After gltfpack: make the glass see-through in Godot and shrink the textures, in place.
 
-glb_slim_post.py file.glb [--tex 1024] [--json report.json]
+glb_slim_post.py file.glb [--tex 1024] [--json report.json] [--solid]
+--solid (0.2.106, guns): no glass made; every material that isn't named like glass is made opaque (some downloads
+mark a whole gun alpha-blended, which then sorts wrong and looked like tinted glass)
 
 - Glass: any material with KHR_materials_transmission (Godot ignores it, so the glass came out opaque), or already
   alpha-blended, or named like glass/window/windscreen, becomes alphaMode BLEND with a dark tint at 30 % opacity,
@@ -64,6 +66,9 @@ def main():
         ext = m.get("extensions", {})
         pb = m.setdefault("pbrMetallicRoughness", {})
         is_glass = "KHR_materials_transmission" in ext or m.get("alphaMode") == "BLEND" or bool(GLASS.search(nm))
+        if "--solid" in sys.argv:
+            if not GLASS.search(nm) and m.get("alphaMode") == "BLEND": m["alphaMode"] = "OPAQUE"
+            is_glass = False
         if is_glass:
             glass.append(nm)
             c = pb.get("baseColorFactor", [1, 1, 1, 1])

@@ -477,6 +477,13 @@ func spawn(entry: Dictionary, xf: Transform3D, frozen := false) -> Node3D:
 		"kitpart":
 			# an engine part on the ground, to pick up and bolt on (0.2.59)
 			n = WorldItem.spawn(main, [Items.fresh(str(entry.key), 1)], xf.origin + Vector3(0, 0.3, 0))
+		"item":
+			# 0.2.106: anything you can carry, on the ground to pick up: a gun comes loaded, ammo a box's worth
+			var st := Items.fresh(str(entry.key), 1)
+			var idf := Items.def(str(entry.key))
+			if idf.kind == "gun": st.data["ammo"] = int(Gun.DEFS[idf.gun].mag)
+			elif idf.kind == "ammo" or idf.kind == "food" or idf.kind == "med": st.n = mini(int(idf.get("stack", 1)), 30 if idf.kind == "ammo" else 3)
+			n = WorldItem.spawn(main, [st], xf.origin + Vector3(0, 0.3, 0))
 	if n == null:
 		return null
 	n.set_meta("forge", entry)
@@ -522,6 +529,19 @@ func _make_visual(entry: Dictionary) -> Node3D:
 			for am in ms:
 				var mi := MeshInstance3D.new(); mi.mesh = am
 				vroot.add_child(mi)
+			return vroot
+		"item":
+			# 0.2.106: what it'll look like on the ground (the dropped item's own model)
+			var tmp := Node3D.new()
+			var rb := WorldItem.spawn(tmp, [Items.stack(str(entry.key), 1)], Vector3.ZERO)
+			var vroot := Node3D.new()
+			if rb:
+				for c in rb.get_children():
+					if c is Node3D and not (c is CollisionShape3D):
+						rb.remove_child(c)
+						vroot.add_child(c)
+						(c as Node3D).position += Vector3(0, 0.15, 0)
+			tmp.free()
 			return vroot
 		"kitpart":
 			var tmv := ToolModels.make(str(entry.key))         # 0.2.69: the laptop, straps (their own models)
@@ -1056,6 +1076,7 @@ func _build_ui() -> void:
 			for k in Vegetation.DEF:
 				if not k in Vegetation.RETIRED: items.append({"type": "plant", "key": k, "name": k.capitalize() + " (plant)"})
 		_palette_page(tabs, g, items)
+	_items_page(tabs)
 	_engine_page(tabs)
 	_my_parts_page(tabs)
 	var mk := []
@@ -1323,6 +1344,47 @@ func _refit_aimed_boat() -> void:
 	b.queue_free()
 	var n := spawn(e, xf)
 	if n: _toast("%s: %s, %s" % [BoatSpecs.HULLS[d.hull].name, BoatSpecs.MOTORS[d.motor].name, "tiller" if d.steer == "tiller" else "wheel"])
+
+## 0.2.106: everything you can carry or use, to put down for pickup: guns (loaded), ammo, melee and tools, medical,
+## food and water, clothes, packs. A section each.
+const ITEM_SECTIONS := [["gun", "Guns"], ["ammo", "Ammunition"], ["misc", "Melee, tools and gear"], ["strap", "Straps"],
+	["med", "Medical"], ["food", "Food and water"], ["clothing", "Clothes"], ["pack", "Packs"]]
+func _items_page(tabs: TabContainer) -> void:
+	var sc := ScrollContainer.new()
+	sc.name = "Weapons & items"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(vb)
+	for sec in ITEM_SECTIONS:
+		var ids := []
+		if sec[0] == "gun":
+			for gk in Gun.ORDER: ids.append("gun_" + gk)
+		else:
+			for id in Items.DEFS:
+				if str(Items.DEFS[id].kind) == sec[0]: ids.append(id)
+			ids.sort_custom(func(a, b): return str(Items.DEFS[a].name) < str(Items.DEFS[b].name))
+		if ids.is_empty(): continue
+		var head := Label.new()
+		head.text = sec[1]
+		head.add_theme_font_size_override("font_size", 18)
+		head.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
+		vb.add_child(head)
+		var g := GridContainer.new()
+		g.columns = 2
+		vb.add_child(g)
+		for id in ids:
+			if not Items.DEFS.has(id): continue
+			var nm := str(Items.DEFS[id].name)
+			if sec[0] == "gun": nm = str(Gun.DEFS[Items.DEFS[id].gun].name)
+			var it := {"type": "item", "key": id, "name": nm}
+			var b := Button.new()
+			b.text = nm
+			b.custom_minimum_size = Vector2(260, 36)
+			b.clip_text = true
+			b.pressed.connect(func(): _pick(it))
+			g.add_child(b)
+	tabs.add_child(sc)
 
 func _palette_page(tabs: TabContainer, title: String, items: Array) -> void:
 	var sc := ScrollContainer.new()

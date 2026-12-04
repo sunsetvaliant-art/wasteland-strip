@@ -688,3 +688,15 @@ From the user's lists and the docs:
   0.095, tracks 0.2). vegmask town channel x0.5 on the island (veg skips everything over 0.55: that's for the Tweed's
   YardGen). Town sites: over 5 m, off mud, 0.9 r from the sea; lots ground > 2.5 m, 35 m inland. Check before shipping:
   road profile grades in /tmp/trop/roads.json, a VC_AT plant count at the spawn (tools/_vegcount.gd).
+- 0106 Island marine: gen_island.py site_marine() (in stage_roads, MARINE per town kind) writes marine.json
+  {structures: [{kind jetty|pontoon, a, b, o, w, town}], boats: [{hull, x, z, yaw, moor}]}; access roads to each jetty by
+  A* (route() closure). Runtime scripts/world/island_marine.gd builds them with MarineKit (same as Forge marine) and
+  spawns Boats with Boat.moor {pos, yaw} (lines pull it back; cast off when driven; frozen and physics off past 350 m).
+  BOATS_OFF=1 skips the boats. Test: tools/_marinetest.gd autoload (MT lines).
+- 0106 Towns: TOWNS radii 560/160/360/240 and GRID per kind (cross streets, back streets); levelling capped at 420 m;
+  the port sited 0.45 r from the sea. Houses: HOUSE_MIX / island_house() -> BuildGen subs qlder/tropic, cottage/pole,
+  brick/besser, two_storey/highset (and cottage/shack near the water). In BuildGen.plan() guarded branches ("x" when
+  sub == ...) must come BEFORE the plain "x": branch (match takes the first that fits).
+- 0106 Guns: 10 more in Gun.DEFS (assets/guns/<key>/scene.glb, credits in assets/guns/credits.json); glb_slim_post.py
+  --solid for models whose materials are all BLEND. Forge "Weapons & items" tab (forge.gd _items_page, entry type item).
+  Boat models: assets/boats/<hull>.glb via BoatGen.model(); BoatSpecs.MODELS yaw/dy; BOAT_CODED=1 for the code hulls.

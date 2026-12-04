@@ -2,7 +2,34 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0105, 2026-12-04.
+Newest requests at the top of each section. Last updated: patch 0106, 2026-12-04.
+
+## Jetties, boats, island houses, guns 2026-12-04 (0106)
+User (08:33): "Put out some piers and jetties and some boats! And make some new house styles to suit islands. Make sure
+the town's are proportional to the island size. Find some models to replace the coded boats. Also add 10 firearms using
+sketchfab and make a tab for equippable weapons and items in forge."
+- [x] 0106 Jetties: a 240 m timber jetty with a T-head at Port Kinsale (out across the shallow shelf to 3.4 m of water)
+      with a marina pontoon beside it (six finger berths, power posts, a fuel bowser), a 105 m railed jetty off Rainbow
+      Beach, a 95 m T-head jetty at Turtle Bay. The generator picks each spot (shortest run to deep enough water, near
+      town, off the rocks and the river mouths) and finds a road down to each one by grade
+- [x] 0106 Boats: 22 real, drivable boats around them: tied up alongside the jetties, in the marina berths, out at
+      anchor (a superyacht off the port); held by their lines until you take the helm; the far ones sleep (no cost)
+- [x] 0106 Boat models from Sketchfab replace the made-in-code hulls (tinny, punt, deep-sea fishing boat, trailer
+      sailer) and four new boats: inflatable, classic Riva-style runabout, 15 m motor cruiser, 40 m superyacht. The
+      code hulls stay underneath for the floating and the collision (BOAT_CODED=1 shows them)
+- [x] 0106 Island houses: FNQ high-sets (tall stumps, wrap-round verandah, steep pyramid roof, pale colours), pole
+      houses (tall posts, skillion roof, big deck), 70s besser-block houses (white render, low tin roof), built-in
+      high-sets (block below, boards and verandah above), beach shacks near the water; the old Queenslanders and brick
+      houses are fewer now
+- [x] 0106 Towns sized to the island: Port Kinsale is the real town (6 cross streets, back streets, about 560
+      buildings), Rainbow Beach a beach town (~210), Turtle Bay a village (~95), Cassowary Creek a handful at a
+      crossroads (~50)
+- [x] 0106 Ten new guns from Sketchfab: AK-47, AR-15, Ruger Mini-14, M1 Garand, Mosin-Nagant, Winchester 1873, MP5,
+      Thompson, Colt M1911, Desert Eagle; new ammo (5.56, .30-06, 7.62x54R, .44-40) with recipes; found in loot crates,
+      sheds, security, air drops and carried by scavs
+- [x] 0106 Forge > Weapons & items tab: every gun, ammo, tool, med, food, clothing and pack, placed in the world
+      (guns come loaded)
+- [ ] Not yet checked in a real hand: the new guns' hold and sights (checked side-on only)
 
 ## Kinsale Island: Far Cry 3, Aus tropics edition 2026-12-03 (0102)
 User (22:53, going to sleep): "Tropical mountains with spectacular views, big long beaches that the waves take advantage
@@ -64,7 +91,8 @@ for the moment" and "I didn't know you could forage" (survival know-how).
       ranges (peak 910 m, a third of the land over 20 degrees, 8% over 35), roads that can't make the grade wind round
       instead, main roads 10% at most, tracks about 20, the clip that broke them removed
 - [ ] Island, next: a cassowary; bandit patrols and wrecks on the island roads (they're wired, untested in a long run);
-      a lighthouse on the south-east point; jetties at Port Kinsale and Turtle Bay; distant islands on the horizon
+      a lighthouse on the south-east point; distant islands on the horizon (jetties at Port Kinsale and Turtle Bay:
+      done 0106)
 - [ ] Island, next: the waves' breaking crest as a real curl (now a peaked, leaning crest and white water)
 
 ## Trees back 2026-12-03 (0101)

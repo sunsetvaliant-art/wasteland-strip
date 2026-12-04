@@ -23,8 +23,22 @@ const HULLS := {
 		"planing": false, "top": 24.0, "steer": "cabin", "motor": "twinv8", "col": Color(0.94, 0.94, 0.92)},
 	"tug": {"yaw": 13.0, "name": "Tug (18 m)", "L": 18.0, "B": 7.2, "D": 3.2, "d0": 1.9, "kg": 88000.0, "form": "round", "open": false,
 		"planing": false, "top": 19.0, "steer": "cabin", "motor": "twinv8", "col": Color(0.12, 0.13, 0.15)},
+	# 0.2.106: four more, drawn from downloaded models (gen: whose made-in-code fittings and seat they borrow)
+	"inflatable": {"yaw": 75.0, "name": "Inflatable (3.9 m)", "L": 3.9, "B": 1.8, "D": 0.5, "d0": 0.12, "kg": 70.0, "form": "flat", "open": true,
+		"planing": true, "top": 34.0, "steer": "tiller", "motor": "15hp", "col": Color(0.9, 0.45, 0.1), "gen": "tinny"},
+	"runabout": {"yaw": 48.0, "name": "Classic runabout (8.4 m)", "L": 8.4, "B": 2.6, "D": 1.1, "d0": 0.42, "kg": 1800.0, "form": "vee", "dead": 16.0,
+		"open": true, "planing": true, "top": 72.0, "steer": "cabin", "motor": "v8", "col": Color(0.5, 0.25, 0.12), "gen": "tinny"},
+	"cruiser": {"yaw": 22.0, "name": "Motor cruiser (15 m)", "L": 15.0, "B": 4.4, "D": 2.4, "d0": 0.95, "kg": 16000.0, "form": "vee", "dead": 16.0,
+		"open": false, "planing": true, "top": 55.0, "steer": "cabin", "motor": "twinv8", "col": Color(0.95, 0.95, 0.95), "gen": "fishing"},
+	"superyacht": {"yaw": 7.0, "name": "Superyacht (40 m)", "L": 40.0, "B": 8.2, "D": 4.6, "d0": 2.2, "kg": 420000.0, "form": "round", "open": false,
+		"planing": false, "top": 30.0, "steer": "cabin", "motor": "twinv8", "col": Color(0.96, 0.96, 0.96), "gen": "ferry"},
 }
-const ORDER := ["tinny", "punt", "houseboat", "fishing", "yacht_s", "yacht_l", "ferry", "tug"]
+const ORDER := ["inflatable", "tinny", "punt", "runabout", "houseboat", "fishing", "cruiser", "yacht_s", "yacht_l", "ferry", "tug", "superyacht"]
+## 0.2.106: the hulls drawn from downloaded models (assets/boats/<hull>.glb, credits.json): yaw turns the model's bow
+## to +Z, dy lifts it (its waterline to the made-in-code hull's)
+const MODELS := {"tinny": {"yaw": 0.0, "dy": 0.0}, "punt": {"yaw": 0.0, "dy": 0.0}, "fishing": {"yaw": 0.0, "dy": 0.0},
+	"yacht_s": {"yaw": 0.0, "dy": 0.0}, "inflatable": {"yaw": 0.0, "dy": 0.0}, "runabout": {"yaw": 180.0, "dy": 0.0},
+	"cruiser": {"yaw": 0.0, "dy": 0.0}, "superyacht": {"yaw": 0.0, "dy": 0.0}}
 
 ## kW, kg (all of them), outboard or inboard, how many, sound, pitch, size (outboard cowling scale)
 const MOTORS := {

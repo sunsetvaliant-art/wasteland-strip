@@ -71,6 +71,51 @@ static func profile(h: Dictionary, s: Vector3) -> PackedVector2Array:
 			p.append(Vector2(b * 1.02, sy))
 	return p
 
+## 0.2.106: a downloaded model for this hull (BoatSpecs.MODELS): turned bow to +Z, scaled to the hull's length,
+## centred, its bottom on the keel (y 0, or the keel's foot on a yacht). null if there's none.
+static func model(hull_key: String) -> Node3D:
+	if not BoatSpecs.MODELS.has(hull_key): return null
+	var p := "res://assets/boats/%s.glb" % hull_key
+	if not ResourceLoader.exists(p): return null
+	var h: Dictionary = BoatSpecs.HULLS[hull_key]
+	var md: Dictionary = BoatSpecs.MODELS[hull_key]
+	var raw: Node3D = (load(p) as PackedScene).instantiate()
+	var holder := Node3D.new()
+	holder.name = "Model"
+	holder.add_child(raw)
+	var bb := _bounds(raw)
+	var yaw := deg_to_rad(float(md.get("yaw", 0.0)))
+	if bb.size.x > bb.size.z: yaw += PI * 0.5
+	var b := Basis(Vector3.UP, yaw)
+	var len_ := maxf(bb.size.x, bb.size.z)
+	var k: float = float(h.L) / maxf(len_, 0.001)
+	raw.transform = Transform3D(b.scaled(Vector3.ONE * k), Vector3.ZERO)
+	var bb2 := _bounds(holder)
+	var foot := -float(h.get("keel", 0.0)) if str(h.form) == "keel" else 0.0
+	raw.position = Vector3(-bb2.get_center().x, foot - bb2.position.y + float(md.get("dy", 0.0)), -bb2.get_center().z)
+	for mi in raw.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return holder
+
+static func _bounds(n: Node3D) -> AABB:
+	var out := AABB(); var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null: continue
+		var xf := n.global_transform.affine_inverse() * m.global_transform if n.is_inside_tree() else _rel(n, m)
+		var bb := xf * m.mesh.get_aabb()
+		out = bb if first else out.merge(bb)
+		first = false
+	return out
+
+static func _rel(root: Node3D, n: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var c: Node = n
+	while c != null and c != root:
+		if c is Node3D: xf = (c as Node3D).transform * xf
+		c = c.get_parent()
+	return xf
+
 static func build(d: Dictionary) -> Dictionary:
 	var h: Dictionary = BoatSpecs.HULLS[d.hull]
 	var mo: Dictionary = BoatSpecs.MOTORS[d.motor]
@@ -99,7 +144,7 @@ static func build(d: Dictionary) -> Dictionary:
 	var gl := SurfaceTool.new()
 	gl.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var helm := Vector3(0, D, 0)
-	match str(d.hull):
+	match str(h.get("gen", d.hull)):
 		"tinny", "punt":
 			# floor and seats (thwarts), and a console if it's steered from one
 			var fy := 0.12 + (0.0 if d.hull == "punt" else 0.06)

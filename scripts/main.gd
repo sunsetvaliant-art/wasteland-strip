@@ -147,6 +147,10 @@ func _ready() -> void:
 		rocks.name = "Rocks"
 		add_child(rocks)
 		rocks.setup(self)
+		var marine := IslandMarine.new()     # 0.2.106: the jetties, the marina and the boats tied up at them
+		marine.name = "IslandMarine"
+		add_child(marine)
+		marine.setup(self)
 	veg = Vegetation.new()
 	veg.name = "Vegetation"
 	add_child(veg)

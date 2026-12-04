@@ -29,7 +29,7 @@ static func preload_models() -> void:
 		if ResourceLoader.exists(p): _held.append(load(p))
 const ZOMBIE_SETS := ["zombie_a", "zombie_b", "zombie_c"]
 const SCAV_MODELS := ["scav_hooded", "mh_m_young", "mh_m_mid", "mh_m_lean", "mh_m_african", "mh_m_asian", "mh_f_young", "mh_f_african", "mh_f_asian"]
-const SCAV_GUNS := ["slr", "enfield", "rem870", "python", "dbshotgun", "sawnoff", "hunter", "magnum45"]
+const SCAV_GUNS := ["slr", "enfield", "rem870", "python", "dbshotgun", "sawnoff", "hunter", "magnum45", "ak47", "mini14", "win1873", "mosin", "m1911"]
 const LAYER := 1 << 2
 
 var kind := "zombie"

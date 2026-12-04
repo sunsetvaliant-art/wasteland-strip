@@ -45,6 +45,38 @@ const DEFS := {
 	"sks": {"grip_y": -0.05, "fore_y": -0.035, "sight": 0.06, "name": "SKS (7.62x39)", "len": 1.02, "flip": false, "action": "semi", "dmg": 70.0, "pellets": 1, "spread": 0.002,
 		"interval": 0.15, "mag": 10, "reload": 3.0, "recoil": 0.055, "vel": 720.0, "range": 500.0, "loud": 300.0, "sound": "shot_slr",
 		"grip": 0.3, "fore": 0.58, "drop_y": -0.03, "kick": 0.06, "force": 7.0},
+	# 0.2.106: ten more off Sketchfab (CC BY, credits.json): AK-47, AR-15, Mini-14, M1 Garand, Mosin-Nagant, Winchester
+	# 1873, MP5, Thompson, M1911, Desert Eagle
+	"ak47": {"grip_y": -0.06, "fore_y": -0.04, "sight": 0.06, "name": "AK-47 (7.62x39)", "len": 0.88, "flip": true, "action": "auto", "dmg": 68.0, "pellets": 1, "spread": 0.0035,
+		"interval": 0.1, "mag": 30, "reload": 2.6, "recoil": 0.05, "vel": 715.0, "range": 450.0, "loud": 310.0, "sound": "shot_slr",
+		"grip": 0.3, "fore": 0.55, "drop_y": -0.035, "kick": 0.05, "force": 7.0},
+	"ar15": {"grip_y": -0.07, "fore_y": -0.04, "sight": 0.08, "name": "AR-15 (5.56)", "len": 0.94, "flip": false, "action": "semi", "dmg": 55.0, "pellets": 1, "spread": 0.0016,
+		"interval": 0.12, "mag": 30, "reload": 2.4, "recoil": 0.035, "vel": 950.0, "range": 600.0, "loud": 300.0, "sound": "shot_slr",
+		"grip": 0.33, "fore": 0.6, "drop_y": -0.035, "kick": 0.04, "force": 6.0},
+	"mini14": {"grip_y": -0.05, "fore_y": -0.035, "sight": 0.05, "name": "Ruger Mini-14 (5.56)", "len": 0.95, "flip": false, "action": "semi", "dmg": 55.0, "pellets": 1, "spread": 0.0018,
+		"interval": 0.13, "mag": 20, "reload": 2.5, "recoil": 0.035, "vel": 950.0, "range": 550.0, "loud": 300.0, "sound": "shot_slr",
+		"grip": 0.3, "fore": 0.6, "drop_y": -0.03, "kick": 0.04, "force": 6.0},
+	"garand": {"grip_y": -0.05, "fore_y": -0.035, "sight": 0.06, "name": "M1 Garand (.30-06)", "len": 1.1, "flip": false, "action": "semi", "dmg": 95.0, "pellets": 1, "spread": 0.0014,
+		"interval": 0.22, "mag": 8, "reload": 2.6, "recoil": 0.07, "vel": 850.0, "range": 800.0, "loud": 330.0, "sound": "shot_303",
+		"grip": 0.28, "fore": 0.56, "drop_y": -0.035, "kick": 0.08, "force": 8.5},
+	"mosin": {"grip_y": -0.04, "fore_y": -0.035, "sight": 0.06, "name": "Mosin-Nagant M91 (7.62x54R)", "len": 1.3, "flip": true, "action": "bolt", "dmg": 112.0, "pellets": 1, "spread": 0.0012,
+		"interval": 1.35, "mag": 5, "reload": 3.2, "recoil": 0.08, "vel": 820.0, "range": 900.0, "loud": 335.0, "sound": "shot_303",
+		"grip": 0.25, "fore": 0.52, "drop_y": -0.035, "kick": 0.095, "force": 9.0},
+	"win1873": {"grip_y": -0.04, "fore_y": -0.035, "sight": 0.04, "name": "Winchester 1873 (.44-40)", "len": 1.24, "flip": false, "action": "bolt", "dmg": 66.0, "pellets": 1, "spread": 0.0018,
+		"interval": 0.5, "mag": 14, "reload": 4.2, "recoil": 0.06, "vel": 400.0, "range": 300.0, "loud": 250.0, "sound": "shot_303",
+		"grip": 0.27, "fore": 0.55, "drop_y": -0.03, "kick": 0.065, "force": 6.0},
+	"mp5": {"grip_y": -0.07, "fore_y": -0.05, "sight": 0.06, "name": "HK MP5 (9 mm)", "len": 0.68, "flip": true, "action": "auto", "dmg": 32.0, "pellets": 1, "spread": 0.004,
+		"interval": 0.075, "mag": 30, "reload": 2.2, "recoil": 0.025, "vel": 400.0, "range": 180.0, "loud": 210.0, "sound": "shot_357",
+		"grip": 0.35, "fore": 0.62, "drop_y": -0.04, "kick": 0.025, "force": 3.0},
+	"thompson": {"grip_y": -0.07, "fore_y": -0.06, "sight": 0.05, "name": "Thompson M1928 (.45)", "len": 0.86, "flip": false, "action": "auto", "dmg": 44.0, "pellets": 1, "spread": 0.005,
+		"interval": 0.085, "mag": 30, "reload": 2.8, "recoil": 0.035, "vel": 285.0, "range": 160.0, "loud": 230.0, "sound": "shot_357",
+		"grip": 0.32, "fore": 0.6, "drop_y": -0.04, "kick": 0.035, "force": 4.5},
+	"m1911": {"grip_y": -0.06, "fore_y": -0.06, "sight": 0.045, "name": "Colt M1911 (.45)", "len": 0.22, "flip": true, "action": "semi", "dmg": 46.0, "pellets": 1, "spread": 0.0045,
+		"interval": 0.15, "mag": 7, "reload": 1.9, "recoil": 0.07, "vel": 255.0, "range": 140.0, "loud": 215.0, "sound": "shot_357",
+		"grip": 0.12, "fore": 0.12, "drop_y": -0.06, "kick": 0.05, "force": 4.5, "pistol": true},
+	"deagle": {"grip_y": -0.07, "fore_y": -0.07, "sight": 0.05, "name": "Desert Eagle (.44 Magnum)", "len": 0.27, "flip": false, "action": "semi", "dmg": 80.0, "pellets": 1, "spread": 0.005,
+		"interval": 0.32, "mag": 8, "reload": 2.2, "recoil": 0.12, "vel": 440.0, "range": 200.0, "loud": 240.0, "sound": "shot_357",
+		"grip": 0.12, "fore": 0.12, "drop_y": -0.06, "kick": 0.08, "force": 6.5, "pistol": true},
 	# not guns: things you hold up the same way
 	# 0.2.90: the mounted gun on a ute (MountedGun builds its model): never in your hands
 	"m1919": {"proc": "m1919", "grip_y": -0.02, "fore_y": -0.02, "sight": 0.15, "name": "M1919 / L3A4 machine gun (7.62 NATO), pintle mounted", "len": 1.34, "flip": false, "action": "auto", "dmg": 80.0, "pellets": 1, "spread": 0.0045,
@@ -59,7 +91,8 @@ const DEFS := {
 		"recoil": 0.0, "vel": 1.0, "range": 1.0, "loud": 0.0, "sound": "", "grip": 0.35, "fore": 0.35, "drop_y": 0.0, "kick": 0.0, "force": 0.0, "pistol": true},
 }
 const TOOLS := ["binoculars", "torch"]
-const ORDER := ["glock", "python", "magnum45", "sawnoff", "dbshotgun", "rem870", "ruger1022", "lever", "sks", "slr", "enfield", "hunter"]
+const ORDER := ["glock", "m1911", "python", "magnum45", "deagle", "sawnoff", "dbshotgun", "rem870", "mp5", "thompson", "ruger1022", "lever",
+	"win1873", "sks", "ak47", "mini14", "ar15", "slr", "garand", "enfield", "mosin", "hunter"]
 const BODY_MULT := {"head": 3.6, "chest": 1.0, "pelvis": 0.9, "l_upperarm": 0.55, "r_upperarm": 0.55, "l_forearm": 0.45, "r_forearm": 0.45,
 	"l_thigh": 0.65, "r_thigh": 0.65, "l_shin": 0.5, "r_shin": 0.5}
 const MASK := 1 | (1 << 2) | (1 << 3)       # world, actors, ragdolls

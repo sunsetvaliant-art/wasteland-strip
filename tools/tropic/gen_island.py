@@ -100,8 +100,16 @@ BLOBS = [(7.6, 7.7, 4.6, 5.9, -14), (4.9, 10.2, 2.6, 2.3, 10), (6.2, 3.7, 3.0, 1
 BAYS = [(13.7, 5.6, 2.4, 0.33), (13.9, 10.4, 2.7, 0.33), (6.5, 1.9, 1.3, 0.4), (8.6, 14.5, 1.6, 0.35), (1.6, 7.6, 1.4, 0.3)]
 POINTS = [(12.9, 7.95, 0.55, 0.25), (12.0, 3.7, 0.6, 0.2), (12.3, 12.8, 0.6, 0.2), (4.6, 2.4, 0.5, 0.15), (5.2, 13.3, 0.5, 0.12)]
 # towns: (name, u, v, radius m, kind)
-TOWNS = [("Port Kinsale", 3.15, 11.05, 380, "port"), ("Cassowary Creek", 7.9, 8.25, 230, "hill"),
-         ("Rainbow Beach", 12.45, 10.55, 300, "surf"), ("Turtle Bay", 6.35, 1.75, 260, "bay")]
+# 0.2.106: sized to the island (15 km, ~130 km^2 of land, a few thousand people: Magnetic Island's scale): the port's
+# the real town, Rainbow Beach a beach town, Turtle Bay a village, Cassowary Creek a handful of houses at a crossroads
+TOWNS = [("Port Kinsale", 3.15, 11.05, 560, "port"), ("Cassowary Creek", 7.9, 8.25, 160, "hill"),
+         ("Rainbow Beach", 12.45, 10.55, 360, "surf"), ("Turtle Bay", 6.35, 1.75, 240, "bay")]
+# each kind's street grid: cross streets off the main road (how many, how long each side, apart), back streets along
+# behind them (at these fractions of the cross streets' length, this long each way)
+GRID = {"port": dict(nst=6, ln=330, gap=90, backs=(0.5, 1.0), bl=260),
+        "surf": dict(nst=4, ln=220, gap=90, backs=(0.55,), bl=160),
+        "bay": dict(nst=2, ln=150, gap=95, backs=(0.6,), bl=100),
+        "hill": dict(nst=1, ln=100, gap=95, backs=(), bl=0)}
 
 def stage_shape():
     n = N20
@@ -463,7 +471,8 @@ def stage_towns():
         sc = rough * 1.0 + np.hypot(u - tu, v - tv) * 2.0
         if kind == "hill": sc += np.where((h20 > 140) & (h20 < 520), 0, 1e4)
         else:
-            sc += np.where((dl20 > r * 0.9) & (dl20 < r + 800) & (h20 > 5.0) & (h20 < 35) & (ndimage.maximum_filter(mud20, int(r / 20)) < 0.3), 0, 1e4)
+            sc += np.where((dl20 > r * (0.45 if kind == "port" else 0.9)) & (dl20 < r + 800) & (h20 > 5.0) & (h20 < 35) & (ndimage.maximum_filter(mud20, int(min(r, 260) / 20)) < 0.3), 0, 1e4)
+            if kind == "port": sc += dl20 * 0.004          # the port as near the water as it can be
         if kind == "surf": sc += (1 - ndimage.maximum_filter(sand20, 60)) * 30
         sc += np.where(driv < r * 0.8, 1e4, 0) + np.where(~land[::4, ::4], 1e5, 0)
         sc += np.where(np.hypot(u - tu, v - tv) > 3.0, 1e5, 0)
@@ -474,7 +483,7 @@ def stage_towns():
     # level each: a plane fitted to the ground (no steeper than 1 in 25), blended out past the edge; rivers untouched
     yy, xx = np.mgrid[0:N5, 0:N5]
     for t in towns:
-        cx = (t["x"] - X0) / 5 - 0.5; cz = (t["z"] - Z0) / 5 - 0.5; R = t["r"] / 5
+        cx = (t["x"] - X0) / 5 - 0.5; cz = (t["z"] - Z0) / 5 - 0.5; R = min(t["r"], 420) / 5      # (the big port: its middle levelled, the edges on the ground)
         i0, i1 = int(max(cz - R * 1.8, 0)), int(min(cz + R * 1.8, N5)); j0, j1 = int(max(cx - R * 1.8, 0)), int(min(cx + R * 1.8, N5))
         sub = h[i0:i1, j0:j1]; X = xx[i0:i1, j0:j1] - cx; Z = yy[i0:i1, j0:j1] - cz
         d = np.hypot(X, Z) / R
@@ -512,6 +521,164 @@ ROADS = [  # from, to, kind
     ("Port Kinsale", "@south", "track")]
 KIND = {"main": dict(hs=3.4, surf=0.0, mark=0.25, wild=0.35, gmax=0.095), "track": dict(hs=2.1, surf=0.5, mark=0.0, wild=0.7, gmax=0.2),
         "street": dict(hs=3.0, surf=0.0, mark=0.0, wild=0.45, gmax=0.12)}
+
+# 0.2.106: jetties at the coastal towns. Each kind: how long (min, max), the depth wanted at the end, the deck's width,
+# rails, a T-head, a marina pontoon alongside (the port), the boats tied up and the ones out at anchor
+MARINE = {"port": dict(lmin=70, lmax=200, depth=3.4, width=3.2, rails=True, thead=True, pontoon=True,
+                       boats=["fishing", "cruiser", "fishing", "runabout", "tinny", "punt"], berths=["yacht_s", "runabout", "inflatable", "tinny", "yacht_s"],
+                       anchor=["superyacht", "yacht_s"]),
+          "surf": dict(lmin=100, lmax=240, depth=3.0, width=2.6, rails=True, thead=False, pontoon=False,
+                       boats=["inflatable", "tinny", "runabout"], berths=[], anchor=["cruiser"]),
+          "bay": dict(lmin=45, lmax=150, depth=2.2, width=2.4, rails=False, thead=True, pontoon=False,
+                      boats=["punt", "tinny", "fishing", "inflatable"], berths=[], anchor=["yacht_s", "yacht_s"])}
+BOAT_L = {"inflatable": 3.9, "tinny": 3.7, "punt": 4.6, "runabout": 8.4, "fishing": 11.5, "cruiser": 15.0, "yacht_s": 7.5, "superyacht": 40.0}
+BOAT_B = {"inflatable": 1.8, "tinny": 1.55, "punt": 1.85, "runabout": 2.6, "fishing": 3.9, "cruiser": 4.4, "yacht_s": 2.5, "superyacht": 8.2}
+BOAT_T = {"inflatable": 0.3, "tinny": 0.4, "punt": 0.35, "runabout": 0.8, "fishing": 1.5, "cruiser": 1.5, "yacht_s": 1.6, "superyacht": 3.4}
+SEA_L = 0.1
+WIND = (1.0, 0.35)
+
+def site_marine(towns, lines, h, land, river, route):
+    ds = load("ds5"); dl = load("dl5"); rock = load("rock5")
+    sdf = ndimage.gaussian_filter(np.where(land, -dl, ds).astype(np.float32), 5)
+    gz_, gx_ = np.gradient(sdf)
+    rivd = ndimage.distance_transform_edt(~river) * 5.0
+    rng = np.random.default_rng(SEED + 77)
+    allp = np.concatenate([np.asarray(l["pts"]) for l in lines])
+    H = lambda x, z: float(sample(h, np.array([x]), np.array([z]))[0])
+    seaok = lambda x, z: not land[int(np.clip((z - Z0) / 5, 0, N5 - 1)), int(np.clip((x - X0) / 5, 0, N5 - 1))] and H(x, z) < SEA_L - 0.3
+    structs, boats, streets = [], [], []
+    def ray_sea(x, z, fx, fz, s0, s1, step=3.0):
+        s_ = s0
+        while s_ <= s1:
+            if not seaok(x + fx * s_, z + fz * s_): return False
+            s_ += step
+        return True
+    def root_of(x, z, fx, fz, need):
+        # walk back up the beach to where the ground's this high (the deck's level), on land, clear of the rivers
+        for back in np.arange(0, 70, 2.0):
+            rx, rz = x - fx * back, z - fz * back
+            i = int((rz - Z0) / 5); j = int((rx - X0) / 5)
+            if land[i, j] and H(rx, rz) >= need:
+                return (rx, rz, back) if (rivd[i, j] > 50 and H(rx, rz) < need + 1.4) else None
+        return None
+    for t in towns.values():
+        if t["kind"] not in MARINE: continue
+        M = MARINE[t["kind"]]
+        ii, jj = np.nonzero((ds > 2) & (ds <= 7))
+        xs = X0 + (jj + 0.5) * 5; zs = Z0 + (ii + 0.5) * 5
+        near = np.hypot(xs - t["x"], zs - t["z"]) < t["r"] + 900
+        cand = np.flatnonzero(near)[::3]
+        best = None
+        for c in cand:
+            x, z = xs[c], zs[c]; i, j = ii[c], jj[c]
+            fx, fz = gx_[i, j], gz_[i, j]; fl = math.hypot(fx, fz)
+            if fl < 1e-4: continue
+            fx /= fl; fz /= fl
+            # out along the normal: how far to the depth it wants
+            sd = None
+            for s_ in np.arange(6, M["lmax"] + 1, 3.0):
+                if not seaok(x + fx * s_, z + fz * s_): sd = -1; break
+                if SEA_L - H(x + fx * s_, z + fz * s_) >= M["depth"]: sd = s_; break
+            if sd is None or sd < 0: continue
+            Ls = max(sd, M["lmin"])
+            if not ray_sea(x, z, fx, fz, 6, Ls + 30): continue
+            rt = root_of(x, z, fx, fz, 2.4)
+            if rt is None: continue
+            rx, rz, back = rt
+            rd = float(np.min(np.hypot(allp[:, 0] - rx, allp[:, 1] - rz)))
+            rk = float(rock[int((rz - Z0) / 5), int((rx - X0) / 5)])
+            sc = Ls + back * 2 + np.hypot(rx - t["x"], rz - t["z"]) * 0.6 + rd * 0.8 + rk * 400 + (0 if rd < 500 else 1e4)
+            if best is None or sc < best[0]: best = (sc, rx, rz, fx, fz, back + Ls)
+        if best is None:
+            log("marine %s: no jetty site" % t["name"]); continue
+        _, rx, rz, fx, fz, L = best
+        ay = H(rx, rz)
+        structs.append({"kind": "jetty", "a": [round(rx, 2), round(ay, 2), round(rz, 2)], "b": [round(rx + fx * L, 2), 0.0, round(rz + fz * L, 2)],
+                        "o": {"seed": int(rng.integers(1, 99999)), "width": M["width"], "rails": M["rails"], "thead": M["thead"]}, "w": SEA_L, "town": t["name"]})
+        log("marine %s: jetty %.0f m (%.0f m out over the water) at %.0f, %.0f" % (t["name"], L, L - 0, rx, rz))
+        # the road down to it: straight from the nearest street, if the ground lets it
+        k = int(np.argmin(np.hypot(allp[:, 0] - (rx - fx * 6), allp[:, 1] - (rz - fz * 6))))
+        p0 = allp[k]; p1 = np.array([rx - fx * 6, rz - fz * 6])
+        if np.hypot(*(p1 - p0)) > 12:
+            q, _ = resample(np.array([p0, p1]), 6.0)
+            iq = np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1); jq = np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)
+            if np.hypot(*(p1 - p0)) < 260 and (land[iq, jq] & ~river[iq, jq]).all() and abs(H(*p0) - H(*p1)) / np.hypot(*(p1 - p0)) < 0.08:
+                streets.append({"kind": "street", "pts": q, "a": t["name"], "b": ""})
+            else:
+                q = route(p1[0], p1[1], p0[0], p0[1])
+                if q is not None: streets.append({"kind": "street", "pts": q, "a": t["name"], "b": ""})
+                else: log("marine %s: no road down to the jetty" % t["name"])
+        rx_, rz_ = fz, -fx                          # the kit's right-hand side (UP x along)
+        hw = M["width"] * 0.5
+        head_w = max(8.0, M["width"] + 4.0)
+        yaw_f = math.atan2(fx, fz)
+        def depth_at(x, z): return SEA_L - H(x, z)
+        def put(hull, x, z, yaw, moored=True):
+            boats.append({"hull": hull, "x": round(float(x), 2), "z": round(float(z), 2), "yaw": round(float(yaw), 4), "moor": moored})
+        todo = list(M["boats"])
+        # the T-head's outer face: the biggest boat lies across it
+        if M["thead"] and todo:
+            big = max(todo, key=lambda b: BOAT_L[b])
+            d_ = L + 4.0 + BOAT_B[big] * 0.5 + 0.7
+            bx, bz = rx + fx * d_, rz + fz * d_
+            if depth_at(bx, bz) > BOAT_T[big] + 0.4 and seaok(bx, bz):
+                put(big, bx, bz, math.atan2(rx_, rz_) + (math.pi if rng.random() < 0.5 else 0)); todo.remove(big)
+        # alongside, both sides, from the end back towards the shore
+        cur = {-1: L - 1.0, 1: L - 1.0}
+        side = 1
+        for hull in todo:
+            for _ in range(2):
+                bl, bb = BOAT_L[hull], BOAT_B[hull]
+                sc_ = cur[side] - bl * 0.5
+                ox = side * (hw + bb * 0.5 + 0.7) + (side * (head_w * 0.5 - hw) * 0 if True else 0)
+                bx, bz = rx + fx * sc_ + rx_ * ox, rz + fz * sc_ + rz_ * ox
+                if sc_ - bl * 0.5 > 8 and depth_at(bx, bz) > BOAT_T[hull] + 0.3 and seaok(bx, bz):
+                    put(hull, bx, bz, yaw_f + (0 if rng.random() < 0.7 else math.pi))
+                    cur[side] = sc_ - bl * 0.5 - 2.5
+                    side = -side
+                    break
+                side = -side
+        # the marina: a pontoon off the jetty's right-hand side, its finger berths on the far side
+        if M["pontoon"]:
+            for off in (45.0, 60.0, 75.0):
+                px, pz = rx + rx_ * off, rz + rz_ * off
+                # down the beach to the water, then back up to a root on the bank
+                for s_ in np.arange(-40, 80, 2.0):
+                    if seaok(px + fx * s_, pz + fz * s_): break
+                sx, sz = px + fx * s_, pz + fz * s_
+                rt = root_of(sx, sz, fx, fz, 0.8)
+                PL = 78.0
+                if rt is None or not ray_sea(sx, sz, fx, fz, 6, PL + 12) or not ray_sea(sx + rx_ * 12, sz + rz_ * 12, fx, fz, 8, PL):
+                    continue
+                ax, az, back = rt
+                PL += back
+                if depth_at(sx + fx * (PL - back) * 0.6, sz + fz * (PL - back) * 0.6) < 1.8: continue
+                ya = max(H(ax, az), SEA_L + 0.6)
+                structs.append({"kind": "pontoon", "a": [round(ax, 2), round(H(ax, az), 2), round(az, 2)], "b": [round(ax + fx * PL, 2), 0.0, round(az + fz * PL, 2)],
+                                "o": {"seed": int(rng.integers(1, 99999)), "fingers": 6, "fuel": True}, "w": SEA_L, "town": t["name"]})
+                gl = min(max(abs(ya - (SEA_L + 0.45)) / 0.22, 5.0), PL - 6.0)
+                fs = gl + 5.0
+                for hull in M["berths"]:
+                    if fs + 7.0 > PL - 1.0: break
+                    bs = fs + 3.5; ox = 1.2 + 4.3
+                    bx, bz = ax + fx * bs + rx_ * ox, az + fz * bs + rz_ * ox
+                    if depth_at(bx, bz) > BOAT_T[hull] + 0.3:
+                        put(hull, bx, bz, math.atan2(-rx_, -rz_) if rng.random() < 0.6 else math.atan2(rx_, rz_))
+                    fs += 7.0
+                log("marine %s: marina pontoon %.0f m, %d m along the shore" % (t["name"], PL, off))
+                break
+        # out at anchor: bows into the wind, off the end, where it's deep enough
+        for n_, hull in enumerate(M["anchor"]):
+            a_ = math.atan2(fz, fx) + (n_ - (len(M["anchor"]) - 1) * 0.5) * 0.45
+            ux, uz = math.cos(a_), math.sin(a_)
+            for s_ in np.arange(L + 60, L + 700, 10.0):
+                bx, bz = rx + ux * s_, rz + uz * s_
+                if not seaok(bx, bz): break
+                if depth_at(bx, bz) > BOAT_T[hull] + 2.0 and ray_sea(rx + ux * (L + 20), rz + uz * (L + 20), ux, uz, 0, s_ - L - 20, 10.0):
+                    put(hull, bx, bz, math.atan2(-WIND[0], -WIND[1]) + rng.uniform(-0.3, 0.3)); break
+    log("marine: %d structures, %d boats, %d access roads" % (len(structs), len(boats), len(streets)))
+    lines.extend(streets)
+    return {"structures": structs, "boats": boats}
 
 def stage_roads():
     h = load("h5t").astype(np.float32); land = load("land5"); river = load("river5"); rws = load("riverws5")
@@ -584,8 +751,7 @@ def stage_roads():
     lines = kept
     # town streets: a short grid square to the main road through each town
     for t in towns.values():
-        if t["kind"] == "hill": nst, ln = 2, 150
-        else: nst, ln = 3, 210
+        G_ = GRID[t["kind"]]; nst, ln = G_["nst"], G_["ln"]
         # the main road's direction through town
         best = None
         for l in lines:
@@ -596,8 +762,8 @@ def stage_roads():
         p = l["pts"]; k0, k1 = max(k - 3, 0), min(k + 3, len(p) - 1)
         tx, tz = p[k1] - p[k0]; tl = math.hypot(tx, tz); tx /= tl; tz /= tl
         nx, nz = -tz, tx
-        for si_ in range(-nst // 2 + 1, nst // 2 + 1 + (nst % 2 == 0)):
-            off = si_ * 95.0
+        for si_ in range(nst):
+            off = (si_ - (nst - 1) * 0.5) * G_["gap"]
             cx, cz = t["x"] + tx * off, t["z"] + tz * off
             for side in (-1, 1):
                 q = np.array([[cx + nx * side * 6, cz + nz * side * 6], [cx + nx * side * ln * 0.5, cz + nz * side * ln * 0.5], [cx + nx * side * ln, cz + nz * side * ln]])
@@ -607,12 +773,34 @@ def stage_roads():
                 n_ok = int(np.argmin(np.r_[ok & okr, False])) if not (ok & okr).all() else len(q)
                 if n_ok >= 8: lines.append({"kind": "street", "pts": q[:n_ok], "a": t["name"], "b": ""})
         # a back street along, behind the cross streets
-        for side in (-1, 1):
-            o = ln * 0.55 * side
-            q = np.array([[t["x"] + nx * o - tx * 130, t["z"] + nz * o - tz * 130], [t["x"] + nx * o + tx * 130, t["z"] + nz * o + tz * 130]])
+        for side, fr in [(sd, f_) for sd in (-1, 1) for f_ in G_["backs"]]:
+            o = ln * fr * side; bl = G_["bl"]
+            q = np.array([[t["x"] + nx * o - tx * bl, t["z"] + nz * o - tz * bl], [t["x"] + nx * o + tx * bl, t["z"] + nz * o + tz * bl]])
             q, _ = resample(q, 6.0)
             ii = np.clip(((q[:, 1] - Z0) / 5).astype(int), 0, N5 - 1); jj = np.clip(((q[:, 0] - X0) / 5).astype(int), 0, N5 - 1)
-            if (land[ii, jj] & ~river[ii, jj]).mean() > 0.95: lines.append({"kind": "street", "pts": q, "a": t["name"], "b": ""})
+            okb = land[ii, jj] & ~river[ii, jj]
+            lab_, nl_ = ndimage.label(okb)
+            if nl_:
+                big = 1 + int(np.argmax(ndimage.sum(okb, lab_, range(1, nl_ + 1))))
+                idx_ = np.flatnonzero(lab_ == big)
+                if len(idx_) >= 10: lines.append({"kind": "street", "pts": q[idx_[0]:idx_[-1] + 1], "a": t["name"], "b": ""})
+    # 0.2.106: the jetties, the port's marina, and the boats at them (and a road down to each jetty)
+    blk0 = ((h20 < 1.2) & ~riv20) | ~land20
+    def route(x0, z0, x1, z1):
+        """an access road found by grade, like the main roads (a street's grade)"""
+        si, sj = int((z0 - Z0) / 20), int((x0 - X0) / 20); ti, tj = int((z1 - Z0) / 20), int((x1 - X0) / 20)
+        blk = blk0.copy()
+        blk[max(si - 2, 0):si + 3, max(sj - 2, 0):sj + 3] = False; blk[max(ti - 2, 0):ti + 3, max(tj - 2, 0):tj + 3] = False
+        path = E.astar(h20, slope, blk, bridge_ok, riv20, bonus * pen, si, sj, ti, tj, 20.0, KIND["street"]["gmax"] * 0.8)
+        if len(path) < 2 or path[0] != si * N20 + sj: return None
+        pi = np.array(path) // N20; pj = np.array(path) % N20
+        pts = np.column_stack([X0 + (pj + 0.5) * 20.0, Z0 + (pi + 0.5) * 20.0])
+        pts[0] = [x0, z0]; pts[-1] = [x1, z1]
+        pts, _ = resample(chaikin(pts, 3), 6.0)
+        sm = ndimage.gaussian_filter1d(pts, 2.5, axis=0, mode="nearest"); sm[0], sm[-1] = pts[0], pts[-1]
+        return resample(sm, 6.0)[0]
+    marine = site_marine(towns, lines, h, land, river, route)
+    json.dump(marine, open(os.path.join(WORK, "marine.json"), "w"), indent=1)
     # levels: the ground smoothed, grade-limited; held at the towns; over a river, clear of the water
     laid = []
     for l in lines:
@@ -913,6 +1101,7 @@ def stage_out():
     json.dump({"edges": edges}, open(os.path.join(OUT, "patrol_graph.json"), "w"))
     # rivers: the water ribbons (x, z, level, half-width)
     json.dump(rivers, open(os.path.join(OUT, "rivers.json"), "w"))
+    import shutil; shutil.copy(os.path.join(WORK, "marine.json"), os.path.join(OUT, "marine.json"))
     log("out: %d road tiles, %d bridges, %d rivers" % (len(tiles), len(roads["bridges"]), len(rivers)))
     make_rocks(h, land, river, rock, slope, dl, ds, cut, roadclear)
     lots = make_lots(towns, roads, h, land, river, slope)
@@ -952,6 +1141,31 @@ def make_rocks(h, land, river, rock, slope, dl, ds, cut, roadclear):
         f.write(struct.pack("<I", len(allr)))
         f.write(allr.tobytes())
     log("rocks: %d (points %d, cliffs %d, tops %d, creeks %d, slopes %d)" % (len(allr), a, b, c, d, e))
+
+# 0.2.106: the island's houses: FNQ high-sets on tall stumps with wrap-round verandahs, pole houses, besser-block
+# 70s houses, built-in high-sets, beach shacks near the water; a few of the old Queenslanders and brick ones still
+HOUSE_MIX = {
+    "port": [("qlder", "tropic", 11, 11, 30), ("besser", "", 12, 11, 16), ("highset", "", 11, 12, 12), ("qlder", "", 10, 10, 12),
+             ("cottage", "", 8, 10, 10), ("pole", "", 9, 10, 8), ("brick", "", 12, 13, 6), ("two_storey", "", 11, 11, 6)],
+    "surf": [("qlder", "tropic", 11, 11, 28), ("besser", "", 12, 11, 18), ("highset", "", 11, 12, 14), ("pole", "", 9, 10, 14),
+             ("cottage", "", 8, 10, 14), ("qlder", "", 10, 10, 8), ("two_storey", "", 11, 11, 4)],
+    "bay": [("qlder", "tropic", 11, 11, 30), ("cottage", "", 8, 10, 20), ("pole", "", 9, 10, 16), ("besser", "", 12, 11, 14),
+            ("qlder", "", 10, 10, 14), ("highset", "", 11, 12, 6)],
+    "hill": [("pole", "", 9, 10, 28), ("qlder", "tropic", 11, 11, 26), ("qlder", "", 10, 10, 24), ("cottage", "", 8, 10, 14), ("besser", "", 12, 11, 8)]}
+HOUSE_KIND = {"besser": ("brick", "besser"), "highset": ("two_storey", "highset"), "pole": ("cottage", "pole")}
+
+def island_house(tkind, dl_here, r):
+    """a house for a lot in this kind of town; within ~140 m of the water, often a beach shack"""
+    if tkind != "hill" and dl_here < 140 and r < 0.35:
+        return "cottage", 8, 10, "shack"
+    r = (r - 0.35) / 0.65 if (tkind != "hill" and dl_here < 140) else r
+    mix = HOUSE_MIX[tkind]
+    tot = sum(m[4] for m in mix); acc = 0.0
+    for k, sub, w, d, wt in mix:
+        acc += wt / tot
+        if r < acc: break
+    if k in HOUSE_KIND: k, sub = HOUSE_KIND[k]
+    return k, w, d, sub
 
 def make_lots(towns, roads, h, land, river, slope):
     dlm = load("dl5")
@@ -1011,11 +1225,8 @@ def make_lots(towns, roads, h, land, river, slope):
                         r_ = rng.random()
                         if t["kind"] == "port" and np.hypot(x - t["x"], z - t["z"]) > tr * 0.6 and r_ < 0.18:
                             kind, w, d, sub = ("warehouse", 26, 22, "") if r_ < 0.1 else ("workshop", 16, 12, "mech:KINSALE MARINE")
-                        elif r_ < 0.55: kind, w, d, sub = "qlder", 10, 10, ""
-                        elif r_ < 0.75: kind, w, d, sub = "cottage", 8, 10, ""
-                        elif r_ < 0.86: kind, w, d, sub = "brick", 12, 13, ""
-                        elif r_ < 0.93: kind, w, d, sub = "two_storey", 11, 11, ""
-                        else: kind, w, d, sub = "qlder", 10, 10, ""
+                        else:
+                            kind, w, d, sub = island_house(t["kind"], float(dlm[int((z - Z0) / 5), int((x - X0) / 5)]), rng.random())
                     off = hs + 4.5 + d / 2
                     cx, cz = x + nx * off, z + nz * off
                     if not free(cx, cz, max(w, d) * 0.55) or road_d(cx, cz) < hs + 2.5 + min(w, d) * 0.45 or not site_ok(cx, cz, w, d):
@@ -1026,7 +1237,7 @@ def make_lots(towns, roads, h, land, river, slope):
                     if kind in ("pub", "shop", "motel", "club") and sub != "servo/1/0/Liberty" and civic: civic.pop(0)
                     elif sub == "servo/1/0/Liberty": servo = False
                     # a shed out the back of the houses
-                    if kind in ("qlder", "cottage", "brick") and rng.random() < 0.45:
+                    if kind in ("qlder", "cottage", "brick") and sub not in ("shack", "pole") and rng.random() < 0.4:
                         bx, bz = cx + nx * (d / 2 + 6), cz + nz * (d / 2 + 6)
                         if free(bx, bz, 3.5) and site_ok(bx, bz, 4, 6) and road_d(bx, bz) > 8:
                             lots.append(["shed", round(float(bx), 2), round(float(bz), 2), round(yaw + rng.uniform(-0.15, 0.15), 4), 3.6, 5.5, int(rng.integers(1, 2 ** 31 - 1))])

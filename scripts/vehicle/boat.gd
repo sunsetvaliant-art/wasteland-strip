@@ -49,6 +49,8 @@ var audio: EngineAudio
 var _lights: Array = []
 var test_thr := -2.0           # tests: drive it without anyone in it (-2: off)
 var test_steer := 0.0
+var moor := {}                 # 0.2.106: tied up / at anchor: {pos, yaw}; its lines hold it there till someone takes the helm
+var _far_t := 0.0
 
 func _init(d: Dictionary = {}) -> void:
 	design = d
@@ -63,6 +65,13 @@ func _ready() -> void:
 	var g := BoatGen.build(design)
 	look = g.node
 	add_child(look)
+	# 0.2.106: a downloaded model where there is one: the made-in-code hull stays for the collision, the floats and the
+	# seat, hidden
+	var mdl := BoatGen.model(str(design.hull)) if OS.get_environment("BOAT_CODED") == "" else null
+	if mdl:
+		for c in look.get_children():
+			if c is Node3D: (c as Node3D).visible = false
+		look.add_child(mdl)
 	seat = g.seat
 	buoy = g.buoy
 	motor_pts = g.motor_pts
@@ -309,6 +318,20 @@ func _physics_process(dt: float) -> void:
 			var r := sp / vh
 			var lift := mass * G * 0.22 * smoothstep(1.1, 2.4, r)
 			apply_force(Vector3(0, lift, 0), xf.basis * Vector3(0, 0, L * 0.1 * (1.0 - smoothstep(2.0, 3.0, r))))
+	# tied up: the lines pull it back to its spot and its heading (slack, so it still rides the swell and swings a little)
+	if not moor.is_empty():
+		if driver != null:
+			moor = {}
+		else:
+			var mp: Vector3 = moor.pos
+			var dh := Vector3(mp.x - xf.origin.x, 0.0, mp.z - xf.origin.z)
+			var slack := maxf(dh.length() - 0.4, 0.0)
+			var hv := Vector3(linear_velocity.x, 0.0, linear_velocity.z)
+			apply_central_force(dh.normalized() * slack * mass * 0.6 - hv * mass * 0.5 if dh.length() > 0.001 else -hv * mass * 0.5)
+			var fwd := xf.basis.z; fwd.y = 0.0
+			var want := Vector3(sin(float(moor.yaw)), 0.0, cos(float(moor.yaw)))
+			var err := fwd.normalized().cross(want).y
+			apply_torque(Vector3(0, err * mass * float(hull.L) * 0.4 - angular_velocity.y * mass * float(hull.L) * 0.6, 0))
 	# the motors
 	var kw_each := float(motor.kw) * 1000.0 / float(motor.n)
 	var fs := 85.0 * float(motor.kw) / float(motor.n)
@@ -361,6 +384,19 @@ func _physics_process(dt: float) -> void:
 		_wake.initial_velocity_max = 1.0 + sp * 0.35
 
 func _process(dt: float) -> void:
+	# 0.2.106: a tied-up boat a long way off sleeps (frozen where it is) till you come near
+	if not moor.is_empty():
+		_far_t -= dt
+		if _far_t <= 0.0:
+			_far_t = 1.0
+			var cam := get_viewport().get_camera_3d()
+			if cam:
+				var far := cam.global_position.distance_to(global_position) > 350.0
+				if far != freeze:
+					if far: global_transform = Transform3D(Basis(Vector3.UP, float(moor.yaw)), Vector3(moor.pos.x, global_position.y, moor.pos.z))
+					freeze = far
+					set_physics_process(not far)
+				if _wake: _wake.emitting = false
 	for e in motor_pts:
 		var node: Node3D = e[0]
 		if not is_instance_valid(node): continue

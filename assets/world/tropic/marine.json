@@ -1,0 +1,243 @@
+{
+ "structures": [
+  {
+   "kind": "jetty",
+   "a": [
+    -5492.93,
+    2.4,
+    1979.5
+   ],
+   "b": [
+    -5491.4,
+    0.0,
+    2221.5
+   ],
+   "o": {
+    "seed": 65436,
+    "width": 3.2,
+    "rails": true,
+    "thead": true
+   },
+   "w": 0.1,
+   "town": "Port Kinsale"
+  },
+  {
+   "kind": "pontoon",
+   "a": [
+    -5447.6,
+    0.81,
+    2031.22
+   ],
+   "b": [
+    -5447.02,
+    0.0,
+    2123.21
+   ],
+   "o": {
+    "seed": 65611,
+    "fingers": 6,
+    "fuel": true
+   },
+   "w": 0.1,
+   "town": "Port Kinsale"
+  },
+  {
+   "kind": "jetty",
+   "a": [
+    1479.08,
+    3.31,
+    2777.57
+   ],
+   "b": [
+    1539.49,
+    0.0,
+    2864.67
+   ],
+   "o": {
+    "seed": 54805,
+    "width": 2.6,
+    "rails": true,
+    "thead": false
+   },
+   "w": 0.1,
+   "town": "Rainbow Beach"
+  },
+  {
+   "kind": "jetty",
+   "a": [
+    -910.39,
+    2.44,
+    -7686.8
+   ],
+   "b": [
+    -828.9,
+    0.0,
+    -7735.63
+   ],
+   "o": {
+    "seed": 43208,
+    "width": 2.4,
+    "rails": false,
+    "thead": true
+   },
+   "w": 0.1,
+   "town": "Turtle Bay"
+  }
+ ],
+ "boats": [
+  {
+   "hull": "cruiser",
+   "x": -5491.35,
+   "z": 2228.4,
+   "yaw": 4.7187,
+   "moor": true
+  },
+  {
+   "hull": "fishing",
+   "x": -5487.19,
+   "z": 2214.72,
+   "yaw": 3.1479,
+   "moor": true
+  },
+  {
+   "hull": "fishing",
+   "x": -5495.69,
+   "z": 2214.77,
+   "yaw": 0.0063,
+   "moor": true
+  },
+  {
+   "hull": "runabout",
+   "x": -5487.92,
+   "z": 2202.27,
+   "yaw": 0.0063,
+   "moor": true
+  },
+  {
+   "hull": "tinny",
+   "x": -5494.58,
+   "z": 2204.67,
+   "yaw": 0.0063,
+   "moor": true
+  },
+  {
+   "hull": "punt",
+   "x": -5488.35,
+   "z": 2193.28,
+   "yaw": 3.1479,
+   "moor": true
+  },
+  {
+   "hull": "runabout",
+   "x": -5441.97,
+   "z": 2051.68,
+   "yaw": -1.5645,
+   "moor": true
+  },
+  {
+   "hull": "inflatable",
+   "x": -5441.93,
+   "z": 2058.68,
+   "yaw": 1.5771,
+   "moor": true
+  },
+  {
+   "hull": "tinny",
+   "x": -5441.88,
+   "z": 2065.68,
+   "yaw": 1.5771,
+   "moor": true
+  },
+  {
+   "hull": "yacht_s",
+   "x": -5441.84,
+   "z": 2072.68,
+   "yaw": -1.5645,
+   "moor": true
+  },
+  {
+   "hull": "superyacht",
+   "x": -5357.2,
+   "z": 2555.73,
+   "yaw": -1.7969,
+   "moor": true
+  },
+  {
+   "hull": "yacht_s",
+   "x": -5558.44,
+   "z": 2274.31,
+   "yaw": -2.0012,
+   "moor": true
+  },
+  {
+   "hull": "inflatable",
+   "x": 1540.19,
+   "z": 2860.6,
+   "yaw": 0.6064,
+   "moor": true
+  },
+  {
+   "hull": "tinny",
+   "x": 1535.58,
+   "z": 2863.91,
+   "yaw": 0.6064,
+   "moor": true
+  },
+  {
+   "hull": "runabout",
+   "x": 1535.59,
+   "z": 2853.26,
+   "yaw": 0.6064,
+   "moor": true
+  },
+  {
+   "hull": "cruiser",
+   "x": 1590.78,
+   "z": 2938.63,
+   "yaw": -1.647,
+   "moor": true
+  },
+  {
+   "hull": "fishing",
+   "x": -823.2,
+   "z": -7739.05,
+   "yaw": -2.6017,
+   "moor": true
+  },
+  {
+   "hull": "punt",
+   "x": -833.18,
+   "z": -7736.36,
+   "yaw": 2.1107,
+   "moor": true
+  },
+  {
+   "hull": "tinny",
+   "x": -829.97,
+   "z": -7731.87,
+   "yaw": 5.2523,
+   "moor": true
+  },
+  {
+   "hull": "inflatable",
+   "x": -838.96,
+   "z": -7732.87,
+   "yaw": 2.1107,
+   "moor": true
+  },
+  {
+   "hull": "yacht_s",
+   "x": -740.84,
+   "z": -7849.52,
+   "yaw": -1.7303,
+   "moor": true
+  },
+  {
+   "hull": "yacht_s",
+   "x": -715.47,
+   "z": -7750.29,
+   "yaw": -1.9326,
+   "moor": true
+  }
+ ]
+}

@@ -257,16 +257,49 @@ static func plan(kind: String, w: float, d: float, seed: int, sub := "", opts :=
 		"stumps": false, "ext_doors": [], "under": false}
 	var tint: String = ["cream", "white", "green", "blue", "yellow", "pink", "teal", "white", "cream"][rng.randi() % 9]
 	match kind:
-		"qlder":
-			p.raised = rng.randf_range(2.3, 2.7)
+		"qlder" when sub == "tropic":
+			# 0.2.106 (the island): a Far North Queensland high-set: up on tall stumps for the breeze and the wet, a
+			# verandah wrapping round, a steep pyramid roof, pale tropical colours
+			p.raised = rng.randf_range(2.6, 3.2)
 			p.stumps = true
 			p.under = true
 			p.h = 3.0
-			p.clad = "weatherboard:" + tint
-			p.roof = {"type": "hip" if rng.randf() < 0.65 else "gable", "pitch": deg_to_rad(rng.randf_range(24, 32)), "mat": "tin" if rng.randf() < 0.7 else "tin_rust"}
-			p.verandah = {"depth": rng.randf_range(2.2, 2.8), "sides": rng.randf() < 0.35}
-			if p.verandah.sides: p.verandah.depth = minf(p.verandah.depth, 1.6)     # 0.2.56: it all fits inside the roof outline
+			p.clad = "weatherboard:" + ["white", "white", "cream", "pale_blue", "sage", "yellow", "teal"][rng.randi() % 7]
+			p.roof = {"type": "hip", "pitch": deg_to_rad(rng.randf_range(30, 36)), "mat": ["tin", "tin", "tin:charcoal", "tin_rust"][rng.randi() % 4]}
+			p.verandah = {"depth": rng.randf_range(1.5, 1.8), "sides": true}
+			p.fascia = "trim:white"
 			p.floors.append({"y": 0.0, "h": 3.0, "rooms": _hall_layout(w, d, 1.2, rng, false, false)})
+		"cottage" when sub == "pole":
+			# 0.2.106 (the island): a pole house on the slope: up on tall posts, a skillion roof, timber boards, a wide deck
+			p.raised = rng.randf_range(2.4, 3.4)
+			p.stumps = true
+			p.under = true
+			p.h = 2.7
+			p.clad = "weatherboard:" + ["sage", "white", "teal", "pale_blue", "cream"][rng.randi() % 5]
+			p.roof = {"type": "skillion", "pitch": deg_to_rad(rng.randf_range(10, 15)), "mat": ["tin", "tin:charcoal", "tin:monument"][rng.randi() % 3]}
+			p.verandah = {"depth": rng.randf_range(2.4, 3.0), "sides": false}
+			p.fascia = "trim:charcoal"
+			p.floors.append({"y": 0.0, "h": 2.7, "rooms": _open_layout(w, d, rng)})
+		"brick" when sub == "besser":
+			# 0.2.106 (the island): a 1970s besser-block house: rendered block painted white or cream, a low tin roof
+			# with a wide overhang, a carport-verandah
+			p.raised = 0.35
+			p.h = 2.6
+			p.clad = ["plaster:white", "plaster:white", "plaster:cream", "plaster:sand"][rng.randi() % 4]
+			p.roof = {"type": "hip" if rng.randf() < 0.6 else "gable", "pitch": deg_to_rad(rng.randf_range(10, 15)), "mat": ["tin", "tin:charcoal", "tin_rust"][rng.randi() % 3]}
+			p.verandah = {"depth": rng.randf_range(2.0, 2.6), "sides": false}
+			p.fascia = "trim:" + ["white", "charcoal", "woodland"][rng.randi() % 3]
+			p.floors.append({"y": 0.0, "h": 2.6, "rooms": _open_layout(w, d, rng)})
+		"two_storey" when sub == "highset":
+			# 0.2.106 (the island): a high-set with the ground floor built in: block below, boards above, the verandah
+			# up top all round under a steep roof
+			p.raised = 0.3
+			p.h = 2.6
+			p.clad = "weatherboard:" + ["white", "cream", "pale_blue", "sage"][rng.randi() % 4]
+			p.roof = {"type": "hip", "pitch": deg_to_rad(rng.randf_range(26, 32)), "mat": ["tin", "tin:charcoal"][rng.randi() % 2]}
+			p.fascia = "trim:white"
+			p.floors.append({"y": 0.0, "h": 2.6, "rooms": _hall_layout(w, d, 2.2, rng, true, false)})
+			p.floors.append({"y": 2.9, "h": 2.6, "rooms": _hall_layout(w, d, 2.2, rng, true, true)})
 		"cottage" when sub == "shack":
 			# a 1960s timber beach shack: small, on low stumps, painted boards or fibro, a skillion or low gable tin roof,
 			# a little front deck
@@ -303,6 +336,16 @@ static func plan(kind: String, w: float, d: float, seed: int, sub := "", opts :=
 			p.roof = {"type": "hip" if rng.randf() < 0.8 else "gable", "pitch": deg_to_rad(rng.randf_range(20, 24)), "mat": r[1][rng.randi() % 2]}
 			p.fascia = r[2][rng.randi() % 2]
 			p.floors.append({"y": 0.0, "h": 2.7, "rooms": _open_layout(w, d, rng) if rng.randf() < 0.7 else _hall_layout(w, d, 1.2, rng, false, false)})
+		"qlder":
+			p.raised = rng.randf_range(2.3, 2.7)
+			p.stumps = true
+			p.under = true
+			p.h = 3.0
+			p.clad = "weatherboard:" + tint
+			p.roof = {"type": "hip" if rng.randf() < 0.65 else "gable", "pitch": deg_to_rad(rng.randf_range(24, 32)), "mat": "tin" if rng.randf() < 0.7 else "tin_rust"}
+			p.verandah = {"depth": rng.randf_range(2.2, 2.8), "sides": rng.randf() < 0.35}
+			if p.verandah.sides: p.verandah.depth = minf(p.verandah.depth, 1.6)     # 0.2.56: it all fits inside the roof outline
+			p.floors.append({"y": 0.0, "h": 3.0, "rooms": _hall_layout(w, d, 1.2, rng, false, false)})
 		"cottage":
 			p.raised = rng.randf_range(0.5, 0.9)
 			p.stumps = true
