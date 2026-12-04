@@ -783,6 +783,13 @@
    "date": "2026-12-04",
    "size": 28583808,
    "notes": "Each town its own plan: Port Kinsale on the water (seawall, wharf, main street with shops and angle parking), Rainbow Beach along its beach, Turtle Bay round its bay, Cassowary Creek a ribbon village; the island checked over and fixed"
+  },
+  {
+   "file": "patch_0.2.0_0109.pck",
+   "version": "0.2.109",
+   "date": "2026-12-04",
+   "size": 29356104,
+   "notes": "Scav outposts in real buildings (boarded up, sandbags, razor wire, lookout); a fringing reef grown by real rules with ~3,800 bommies; sunlight caustics on the sea floor; ruts in the sand and mud"
   }
  ],
  "full": {
