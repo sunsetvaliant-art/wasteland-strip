@@ -853,6 +853,13 @@
    "date": "2026-12-05",
    "size": 129340,
    "notes": "Car physics a third cheaper; finer stutter reports for the zombie spawner"
+  },
+  {
+   "file": "patch_0.2.0_0119.pck",
+   "version": "0.2.119",
+   "date": "2026-12-05",
+   "size": 206236,
+   "notes": "Melee hits what the weapon touches: aim where you want it to land, hit-stop, limb reactions, limbs wear through (F6 shows each swing)"
   }
  ],
  "full": {
