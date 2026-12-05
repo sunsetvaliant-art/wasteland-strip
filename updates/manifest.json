@@ -811,6 +811,13 @@
    "date": "2026-12-05",
    "size": 925464,
    "notes": "A new workshop window for crafting (tabs for each station, recipe cards with pictures, what you've got against what it takes). Four trade benches to build: carpenter's, mechanic's workstation, gunsmith's and farmer's potting bench, each with its own recipes, including new ones (tools from scrap with a gas torch, sawn planks, seeds, preserves, every calibre of ammo). Pictures for 86 items that had none."
+  },
+  {
+   "file": "patch_0.2.0_0113.pck",
+   "version": "0.2.113",
+   "date": "2026-12-05",
+   "size": 241628,
+   "notes": "Movement: inertia blending between animations, feet that sit on slopes and steps, shoulders no longer shrugged up, a new jump (no more knee tuck or running in the air) and landings that give. Zombies: hits carry each weapon's real momentum, so the body reacts where it's hit, stumbles back, or goes down (a .303 to the leg, a sledgehammer, or when it's lost its balance)."
   }
  ],
  "full": {
