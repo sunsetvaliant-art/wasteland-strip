@@ -957,6 +957,11 @@ static func fixture(key: String) -> Node3D:
 	return holder
 
 static func _box(g, m: String, ax: float, ay: float, az: float, bx: float, by: float, bz: float) -> void:
+	# 0.2.114: plain colours go to the one vertex-coloured surface (a draw call for the lot, not one per colour)
+	var f := BuildGen.flat(m)
+	if not f.is_empty():
+		g.col = f[1]
+		m = f[0]
 	g.aabb(m, Vector3(ax, ay, az), Vector3(bx, by, bz), false)
 
 ## Rows of things on a shelf from xa to xb at height y, front to back za..zb: widths about wd, heights hmin to hmax

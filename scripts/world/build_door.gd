@@ -14,7 +14,10 @@ var _angle := 0.0
 var width := 0.82
 var _snd: AudioStreamPlayer3D
 
-func setup(p: Node3D, w: float, h: float, mat: Material, glass := false) -> void:
+static var _knob_mat: StandardMaterial3D
+static var _glass_cache := {}
+
+func setup(p: Node3D, w: float, h: float, mat: Material, glass := false, ext := true) -> void:
 	pivot = p
 	width = w
 	leaf_w = w
@@ -27,41 +30,41 @@ func setup(p: Node3D, w: float, h: float, mat: Material, glass := false) -> void
 	mi.mesh = bm
 	mi.material_override = mat
 	mi.position = Vector3(w * 0.5, h * 0.5, 0)
+	# 0.2.114 (the processor): an inside door is only drawn close, an outside one to 90 m (was 110 for all)
+	mi.visibility_range_end = 90.0 if ext else Buildings.INSIDE_R
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ext else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("cull_tuned", true)
 	add_child(mi)
 	if glass:
-		# a shop door: a timber frame round a big pane
-		bm.size = Vector3(w, h, 0.045)
-		mi.mesh = null
-		var fr := [[Vector3(w * 0.5, 0.18, 0), Vector3(w, 0.36, 0.045)], [Vector3(w * 0.5, h - 0.06, 0), Vector3(w, 0.12, 0.045)],
-			[Vector3(0.05, h * 0.5, 0), Vector3(0.1, h, 0.045)], [Vector3(w - 0.05, h * 0.5, 0), Vector3(0.1, h, 0.045)],
-			[Vector3(w * 0.5, 1.05, 0), Vector3(w, 0.06, 0.045)]]
-		for e in fr:
-			var fm := MeshInstance3D.new()
-			var fb := BoxMesh.new()
-			fb.size = e[1]
-			fm.mesh = fb
-			fm.material_override = mat
-			fm.position = e[0]
-			add_child(fm)
-		var gl := MeshInstance3D.new()
-		var gb := BoxMesh.new()
-		gb.size = Vector3(w - 0.2, h - 0.48, 0.008)
-		gl.mesh = gb
-		gl.material_override = BuildGen.mat("glass")
-		gl.position = Vector3(w * 0.5, 0.36 + (h - 0.48) * 0.5, 0)
-		add_child(gl)
+		# a shop door: a timber frame round a big pane (0.2.114: one mesh, two surfaces; it was six meshes a door)
+		var key := Vector2i(roundi(w * 100), roundi(h * 100))
+		if not _glass_cache.has(key):
+			var g := BuildGen.Geo.new()
+			for e in [[Vector3(w * 0.5, 0.18, 0), Vector3(w, 0.36, 0.045)], [Vector3(w * 0.5, h - 0.06, 0), Vector3(w, 0.12, 0.045)],
+					[Vector3(0.05, h * 0.5, 0), Vector3(0.1, h, 0.045)], [Vector3(w - 0.05, h * 0.5, 0), Vector3(0.1, h, 0.045)],
+					[Vector3(w * 0.5, 1.05, 0), Vector3(w, 0.06, 0.045)]]:
+				g.box("frame", Transform3D(Basis(), e[0]), e[1], false)
+			g.box("glass", Transform3D(Basis(), Vector3(w * 0.5, 0.36 + (h - 0.48) * 0.5, 0)), Vector3(w - 0.2, h - 0.48, 0.008), false)
+			_glass_cache[key] = g.commit(false)
+		var am: ArrayMesh = _glass_cache[key]
+		mi.mesh = am
+		mi.position = Vector3.ZERO
+		mi.material_override = null
+		for si in am.get_surface_count():
+			mi.set_surface_override_material(si, BuildGen.mat("glass") if am.surface_get_name(si) == "glass" else mat)
 	var knob := MeshInstance3D.new()
 	var km := BoxMesh.new()
 	km.size = Vector3(0.05, 0.05, 0.14)
 	knob.mesh = km
-	var kmat := StandardMaterial3D.new()
-	kmat.albedo_color = Color(0.55, 0.5, 0.4)
-	kmat.metallic = 0.8
-	kmat.roughness = 0.4
-	knob.material_override = kmat
+	if _knob_mat == null:
+		_knob_mat = StandardMaterial3D.new()
+		_knob_mat.albedo_color = Color(0.55, 0.5, 0.4)
+		_knob_mat.metallic = 0.8
+		_knob_mat.roughness = 0.4
+	knob.material_override = _knob_mat
 	knob.position = Vector3(w - 0.08, 1.0, 0)
 	knob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	knob.visibility_range_end = 40.0
+	knob.visibility_range_end = 25.0
 	add_child(knob)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()

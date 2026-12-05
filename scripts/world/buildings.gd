@@ -1219,10 +1219,36 @@ func _flat_col(key: String) -> Color:
 
 ## 0.2.68 (frame rate): the little things in a building that had no draw distance get one, by size, and the smallest
 ## stop casting shadows. A town was ~3700 draw calls, half of them shadow passes of furniture nobody could see.
+## 0.2.114 (frame rate, a laptop's processor): what's inside a building (its Props) is only drawn close: every mesh
+## in draw distance is checked and queued on the processor each frame, walls or no walls, and a street of houses had
+## ~2000 of them out to 110 m (266 of them stoves). Furniture now 40 m, the small things 25 m, and none of it casts
+## the sun's shadow (it's under a roof).
+const INSIDE_R := 40.0
+const INSIDE_SMALL_R := 25.0
 static func _cull_tune(root: Node) -> void:
 	for nd in root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := nd as GeometryInstance3D
-		if gi.visibility_range_end > 0.0 or gi.has_meta("cull_tuned"): continue
+		if gi.has_meta("cull_tuned"): continue
+		var inside := false
+		var up: Node = gi.get_parent()
+		for k in 5:
+			if up == null or up == root: break
+			if str(up.name) == "Props":
+				inside = true
+				break
+			up = up.get_parent()
+		if inside:
+			gi.set_meta("cull_tuned", true)
+			var ab0 := gi.get_aabb()
+			var sc0 := gi.global_basis.get_scale()
+			var big0 := maxf(ab0.size.x * sc0.x, maxf(ab0.size.y * sc0.y, ab0.size.z * sc0.z))
+			var r := INSIDE_SMALL_R if big0 < 0.5 else INSIDE_R
+			if gi.visibility_range_end <= 0.0 or gi.visibility_range_end > r:
+				gi.visibility_range_end = r
+				gi.visibility_range_end_margin = 4.0
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
+		if gi.visibility_range_end > 0.0: continue
 		gi.set_meta("cull_tuned", true)
 		var ab := gi.get_aabb()
 		var sc := gi.global_basis.get_scale()

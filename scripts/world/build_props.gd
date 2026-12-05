@@ -187,14 +187,22 @@ static func work(budget_us: int) -> void:
 		if FIX.has(key) and not _nomerge and key != "vat" and not (node is RigidBody3D) and not bt.is_empty():
 			# a fixture that stays put: its mesh goes into one shared mesh for the building (a draw call per material,
 			# not per shelf), a batch at a time
-			bt.items.append([key, (node as Node3D).transform * Transform3D(Basis(), job[2])])
+			bt.items.append([key, (node as Node3D).transform * Transform3D(Basis(), job[2]), bool(job[5])])
 		else:
 			var vis := _make(key, job[3])
 			vis.position = job[2]
 			if not job[5]:
-				# indoors the sun's shadows off the furniture aren't worth a draw call in every shadow split
+				# indoors the sun's shadows off the furniture aren't worth a draw call in every shadow split, and (0.2.114)
+				# it's only drawn up close: walls or not, everything in draw distance costs the processor every frame
 				for gi in vis.find_children("*", "GeometryInstance3D", true, false):
-					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					var g3 := gi as GeometryInstance3D
+					g3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					var ab := g3.get_aabb()
+					var r := Buildings.INSIDE_SMALL_R if maxf(ab.size.x, maxf(ab.size.y, ab.size.z)) * vis.scale.x < 0.5 else Buildings.INSIDE_R
+					if g3.visibility_range_end <= 0.0 or g3.visibility_range_end > r:
+						g3.visibility_range_end = r
+						g3.visibility_range_end_margin = 4.0
+					g3.set_meta("cull_tuned", true)
 			(node as Node3D).add_child(vis)
 			if key == "bed":
 				var bb: AABB = dims("bed")[1]
@@ -205,6 +213,7 @@ static func work(budget_us: int) -> void:
 				var mi := MeshInstance3D.new()
 				mi.mesh = g.commit()
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.visibility_range_end = Buildings.INSIDE_R
 				(node as Node3D).add_child(mi)
 		if not bt.is_empty():
 			bt.left -= 1
@@ -240,13 +249,15 @@ static func _flush(bt: Dictionary) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (0.2.114) a batch that's all indoors is only drawn close: a shop's fit-out to 35 m, other fixtures to 45; one
+	# with anything outdoors in it (a tank, a hoist) still to 150
 	var near := false
+	var out := false
 	for it in bt.items:
-		if str(it[0]).begins_with("sf_"):
-			near = true
-			break
-	mi.visibility_range_end = 45.0 if near else 150.0
-	mi.visibility_range_end_margin = 5.0 if near else 10.0
+		if str(it[0]).begins_with("sf_"): near = true
+		if it.size() > 2 and bool(it[2]): out = true
+	mi.visibility_range_end = 150.0 if out else (35.0 if near else 45.0)
+	mi.visibility_range_end_margin = 10.0 if out else 4.0
 	(bt.holder as Node3D).add_child(mi)
 	bt.items.clear()
 

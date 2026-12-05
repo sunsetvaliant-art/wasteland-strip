@@ -25,6 +25,11 @@ static func mesh(kind: String) -> ArrayMesh:
 	return m
 
 static func _b(g, m: String, ax: float, ay: float, az: float, bx: float, by: float, bz: float) -> void:
+	# 0.2.114: plain colours go to the one vertex-coloured surface (a draw call for the lot, not one per colour)
+	var f := BuildGen.flat(m)
+	if not f.is_empty():
+		g.col = f[1]
+		m = f[0]
 	g.aabb(m, Vector3(ax, ay, az), Vector3(bx, by, bz), false)
 
 static func _legs(g, m: String, x0: float, x1: float, z0: float, z1: float, h: float, t := 0.07) -> void:

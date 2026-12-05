@@ -773,4 +773,11 @@ From the user's lists and the docs:
   Gun.momentum() = BULLET_P[calibre] * GUN_K (12) / pellets, per pellet that hit; Melee WEAPONS "p" * MELEE_K (3);
   NPC._react: dv = J / MASS (72), balance (2.2, back at 0.9/s, legs count 1.8x) -> knock_down below 0 or dv >= 2.4,
   stumble (knock_t, push, mx_z_stumble / mx_z_flinch) from 0.3. Tests: tools/_poseshot.gd, tools/_zhittest.gd.
+- 0114 (CPU in town): Buildings.INSIDE_R 40 / INSIDE_SMALL_R 25 for anything under a building's Props (BuildProps.work
+  sets it on indoor props as they load, Buildings._cull_tune catches the rest), no sun shadows indoors; indoor fixture
+  batches 45 m (shop fit-outs 35), batches with anything outdoors 150; BuildDoor.setup(..., ext): inside doors 40 m,
+  outside 90; glass shop doors one cached mesh; window sashes 90 m. BuildGen "vc" / "vcm" / "vcl": vertex-coloured
+  plain / metal / unshaded materials, Geo.col sets the colour, BuildGen.flat(key) maps a plain finish to one (ShopFit
+  and BenchLook use it). tools/_cpuprobe.gd (PROBE_AT=x,z): frame times, ticking nodes (PROBE_SPLIT=1 times them),
+  meshes within draw distance and who owns them.
 

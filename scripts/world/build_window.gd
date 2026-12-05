@@ -70,7 +70,7 @@ func _sash(glass: Material, frame: Material, _z: float) -> Node3D:
 	for si in am.get_surface_count():
 		mi.set_surface_override_material(si, glass if am.surface_get_name(si) == "glass" else frame)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 140.0
+	mi.visibility_range_end = 90.0          # 0.2.114: was 140 (two of these a window, every window in town)
 	n.add_child(mi)
 	return n
 

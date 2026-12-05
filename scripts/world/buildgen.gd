@@ -150,6 +150,15 @@ static func mat(key: String) -> Material:
 		"dirt":
 			m.albedo_color = Color(0.36, 0.3, 0.22)
 			m.roughness = 1.0
+		"vc", "vcm", "vcl":
+			# 0.2.114: one material for all the plain painted / steel / lit boxes of a fit-out, their colours carried in
+			# the vertices (Geo.col), so a shop's shelves of stock are one draw call instead of one per colour
+			m.vertex_color_use_as_albedo = true
+			m.vertex_color_is_srgb = false          # flat() hands over linear colours (the same in every renderer)
+			m.albedo_color = Color.WHITE
+			m.roughness = 0.42 if base == "vcm" else 0.6
+			m.metallic = 0.6 if base == "vcm" else 0.0
+			if base == "vcl": m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_:
 			var t: Array = TEX.get(base, TEX["plaster"])
 			var dir := "res://assets/ph/tex/%s/%s" % [t[0], t[0]]
@@ -180,12 +189,34 @@ static func mat(key: String) -> Material:
 	_mats[key] = m
 	return m
 
+## 0.2.114: a plain finish's key as one of the shared vertex-coloured ones: [vc key, colour], or [] if it's textured,
+## see-through or otherwise its own thing (timber, glass, a mirror)
+static var _flat := {}
+static func flat(key: String) -> Array:
+	if _flat.has(key): return _flat[key]
+	var out := []
+	var m := mat(key) as StandardMaterial3D
+	if m and m.albedo_texture == null and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not m.emission_enabled \
+			and key.split(":")[0] not in ["mirror", "glass", "glass_dark", "glass_lead", "glass_lead2"]:
+		var c := m.albedo_color.srgb_to_linear()
+		c.a = 1.0
+		var parts := key.split(":")
+		if parts[0] == "steel" and parts.size() > 1:
+			# tinted steel is painted steel (white shop shelving), not bare metal
+			out = ["vc", (TINTS.get(parts[1], Color.WHITE) * Color(0.88, 0.88, 0.88)).srgb_to_linear()]
+		elif m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED: out = ["vcl", c]
+		elif m.metallic > 0.45: out = ["vcm", c]
+		else: out = ["vc", c]
+	_flat[key] = out
+	return out
+
 # ------------------------------------------------------------------------------------------------ geometry sink
 class Geo:
 	var xf := Transform3D()       # applied to everything added (several buildings into one mesh)
 	var sts := {}                 # material key -> SurfaceTool
 	var shapes: Array = []        # [Transform3D, Vector3 size] collision boxes
 	var tris := PackedVector3Array()   # extra collision triangles (roofs)
+	var col := Color.WHITE        # 0.2.114: the colour given to the "vc" surfaces' vertices
 
 	func _st(mk: String) -> SurfaceTool:
 		if not sts.has(mk):
@@ -200,7 +231,9 @@ class Geo:
 			var t := b; b = c; c = t
 			var tu := ub; ub = uc; uc = tu
 		var wn := (xf.basis * n).normalized()
+		var vc := mk.begins_with("vc")
 		for p in [[a, ua], [b, ub], [c, uc]]:
+			if vc: s.set_color(col)
 			s.set_normal(wn)
 			s.set_uv(p[1])
 			s.add_vertex(xf * (p[0] as Vector3))
@@ -967,7 +1000,7 @@ static func build(p: Dictionary, ground: Callable) -> Node3D:
 		var leaf := BuildDoor.new()
 		leaf.key = "d%d" % di
 		pv.add_child(leaf)
-		leaf.setup(pv, DOOR_W - 0.04, DOOR_H - 0.03, mat("door:" + ("white" if dd.ext else "cream")), dd.get("glass", false))
+		leaf.setup(pv, DOOR_W - 0.04, DOOR_H - 0.03, mat("door:" + ("white" if dd.ext else "cream")), dd.get("glass", false), bool(dd.ext))
 		di += 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p.seed) + 77
