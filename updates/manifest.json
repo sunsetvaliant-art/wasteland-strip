@@ -797,6 +797,13 @@
    "date": "2026-12-04",
    "size": 271008,
    "notes": "Real ruts on all soft ground: the deformable sand and mud from the test strips now works on island beaches, wet sand, mud flats and the Tweed's cane and river mud. Tyres press it down by pressure and load, spinning ones dig, the sides heap up and the ruts stay. The painted rut marks are gone."
+  },
+  {
+   "file": "patch_0.2.0_0111.pck",
+   "version": "0.2.111",
+   "date": "2026-12-05",
+   "size": 469528,
+   "notes": "Shops fitted out like real stores: each kind of shop (fish and chips, pizza, cafe, bakery, butcher, fruit and veg, bottle shop, chemist, newsagent, hardware, clothes, surf, tackle, barber, bank, servo, IGA) has its own layout with counters, registers, fryers, display cases, fridges, shelving and gondolas. Island buildings no longer overlap. Pause menu scrolls. Tyre screech and the bottom-left key list removed. Benchmark now says what's really holding the frame rate back and what each effect costs your graphics card."
   }
  ],
  "full": {
