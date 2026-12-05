@@ -758,4 +758,10 @@ From the user's lists and the docs:
   GPU time against the frame time (Prof.perf too). Per-leg game jobs from Prof.totals; then _gpu_survey toggles each
   environment effect, sun shadows and the 10 biggest children of Main, 45 frames each, and lists the ms each saves.
 - 0111: tyre screech removed (TyreFX); pause menu buttons in a ScrollContainer; Forge boat ghost uses BoatGen.model.
+- 0112: Workshop. Items.RECIPES carry "station": "" (anywhere), "fire", "bench" (carpenter's, the old workbench key),
+  "mech", "gunbench", "farmbench"; Items.STATIONS lists them in tab order with names. BasePiece.BENCHES are drawn by
+  BenchLook.mesh(kind) (scripts/base/bench_look.gd, one cached Geo mesh each; boxes() are collision only) and their
+  look-at menu calls CraftUI.open_at(kind). CraftUI (scripts/craft/craft_ui.gd): tabs, recipe cards with ItemIcons,
+  detail panel, Make / Make 5. tools/make_icons.gd now renders modelless items from ToolModels.make or its stand-ins
+  (ONLY=id,id). Shots: tools/_benchshot.gd (autoload X; benches.png, craft_mech.png, craft_gun.png).
 

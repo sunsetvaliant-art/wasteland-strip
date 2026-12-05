@@ -153,36 +153,64 @@ const DEFS := {
 
 # Making things (N). Everything's known from the start. needs are used up, tools aren't.
 const RECIPES := {
-	"bandage": {"out": "bandage", "n": 2, "needs": {"cloth": 2}},
-	# fire and food (0.2.45): "station" is what has to be close by (BasePiece: bench, a lit fire)
+	# 0.2.112: by where they're made. No "station": anywhere. "fire": a lit campfire. The benches you build with M:
+	# "bench" the carpenter's, "mech" the mechanic's workstation, "gunbench" the gunsmith's, "farmbench" the farmer's
+	# potting bench. Tools are needed but not used up.
+	# --- anywhere
+	"bandage": {"out": "bandage", "n": 2, "needs": {"cloth": 2}, "note": "Torn into strips."},
+	"medkit": {"out": "medkit", "needs": {"bandage": 3, "cloth": 2, "tape": 1}},
+	"rope": {"out": "rope", "needs": {"cloth": 3}, "note": "Rags twisted and plaited."},
 	"flint": {"out": "flint", "needs": {"rock": 1, "scrap": 1}, "note": "Strike the steel on the rock to light a fire."},
 	"wood": {"out": "wood", "needs": {"stick": 4}, "note": "A bundle of sticks does for firewood."},
-	"axe": {"out": "hatchet", "needs": {"scrap": 3, "stick": 2, "tape": 1}, "station": "bench"},
+	"plank": {"out": "plank", "n": 2, "needs": {"scrap": 1, "rope": 1}, "note": "Lashed together from offcuts. A carpenter's bench does it properly."},
+	"campfire_kit": {"out": "rock", "n": 6, "needs": {"brick": 3}, "tools": ["hammer"], "note": "Broken bricks make fire-ring stones."},
+	"pack_small": {"out": "pack_small", "needs": {"cloth": 6, "rope": 1}},
+	"molotov": {"out": "molotov", "needs": {"bottle": 1, "cloth": 1}, "tools": ["jerry_fuel"], "note": "Filled from a jerry can of fuel (the can isn't used up)."},
+	# --- the campfire
 	"cook_meat": {"out": "meat_cooked", "needs": {"meat_raw": 1}, "station": "fire"},
 	"boil_water": {"out": "water_bottle", "needs": {"water_dirty": 1}, "station": "fire", "note": "Boiled, it's safe to drink."},
 	"stew": {"out": "stew", "needs": {"veg": 2, "food_can": 1, "water_bottle": 1}, "station": "fire"},
-	"campfire_kit": {"out": "rock", "n": 6, "needs": {"brick": 3}, "tools": ["hammer"], "note": "Broken bricks make fire-ring stones."},
-	"medkit": {"out": "medkit", "needs": {"bandage": 3, "cloth": 2, "tape": 1}},
-	"rope": {"out": "rope", "needs": {"cloth": 3}},
-	"nails": {"out": "nails", "needs": {"scrap": 2}, "tools": ["hammer"]},
-	"tin_sheet": {"out": "tin_sheet", "needs": {"scrap": 4}, "tools": ["hammer"]},
-	"plank": {"out": "plank", "n": 2, "needs": {"scrap": 1, "rope": 1}, "note": "Lashed together from offcuts."},
-	"torch": {"out": "torch", "needs": {"scrap": 2, "wire": 1}},
-	"pack_small": {"out": "pack_small", "needs": {"cloth": 6, "rope": 1}},
-	"molotov": {"out": "molotov", "needs": {"bottle": 1, "cloth": 1}, "tools": ["jerry_fuel"], "note": "Filled from a jerry can of fuel (the can isn't used up)."},
-	"ammo_12g": {"out": "ammo_12g", "n": 6, "needs": {"gunpowder": 1, "brass": 2, "scrap": 1}},
-	"ammo_303": {"out": "ammo_303", "n": 8, "needs": {"gunpowder": 1, "brass": 3}},
-	"ammo_762": {"out": "ammo_762", "n": 8, "needs": {"gunpowder": 1, "brass": 3}},
-	"ammo_357": {"out": "ammo_357", "n": 8, "needs": {"gunpowder": 1, "brass": 2}},
-	"ammo_45": {"out": "ammo_45", "n": 8, "needs": {"gunpowder": 1, "brass": 2}},
-	"ammo_9mm": {"out": "ammo_9mm", "n": 10, "needs": {"gunpowder": 1, "brass": 2}},
-	"ammo_44": {"out": "ammo_44", "n": 8, "needs": {"gunpowder": 1, "brass": 2}},
-	"ammo_762x39": {"out": "ammo_762x39", "n": 8, "needs": {"gunpowder": 1, "brass": 3}},
-	"ammo_556": {"out": "ammo_556", "n": 10, "needs": {"gunpowder": 1, "brass": 3}},
-	"ammo_3006": {"out": "ammo_3006", "n": 8, "needs": {"gunpowder": 1, "brass": 3}},
-	"ammo_762x54": {"out": "ammo_762x54", "n": 8, "needs": {"gunpowder": 1, "brass": 3}},
-	"ammo_4440": {"out": "ammo_4440", "n": 8, "needs": {"gunpowder": 1, "brass": 2}},
+	# --- the carpenter's bench
+	"saw_planks": {"out": "plank", "n": 3, "needs": {"wood": 2}, "tools": ["hacksaw"], "station": "bench", "note": "Split and sawn to boards."},
+	"axe": {"out": "hatchet", "needs": {"scrap": 3, "stick": 2, "tape": 1}, "station": "bench", "note": "A head ground from scrap on a turned handle."},
+	"bat": {"out": "bat", "needs": {"plank": 2}, "tools": ["knife"], "station": "bench", "note": "Shaved down from a couple of boards."},
+	"kindling": {"out": "stick", "n": 6, "needs": {"plank": 1}, "tools": ["hatchet"], "station": "bench"},
+	"crate_boards": {"out": "plank", "n": 2, "needs": {"wood": 1, "nails": 1}, "tools": ["hammer"], "station": "bench", "note": "Offcuts nailed up into usable boards."},
+	# --- the mechanic's workstation
+	"nails": {"out": "nails", "needs": {"scrap": 2}, "tools": ["hammer"], "station": "mech"},
+	"tin_sheet": {"out": "tin_sheet", "needs": {"scrap": 4}, "tools": ["hammer"], "station": "mech", "note": "Panel-beaten flat."},
+	"wire": {"out": "wire", "n": 2, "needs": {"scrap": 1}, "tools": ["pliers"], "station": "mech", "note": "Stripped out of old looms."},
+	"torch": {"out": "torch", "needs": {"scrap": 2, "wire": 1}, "station": "mech"},
+	"spanner": {"out": "spanner", "needs": {"scrap": 2}, "tools": ["gas_torch"], "station": "mech"},
+	"tyre_iron": {"out": "tyre_iron", "needs": {"scrap": 3}, "tools": ["gas_torch"], "station": "mech"},
+	"crowbar": {"out": "crowbar", "needs": {"scrap": 4}, "tools": ["gas_torch", "hammer"], "station": "mech"},
+	"machete": {"out": "machete", "needs": {"scrap": 3, "cloth": 1}, "tools": ["gas_torch"], "station": "mech", "note": "Cut from a leaf spring, the handle wrapped in rag."},
+	"sledge": {"out": "sledge", "needs": {"scrap": 6, "stick": 2}, "tools": ["gas_torch"], "station": "mech"},
+	"towbar": {"out": "towbar", "needs": {"scrap": 8}, "tools": ["gas_torch", "wrench"], "station": "mech"},
+	# --- the gunsmith's bench
+	"gunpowder": {"out": "gunpowder", "needs": {"wood": 2, "rock": 1}, "station": "gunbench", "note": "Charcoal and what's in the shed, ground fine."},
+	"ammo_12g": {"out": "ammo_12g", "n": 6, "needs": {"gunpowder": 1, "brass": 2, "scrap": 1}, "station": "gunbench"},
+	"ammo_22": {"out": "ammo_22", "n": 20, "needs": {"gunpowder": 1, "brass": 2}, "station": "gunbench"},
+	"ammo_303": {"out": "ammo_303", "n": 8, "needs": {"gunpowder": 1, "brass": 3}, "station": "gunbench"},
+	"ammo_762": {"out": "ammo_762", "n": 8, "needs": {"gunpowder": 1, "brass": 3}, "station": "gunbench"},
+	"ammo_357": {"out": "ammo_357", "n": 8, "needs": {"gunpowder": 1, "brass": 2}, "station": "gunbench"},
+	"ammo_45": {"out": "ammo_45", "n": 8, "needs": {"gunpowder": 1, "brass": 2}, "station": "gunbench"},
+	"ammo_9mm": {"out": "ammo_9mm", "n": 10, "needs": {"gunpowder": 1, "brass": 2}, "station": "gunbench"},
+	"ammo_44": {"out": "ammo_44", "n": 8, "needs": {"gunpowder": 1, "brass": 2}, "station": "gunbench"},
+	"ammo_762x39": {"out": "ammo_762x39", "n": 8, "needs": {"gunpowder": 1, "brass": 3}, "station": "gunbench"},
+	"ammo_556": {"out": "ammo_556", "n": 10, "needs": {"gunpowder": 1, "brass": 3}, "station": "gunbench"},
+	"ammo_3006": {"out": "ammo_3006", "n": 8, "needs": {"gunpowder": 1, "brass": 3}, "station": "gunbench"},
+	"ammo_762x54": {"out": "ammo_762x54", "n": 8, "needs": {"gunpowder": 1, "brass": 3}, "station": "gunbench"},
+	"ammo_4440": {"out": "ammo_4440", "n": 8, "needs": {"gunpowder": 1, "brass": 2}, "station": "gunbench"},
+	# --- the farmer's potting bench
+	"seeds": {"out": "seeds", "n": 3, "needs": {"veg": 1}, "tools": ["knife"], "station": "farmbench", "note": "Saved from the best of the crop, dried on the bench."},
+	"preserves": {"out": "food_can", "n": 2, "needs": {"veg": 3, "scrap": 1, "water_bottle": 1}, "station": "farmbench", "note": "Bottled and sealed: it keeps."},
+	"jerky": {"out": "long_life", "needs": {"meat_cooked": 2, "veg": 1}, "station": "farmbench", "note": "Dried and packed for the road."},
+	"sacking": {"out": "cloth", "n": 3, "needs": {"stick": 6}, "station": "farmbench", "note": "Bark and cane fibre woven rough."},
 }
+## the stations, in the order the crafting window shows them: [key, name, short name]
+const STATIONS := [["", "Anywhere", "ANYWHERE"], ["fire", "a lit campfire", "CAMPFIRE"], ["bench", "a carpenter's bench", "CARPENTER"],
+	["mech", "a mechanic's workstation", "MECHANIC"], ["gunbench", "a gunsmith's bench", "GUNSMITH"], ["farmbench", "a farmer's potting bench", "FARMER"]]
 const GUN_AMMO := {"enfield": "ammo_303", "slr": "ammo_762", "python": "ammo_357", "sawnoff": "ammo_12g", "dbshotgun": "ammo_12g", "rem870": "ammo_12g", "hunter": "ammo_762", "magnum45": "ammo_45",
 	"ruger1022": "ammo_22", "lever": "ammo_44", "glock": "ammo_9mm", "sks": "ammo_762x39",
 	"ak47": "ammo_762x39", "ar15": "ammo_556", "mini14": "ammo_556", "garand": "ammo_3006", "mosin": "ammo_762x54", "win1873": "ammo_4440",

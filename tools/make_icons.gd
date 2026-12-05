@@ -38,8 +38,7 @@ func _init() -> void:
 	for id in Items.DEFS:
 		if only.size() and not id in only:
 			continue
-		if not Items.DEFS[id].has("model") and Items.DEFS[id].kind != "gun":
-			continue          # hand-drawn (bandage, clothes): tools/draw_icons.py
+		# 0.2.112: no model: the made-in-code one the world shows (ToolModels), or a built stand-in (clothes)
 		var d: Dictionary = Items.DEFS[id]
 		var holder := Node3D.new()
 		sv.add_child(holder)
@@ -59,7 +58,12 @@ func _init() -> void:
 			spin.add_child(vis)
 			vis.rotation_degrees = Vector3(18, -28, 0)
 		else:
-			vis = _stand_in(id, d)
+			var tm := ToolModels.make(id)
+			if tm:
+				vis = tm
+				vis.rotation_degrees = Vector3(18, -28, 0)
+			else:
+				vis = _stand_in(id, d)
 			spin.add_child(vis)
 		await process_frame
 		# lie the model's long side along the icon's long side
@@ -127,9 +131,66 @@ func _stand_in(id: String, d: Dictionary) -> Node3D:
 		tail.rotation_degrees = Vector3(10, 30, -10)
 		root.add_child(tail)
 		return root
+	# 0.2.112: food, the tow bar, the mounted gun, hats and footwear
+	var prim := func(mesh: Mesh, c: Color, pos: Vector3, rot := Vector3.ZERO, rough := 0.9) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat.call(c, rough)
+		mi.position = pos
+		mi.rotation_degrees = rot
+		root.add_child(mi)
+	var bx := func(sz: Vector3) -> BoxMesh:
+		var bm := BoxMesh.new(); bm.size = sz; return bm
+	var cyl := func(r: float, h: float, r2 := -1.0) -> CylinderMesh:
+		var cm := CylinderMesh.new(); cm.top_radius = r; cm.bottom_radius = r if r2 < 0.0 else r2; cm.height = h; return cm
+	var sph := func(r: float) -> SphereMesh:
+		var sm := SphereMesh.new(); sm.radius = r; sm.height = r * 2.0; return sm
+	match id:
+		"meat_raw", "meat_cooked":
+			var c := Color(0.68, 0.16, 0.14) if id == "meat_raw" else Color(0.42, 0.24, 0.12)
+			prim.call(bx.call(Vector3(0.22, 0.05, 0.15)), c, Vector3.ZERO, Vector3(0, 15, 0))
+			prim.call(bx.call(Vector3(0.18, 0.02, 0.03)), Color(0.92, 0.88, 0.8) if id == "meat_raw" else Color(0.55, 0.4, 0.25), Vector3(0, 0.03, 0.05), Vector3(0, 15, 0))
+			return root
+		"veg":
+			prim.call(sph.call(0.06), Color(0.3, 0.55, 0.18), Vector3(-0.06, 0, 0))
+			prim.call(sph.call(0.05), Color(0.85, 0.2, 0.12), Vector3(0.05, 0, 0.03))
+			prim.call(cyl.call(0.025, 0.16, 0.005), Color(0.95, 0.5, 0.1), Vector3(0.02, 0, -0.06), Vector3(90, 30, 0))
+			return root
+		"stew":
+			prim.call(cyl.call(0.1, 0.06, 0.07), Color(0.55, 0.56, 0.58), Vector3.ZERO, Vector3.ZERO, 0.4)
+			prim.call(cyl.call(0.09, 0.01), Color(0.5, 0.3, 0.14), Vector3(0, 0.03, 0))
+			return root
+		"towbar":
+			prim.call(bx.call(Vector3(0.5, 0.05, 0.05)), Color(0.15, 0.15, 0.16), Vector3.ZERO, Vector3.ZERO, 0.5)
+			prim.call(bx.call(Vector3(0.08, 0.04, 0.12)), Color(0.15, 0.15, 0.16), Vector3(0.27, 0.0, 0.0), Vector3.ZERO, 0.5)
+			prim.call(sph.call(0.025), Color(0.7, 0.7, 0.72), Vector3(0.29, 0.05, 0.0), Vector3.ZERO, 0.3)
+			return root
+		"gun_mount":
+			prim.call(bx.call(Vector3(0.6, 0.06, 0.06)), Color(0.12, 0.12, 0.11), Vector3.ZERO, Vector3.ZERO, 0.5)
+			prim.call(bx.call(Vector3(0.12, 0.1, 0.09)), Color(0.12, 0.12, 0.11), Vector3(-0.18, 0.02, 0), Vector3.ZERO, 0.5)
+			prim.call(cyl.call(0.015, 0.3), Color(0.3, 0.3, 0.3), Vector3(-0.1, -0.17, 0), Vector3.ZERO, 0.5)
+			return root
+		"hat_cap", "hat_beanie", "hat_bucket", "hat_fedora":
+			var hc: Color = {"hat_cap": Color(0.15, 0.25, 0.5), "hat_beanie": Color(0.55, 0.1, 0.1), "hat_bucket": Color(0.75, 0.68, 0.5), "hat_fedora": Color(0.35, 0.27, 0.2)}[id]
+			prim.call(sph.call(0.09), hc, Vector3.ZERO)
+			if id == "hat_cap": prim.call(bx.call(Vector3(0.12, 0.01, 0.08)), hc, Vector3(0, -0.03, 0.1))
+			elif id != "hat_beanie": prim.call(cyl.call(0.15, 0.01), hc, Vector3(0, -0.03, 0))
+			return root
+		"boots_work", "shoes_runners", "shoes_leather", "boots_rubber", "thongs":
+			var fc: Color = {"boots_work": Color(0.4, 0.27, 0.15), "shoes_runners": Color(0.9, 0.9, 0.92), "shoes_leather": Color(0.15, 0.1, 0.07),
+				"boots_rubber": Color(0.1, 0.12, 0.1), "thongs": Color(0.15, 0.4, 0.75)}[id]
+			for k in 2:
+				var x := -0.07 + k * 0.14
+				prim.call(bx.call(Vector3(0.1, 0.04 if id == "thongs" else 0.08, 0.26)), fc, Vector3(x, 0, 0))
+				if id in ["boots_work", "boots_rubber"]: prim.call(bx.call(Vector3(0.1, 0.14, 0.11)), fc, Vector3(x, 0.1, -0.07))
+				prim.call(bx.call(Vector3(0.105, 0.015, 0.265)), Color(0.08, 0.08, 0.08), Vector3(x, -0.045, 0))
+			return root
 	# clothes: a folded garment, colour by item, a collar or waistband stripe, a couple of buttons
 	var col: Color = {"shirt_flanno": Color(0.62, 0.16, 0.12), "shirt_work": Color(0.95, 0.55, 0.08), "jacket_army": Color(0.3, 0.33, 0.2),
-		"pants_jeans": Color(0.2, 0.28, 0.45), "pants_cargo": Color(0.42, 0.38, 0.27)}.get(id, Color(0.4, 0.4, 0.4))
+		"pants_jeans": Color(0.2, 0.28, 0.45), "pants_cargo": Color(0.42, 0.38, 0.27), "shirt_tee": Color(0.85, 0.85, 0.82),
+		"shirt_singlet": Color(0.15, 0.3, 0.6), "shirt_drill": Color(0.2, 0.3, 0.5), "hoodie": Color(0.3, 0.3, 0.32),
+		"shorts_stubbies": Color(0.15, 0.2, 0.32), "pants_trackies": Color(0.12, 0.14, 0.2), "overalls": Color(0.2, 0.32, 0.55),
+		"shirt_polo": Color(0.1, 0.45, 0.3), "shorts_board": Color(0.9, 0.45, 0.15)}.get(id, Color(0.4, 0.4, 0.4))
 	var body := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.05, 0.3)

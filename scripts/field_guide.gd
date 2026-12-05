@@ -35,15 +35,16 @@ const PAGES := [
 • To light it: [b]2 firewood[/b] and a [b]lighter[/b] or [b]flint[/b] (rock + scrap, [b]N[/b]). Look at it, [b]F[/b] > Light fire.
 • A lit fire cooks meat, boils water and makes stew. It burns down: feed it more wood.
 • At night the light is seen a long way off."""],
-	["Making things", """[b]N[/b] opens what you can make from what you carry. Some need a [b]workbench[/b] or a [b]lit fire[/b] close by, some a tool (a hammer).
-• Bandage: 2 cloth · Medkit: 3 bandages, 2 cloth, tape · Rope: 3 cloth
-• Flint: a rock and scrap · Firewood: 4 sticks · Torch: 2 scrap, wire
-• Nails, tin sheet: scrap and a hammer · Planks: scrap and rope
-• Hatchet: 3 scrap, 2 sticks, tape (at a workbench)
-• Ammunition: gunpowder and brass (military crates, air drops)
-• Molotov: a bottle, cloth, and a jerry can of fuel"""],
+	["Making things", """[b]N[/b] opens the workshop: a tab for each place things get made, lit when you're standing at one. Tools are needed but not used up.
+• [b]Anywhere[/b]: bandages, first aid kits, rope, flint and steel, firewood, lashed planks, a small pack, petrol bombs
+• [b]Campfire[/b]: cooked meat, boiled water, stew
+• [b]Carpenter's bench[/b]: sawn planks (a hacksaw), the axe, cricket bats (a knife), kindling (an axe)
+• [b]Mechanic's workstation[/b]: nails and tin (a hammer), wire (pliers), torches, and with a gas torch: spanners, tyre irons, crowbars, machetes, sledgehammers, a tow bar
+• [b]Gunsmith's bench[/b]: gunpowder, and every calibre reloaded from powder and spent cases
+• [b]Farmer's potting bench[/b]: seeds from vegies (a knife), preserves, dried rations, sacking"""],
 	["Building a base", """[b]M[/b] opens building: walls, doorways, windows, floors, stairs, and the stations:
-• [b]Workbench[/b] (4 planks, nails, 2 scrap): for tools and better gear.
+• [b]Carpenter's bench[/b] (4 planks, nails, 2 scrap) · [b]Mechanic's workstation[/b] (8 scrap, 2 planks, 2 nails)
+• [b]Gunsmith's bench[/b] (4 planks, 4 scrap, nails) · [b]Farmer's potting bench[/b] (5 planks, nails)
 • [b]Campfire[/b] (6 rocks): cooking and boiling.
 • [b]Vegie garden[/b] (3 planks, nails): grow your own food.
 • [b]Storage crate[/b] (4 planks, nails): keep what you can't carry.

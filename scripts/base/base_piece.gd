@@ -3,17 +3,21 @@ extends StaticBody3D
 ## One piece of something you built: a floor, a wall, a doorway, a window wall, a half wall, stairs, a storage crate.
 ## Wood, tin or brick. Zombies beat on it until it gives way.
 
-const KINDS := ["wall", "doorway", "window", "half", "floor", "stairs", "crate", "bench", "fire", "garden", "stand"]
+const KINDS := ["wall", "doorway", "window", "half", "floor", "stairs", "crate", "bench", "mech", "gunbench", "farmbench", "fire", "garden", "stand"]
+## 0.2.112: the trade benches (the old workbench is the carpenter's): drawn in detail, one mesh each
+const BENCHES := ["bench", "mech", "gunbench", "farmbench"]
 ## pieces that come in one material only, with their own cost (the work stations and the crate)
-const FIXED := {"crate": {"plank": 4, "nails": 1}, "bench": {"plank": 4, "nails": 1, "scrap": 2}, "fire": {"rock": 6}, "garden": {"plank": 3, "nails": 1}, "stand": {"scrap": 10, "nails": 1}}
+const FIXED := {"crate": {"plank": 4, "nails": 1}, "bench": {"plank": 4, "nails": 1, "scrap": 2}, "mech": {"scrap": 8, "plank": 2, "nails": 2},
+	"gunbench": {"plank": 4, "scrap": 4, "nails": 1}, "farmbench": {"plank": 5, "nails": 1}, "fire": {"rock": 6}, "garden": {"plank": 3, "nails": 1}, "stand": {"scrap": 10, "nails": 1}}
 const FIRE_BURN := 480.0        # seconds a fire burns on one lot of wood
 const GROW := 1200.0            # seconds from seed to vegies
-const NAMES := {"wall": "Wall", "doorway": "Doorway", "window": "Window wall", "half": "Half wall", "floor": "Floor / roof", "stairs": "Stairs", "crate": "Storage crate", "bench": "Workbench", "fire": "Campfire", "garden": "Vegie garden", "stand": "Engine stand"}
+const NAMES := {"wall": "Wall", "doorway": "Doorway", "window": "Window wall", "half": "Half wall", "floor": "Floor / roof", "stairs": "Stairs", "crate": "Storage crate", "bench": "Carpenter's bench", "mech": "Mechanic's workstation", "gunbench": "Gunsmith's bench",
+	"farmbench": "Farmer's potting bench", "fire": "Campfire", "garden": "Vegie garden", "stand": "Engine stand"}
 const TIERS := ["wood", "tin", "brick"]
 const HP := {"wood": 250.0, "tin": 500.0, "brick": 1000.0}
 const MAT := {"wood": "timber", "tin": "tin:grey", "brick": "brick"}
 const BASE_COST := {"wood": {"plank": 3, "nails": 1}, "tin": {"tin_sheet": 2, "plank": 1, "nails": 1}, "brick": {"brick": 6}}
-const SCALE := {"wall": 1.0, "doorway": 1.0, "window": 1.0, "half": 0.5, "floor": 1.0, "stairs": 2.0, "crate": 1.0, "bench": 1.0, "fire": 1.0, "garden": 1.0, "stand": 1.0}
+const SCALE := {"wall": 1.0, "doorway": 1.0, "window": 1.0, "half": 0.5, "floor": 1.0, "stairs": 2.0, "crate": 1.0, "bench": 1.0, "mech": 1.0, "gunbench": 1.0, "farmbench": 1.0, "fire": 1.0, "garden": 1.0, "stand": 1.0}
 
 var kind := "wall"
 var tier := "wood"
@@ -39,7 +43,10 @@ static func boxes(k: String) -> Array:
 			var ang := atan2(2.8, 6.0)
 			return [[Vector3(0, 1.4 - 0.07, 0), Vector3(3.0, 0.14, sqrt(36.0 + 7.84)), Basis(Vector3.RIGHT, -ang)]]
 		"crate": return [[Vector3(0, 0.35, 0), Vector3(1.1, 0.7, 0.7), I]]
-		"bench": return [[Vector3(0, 0.86, 0), Vector3(1.8, 0.08, 0.75), I], [Vector3(0, 0.42, 0), Vector3(1.7, 0.8, 0.65), I]]
+		"bench": return [[Vector3(0, 0.45, 0), Vector3(2.0, 0.9, 0.75), I], [Vector3(1.55, 0.4, 0.1), Vector3(0.9, 0.8, 0.4), I]]
+		"mech": return [[Vector3(-0.25, 0.45, 0), Vector3(2.0, 0.9, 0.75), I], [Vector3(1.15, 0.55, -0.05), Vector3(0.7, 1.1, 0.5), I], [Vector3(-0.25, 1.4, -0.36), Vector3(2.0, 1.0, 0.04), I]]
+		"gunbench": return [[Vector3(0, 0.45, 0), Vector3(1.8, 0.9, 0.7), I], [Vector3(0, 1.45, -0.33), Vector3(1.8, 1.1, 0.04), I]]
+		"farmbench": return [[Vector3(0, 0.45, 0), Vector3(1.8, 0.9, 0.65), I], [Vector3(0, 1.3, -0.27), Vector3(1.8, 0.8, 0.12), I]]
 		"fire": return [[Vector3(0, 0.1, 0), Vector3(1.1, 0.2, 1.1), I]]
 		"garden": return [[Vector3(0, 0.2, 0), Vector3(2.4, 0.4, 1.2), I]]
 		"stand": return [[Vector3(0, 0.04, 0), Vector3(1.2, 0.08, 0.9), I], [Vector3(0, 0.45, -0.3), Vector3(0.1, 0.8, 0.1), I], [Vector3(0, 0.8, -0.18), Vector3(0.3, 0.06, 0.3), I]]
@@ -56,6 +63,14 @@ func setup(k: String, t: String, ghost := false) -> void:
 	if k == "garden": mat = BuildGen.mat("timber")
 	if k == "stand": mat = EngineKit.mat("red")
 	for b in boxes(k):
+		if k in BENCHES and not ghost:
+			var cs0 := CollisionShape3D.new()
+			var bs0 := BoxShape3D.new()
+			bs0.size = b[1]
+			cs0.shape = bs0
+			cs0.transform = Transform3D(b[2], b[0])
+			add_child(cs0)
+			continue
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = b[1]
@@ -73,7 +88,7 @@ func setup(k: String, t: String, ghost := false) -> void:
 		add_child(cs)
 	if ghost: return
 	add_to_group("base_pieces")
-	if k in ["bench", "fire", "garden", "stand"]:
+	if k in BENCHES or k in ["fire", "garden", "stand"]:
 		add_to_group("stations")
 		if not has_meta("st"): set_meta("st", {})
 		_dress()
@@ -126,10 +141,13 @@ func lit() -> bool:
 
 ## the look of it beyond its boxes: tools on the bench, stones and logs in the fire, soil in the bed
 func _dress() -> void:
+	if kind in BENCHES:
+		var mi := MeshInstance3D.new()
+		mi.mesh = BenchLook.mesh(kind)
+		mi.visibility_range_end = 200.0
+		add_child(mi)
+		return
 	match kind:
-		"bench":
-			for q in [[Vector3(-0.5, 0.95, 0.0), Vector3(0.3, 0.1, 0.2), "steel"], [Vector3(0.4, 0.94, 0.1), Vector3(0.5, 0.08, 0.12), "timber"], [Vector3(0.75, 1.15, -0.3), Vector3(0.08, 0.5, 0.08), "steel"]]:
-				_box(q[0], q[1], q[2])
 		"fire":
 			for i in 9:
 				var a := TAU * i / 9.0
@@ -227,8 +245,8 @@ func _process(_dt: float) -> void:
 func menu(p) -> Array:
 	var out := []
 	match kind:
-		"bench":
-			out.append(["Use workbench", func(): _craft(p), true, ""])
+		"bench", "mech", "gunbench", "farmbench":
+			out.append(["Use the " + NAMES[kind].to_lower(), func(): _craft(p), true, ""])
 		"fire":
 			if lit():
 				out.append(["Cook", func(): _craft(p), true, ""])
@@ -252,7 +270,7 @@ func menu(p) -> Array:
 
 func _craft(p) -> void:
 	var cu = p.get_tree().current_scene.get("craft_ui")
-	if cu: cu.toggle()
+	if cu: cu.open_at(kind)
 
 func _light(p) -> void:
 	if not Settings.creative(): p.inv.take("wood", 2)

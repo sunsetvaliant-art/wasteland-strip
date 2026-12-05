@@ -2,7 +2,25 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0111, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0112, 2026-12-05.
+
+## The workshop: a better crafting window and the trade benches 2026-12-05 (0112)
+User (12:18): "Can you also improve the crafting menu so it is more easthetically pleasing? And I think we need the
+different crafting stations, like the mechanic work station, a farmers work bench, a gun work bench and a carpenters
+bench for all the appropriate tools in the game."
+- [x] 0112 Crafting window (N) redone as a workshop: a tab for each place things are made (anywhere, campfire,
+      carpenter, mechanic, gunsmith, farmer), lit when you're standing at one; the recipes as cards with pictures
+      (dimmed when you're short), the ones you can make first; on the right the picked one with what it takes against
+      what you've got, the tools, where, and Make / Make 5. Using a bench opens it on that bench's tab
+- [x] 0112 Four trade benches to build (M): the carpenter's bench (the old workbench, so any you've built become one),
+      the mechanic's workstation, the gunsmith's bench and the farmer's potting bench, each drawn with its trade's
+      gear (vice and saws and chisels; pegboard of spanners and a red roll cabinet; reloading press, powder tins and a
+      rifle rack; seedling trays, pots and a watering can)
+- [x] 0112 Recipes sorted by trade, with new ones: sawn planks, cricket bats, kindling (carpenter); wire, spanners,
+      tyre irons, crowbars, machetes, sledgehammers, a tow bar (mechanic, most needing a gas torch); gunpowder, .22 and
+      every other calibre (gunsmith); seeds from vegies, preserves, dried rations, sacking (farmer)
+- [x] 0112 Inventory pictures for the 86 items that never had one (the newer guns and ammo, tools, materials, food,
+      clothes)
 
 ## Shop fit-outs, boats, pause menu, the benchmark 2026-12-05 (0111)
 User (11:11, with a bug report and a benchmark): "No sketchfab boat models replace the coded ones you put in the first
@@ -1499,7 +1517,7 @@ owSpawnPatrol) still has the code; its strip game is still in it behind ?strip.
 - [ ] Simulation-spec suspension with visible shocks, springs, arms, sway bars
 - [ ] Waiting on user: car files Bare_Bones_Muscle and Rustbound_Chevy_Relic
 ### Survival, base, enemies (half 2 of the 0.3 design, docs/DESIGN_0.3.md)
-- [ ] Work stations (bench, forge/welder, kitchen, garage, ammo press)
+- [ ] Work stations (bench, forge/welder, kitchen, garage, ammo press) (0112: carpenter, mechanic, gunsmith and farmer benches; still to come: a kitchen, the garage as a station)
 - [ ] Harvesting: trees, rocks, wrecks/junk, animals, plants/cane
 - [ ] Doors and gates for base doorways; spikes, barbed wire, traps, turrets, lights, alarms
 - [ ] Cooking, boiling water, farming
