@@ -839,6 +839,13 @@
    "date": "2026-12-05",
    "size": 418420,
    "notes": "Taped torch in the craft menu (T switches it), Drive takes the wheel, smoother forest driving and town frame rate"
+  },
+  {
+   "file": "patch_0.2.0_0117.pck",
+   "version": "0.2.117",
+   "date": "2026-12-05",
+   "size": 419084,
+   "notes": "Smoother flying and driving: plants, zombies, animals and towns left behind no longer stall the frame"
   }
  ],
  "full": {
