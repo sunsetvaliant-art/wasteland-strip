@@ -1117,7 +1117,9 @@ func _physics_process_inner(dt: float) -> void:
 		w.vy = v.dot(side_v)
 		w.fwd = fwd
 		w.sidev = side_v
+	var _dt0 := Prof.t()
 	_driveline(dt)
+	Prof.add("car driveline", _dt0)
 	# ---- apply everything
 	for w in wheels:
 		if not w.contact or w.N <= 0.0:
@@ -1326,19 +1328,30 @@ func _surface(w: Dictionary) -> void:
 		if _terrain == null:
 			var m = get_tree().current_scene
 			if m and "terrain" in m: _terrain = m.terrain
-		var id := 0
-		if _terrain and _terrain.data:
-			var t: Vector3 = _terrain.data.get_texture_id(w.point)
-			if not is_nan(t.x):
-				id = int(t.y) if t.z > 0.5 else int(t.x)
-		surf = TERRAIN_SURF[clampi(id, 0, TERRAIN_SURF.size() - 1)]
-		w.tsoft = str(TERRAIN_SOFT.get(id, ""))
+		# 0.2.118: what's under the tyre is looked up when it's rolled 25 cm onto new ground (the texture and the road
+		# mask, every wheel every tick, were a third of a car's physics)
+		var gk := Vector2i(roundi(w.point.x * 4.0), roundi(w.point.z * 4.0))
+		if w.get("gk") != gk:
+			w.gk = gk
+			var id := 0
+			if _terrain and _terrain.data:
+				var t: Vector3 = _terrain.data.get_texture_id(w.point)
+				if not is_nan(t.x):
+					id = int(t.y) if t.z > 0.5 else int(t.x)
+			var road := false
+			var m2 = get_tree().current_scene
+			if m2 and m2.get("roads") and m2.roads.has_method("on_road") and m2.roads.on_road(w.point.x, w.point.z):
+				road = true
+			w.g_id = id
+			w.g_road = road
+		var gid: int = w.g_id
+		surf = TERRAIN_SURF[clampi(gid, 0, TERRAIN_SURF.size() - 1)]
+		w.tsoft = str(TERRAIN_SOFT.get(gid, ""))
 		if w.tsoft != "":
 			surf = SoftGround.surface_of(w.tsoft, tread_k(), float(w.tsink), float(w.r))
 			surf[2] = float(surf[2]) + 0.6 * float(w.belly)
 		# the road skin has no collision: on the seal if the road mask says so
-		var m2 = get_tree().current_scene
-		if m2 and m2.get("roads") and m2.roads.has_method("on_road") and m2.roads.on_road(w.point.x, w.point.z):
+		if w.g_road:
 			surf = [0.95, 0.76, 0.013, "seal"]
 			w.tsoft = ""
 	elif c and (c.is_in_group("corpses") or c is PhysicalBone3D or (c is RigidBody3D and (c as RigidBody3D).mass < 120.0)):
@@ -1420,6 +1433,20 @@ func _driveline(dt: float) -> void:
 		w.fx = 0.0
 		w.fy = 0.0
 	var load_acc := 0.0
+	# 0.2.118: the driven axles and their wheel pairs, worked out once a tick, not every sub-step (a dictionary and
+	# a filter per sub-step, eight sub-steps, 120 ticks a second)
+	var pairs := []
+	for w in driven:
+		var found := false
+		for pr in pairs:
+			if (pr[0] as Dictionary).axle == w.axle:
+				pr.append(w)
+				found = true
+				break
+		if not found: pairs.append([w])
+	var n_ax := maxi(1, pairs.size())
+	for w in wheels:
+		w.I_w = WHEEL_I * pow(float(w.r) / 0.33, 3.0)
 	for s in SUBSTEPS:
 		# wheel speed the gearbox sees (diff carrier average)
 		var w_avg := 0.0
@@ -1456,13 +1483,9 @@ func _driveline(dt: float) -> void:
 		load_acc += clamp(t_c / max(t_full, 1.0), -1.0, 1.0)
 		# torque to the wheels through the diffs
 		var t_axle_total: float = t_c * R * eff
-		var axles_d := {}
-		for w in driven:
-			axles_d[w.axle] = true
-		var per_axle: float = t_axle_total / max(1, axles_d.size())
+		var per_axle: float = t_axle_total / n_ax
 		for w in wheels: w.dN = 0.0
-		for ai in axles_d:
-			var pair := driven.filter(func(w): return w.axle == ai)
+		for pair in pairs:
 			var kind_d: String = pair[0].a.get("diff", "open")
 			# a live axle's pinion torque tries to roll the housing: it loads one rear tyre and lifts the other
 			# (the one-wheel peel: an open diff spins the light side and the loaded one keeps the car straight)
@@ -1525,7 +1548,7 @@ func _driveline(dt: float) -> void:
 			# 0.2.59: a big wheel's heavier (a tractor's rear is ~40 kg m2), and the tyre can pull the wheel to rolling
 			# speed but not past it in one step (big, heavily loaded wheels shook back and forth at a standstill, which
 			# read as wheelspin)
-			var I_w: float = WHEEL_I * pow(float(w.r) / 0.33, 3.0)
+			var I_w: float = w.I_w
 			var om_d: float = w.omega + h * t_drive / I_w
 			var om: float = om_d - h * fx * w.r / I_w
 			if w.contact:

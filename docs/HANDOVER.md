@@ -806,4 +806,9 @@ From the user's lists and the docs:
   air drops, floods, storms, rocks, road furniture, coral, terrain occluders, wrecks, roadside, island features.
   tools/_vegdrive.gd: VD_X / VD_Z / VD_DX / VD_DZ / VD_V, VD_FLY (no fast flag), VD_NOCOLL; prints slow frames with
   node-count change. tools/_spawntest.gd: a zombie's cost step by step.
+- 0118: Car._surface terrain branch caches the texture id and road-mask result per wheel (w.gk = point on a 25 cm grid,
+  w.g_id, w.g_road). Car._driveline builds `pairs` (driven wheels by axle) and w.I_w once per tick. Prof
+  "car driveline"; ZombieDirector Prof "zombie spawn one" / "zombie spawn drop". Tests: tools/_cartime.gd (CT_KIND:
+  a car driven in circles at Turtle Bay with the player in it, cost per tick; gtute / redpickup don't pull away in it,
+  vhute does), tools/_goodtest.gd (the spawner's ground checks: all microseconds).
 

@@ -26,7 +26,9 @@ func _process(dt: float) -> void:
 var _queue: Array = []          # 0.2.117: a group comes in one a frame (three at once was 140 ms here)
 func _process_timed(dt: float) -> void:
 	if not _queue.is_empty():
+		var _st := Prof.t()
 		_spawn(_queue.pop_front())
+		Prof.add("zombie spawn one", _st)
 		return
 	_t -= dt
 	if _t > 0.0 or main == null or main.player == null:
@@ -40,6 +42,7 @@ func _process_timed(dt: float) -> void:
 	var who: Array = main.net.all_players() if main.net and main.net.online() else [main.player]
 	var pick = who[rng.randi() % who.size()]
 	var me: Vector3 = pick.vehicle.global_position if pick.vehicle else pick.global_position
+	var _lt := Prof.t()
 	live = live.filter(func(n): return is_instance_valid(n))
 	var alive := 0
 	for n in live:
@@ -50,6 +53,7 @@ func _process_timed(dt: float) -> void:
 			n.free_body()
 		elif not n.dead:
 			alive += 1
+	Prof.add("zombie spawn drop", _lt)
 	# more of them about at night
 	var want := target_count * (1.0 + 1.2 * (SkyCycle.inst.night if SkyCycle.inst else 0.0))
 	if alive >= int(want) * who.size():

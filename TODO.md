@@ -2,7 +2,24 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0117, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0118, 2026-12-05.
+
+## Car physics cost, roads on steep ground 2026-12-05 (0118)
+User (22:00): bug report 211257 "Caught it mid stutter, whats killing us here?" (donuts in Turtle Bay: "car physics"
+13-21 ms a frame, 19 fps) and 212018 "These roads are suffering from bad placement over polygon terrainitis. What can
+we do?" (Cassowary Creek, the road leaning hard across a steep hillside). Asked about using Dead Island's zombies,
+animations and physics (own copy, personal use only): not lifting its files; build the feel ourselves instead.
+- [x] 0118 Car physics a third cheaper: what's under each tyre (terrain texture, road mask) looked up when it's rolled
+      onto new ground instead of every wheel every tick (was a third of the car's time); the driveline's axle pairs
+      worked out once a tick, not in each of its eight sub-steps. 0.85 -> 0.59 ms a tick here (120 ticks a second)
+- [x] 0118 F9 reports split the zombie spawner ("zombie spawn one", "zombie spawn drop"): a 115-150 ms spike in
+      "zombie spawns" on your laptop that doesn't show here
+- [ ] Roads on steep side slopes: the island's ground is 5 m triangles and the road's painted onto them, so across a
+      hillside the seal leans with the facets. Fix: a level road surface of its own (a ribbon at the road's graded
+      level, with collision) over ground cut a little below it. Waiting on the go-ahead
+- [ ] Car physics: the driveline (eight sub-steps a tick) is the other half: move it off dictionaries onto plain arrays
+- [ ] Dead Island-style zombies, our own way: limbs that go floppy where they're hit (partial ragdoll blended over the
+      animation), a stagger and get-up set, hit zones. Waiting on the go-ahead
 
 ## Frame rate flying the Forge and driving: more hitches found 2026-12-05 (0117)
 User (19:34, bug reports 184610 "What about now? fps?" 8 fps, and 184637 "FPS here, im flying at 25m/s" 9 fps, both
