@@ -804,6 +804,13 @@
    "date": "2026-12-05",
    "size": 469528,
    "notes": "Shops fitted out like real stores: each kind of shop (fish and chips, pizza, cafe, bakery, butcher, fruit and veg, bottle shop, chemist, newsagent, hardware, clothes, surf, tackle, barber, bank, servo, IGA) has its own layout with counters, registers, fryers, display cases, fridges, shelving and gondolas. Island buildings no longer overlap. Pause menu scrolls. Tyre screech and the bottom-left key list removed. Benchmark now says what's really holding the frame rate back and what each effect costs your graphics card."
+  },
+  {
+   "file": "patch_0.2.0_0112.pck",
+   "version": "0.2.112",
+   "date": "2026-12-05",
+   "size": 925464,
+   "notes": "A new workshop window for crafting (tabs for each station, recipe cards with pictures, what you've got against what it takes). Four trade benches to build: carpenter's, mechanic's workstation, gunsmith's and farmer's potting bench, each with its own recipes, including new ones (tools from scrap with a gas torch, sawn planks, seeds, preserves, every calibre of ammo). Pictures for 86 items that had none."
   }
  ],
  "full": {
