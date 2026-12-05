@@ -846,6 +846,13 @@
    "date": "2026-12-05",
    "size": 419084,
    "notes": "Smoother flying and driving: plants, zombies, animals and towns left behind no longer stall the frame"
+  },
+  {
+   "file": "patch_0.2.0_0118.pck",
+   "version": "0.2.118",
+   "date": "2026-12-05",
+   "size": 129340,
+   "notes": "Car physics a third cheaper; finer stutter reports for the zombie spawner"
   }
  ],
  "full": {
