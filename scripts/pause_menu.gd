@@ -38,18 +38,24 @@ func setup(m) -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	# left column: title + main buttons
+	# 0.2.111: in a scroller (wheel or the bar) so Quit's never off the bottom of a short window
+	var sc := ScrollContainer.new()
+	sc.anchor_left = 0.0; sc.anchor_right = 0.0; sc.anchor_top = 0.0; sc.anchor_bottom = 1.0
+	sc.offset_left = 80.0; sc.offset_right = 80.0 + 360.0; sc.offset_top = 60.0; sc.offset_bottom = -30.0
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	root.add_child(sc)
 	home = VBoxContainer.new()
-	home.position = Vector2(80, 140)
-	home.custom_minimum_size = Vector2(320, 0)
+	home.custom_minimum_size = Vector2(330, 0)
 	home.add_theme_constant_override("separation", 10)
-	root.add_child(home)
+	sc.add_child(home)
 	var title := Label.new()
 	title.text = "WASTELAND"
 	title.add_theme_font_size_override("font_size", 46)
 	title.add_theme_color_override("font_color", ACCENT)
 	home.add_child(title)
 	var ver := Label.new()
-	ver.text = "v%s%s" % [Boot.version, ("  ·  " + ", ".join(Boot.patches_loaded)) if Boot.patches_loaded.size() else ""]
+	ver.text = "v%s%s" % [Boot.version, ("  ·  %d patches" % Boot.patches_loaded.size()) if Boot.patches_loaded.size() else ""]
 	ver.modulate = Color(1, 1, 1, 0.6)
 	home.add_child(ver)
 	home.add_child(_spacer(24))

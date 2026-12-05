@@ -67,9 +67,9 @@ Pick high ground near a creek: water close, a view of who's coming."""],
 • The main road goes right round; tracks run out to the points.
 • [b]Air drops[/b] come down about once a day: follow the red smoke. Others will be heading for it too."""],
 	["Keys", """[b]Moving[/b]: WASD, Shift sprint, Ctrl crouch, Space jump, Alt dodge, V camera
-[b]Using[/b]: F use / open / pick up, I inventory, N make, M build, B bandage, T torch, X throw
+[b]Using[/b]: F use / open / pick up, MMB carry, I inventory, N make, M build, B bandage, T torch, X throw, Z Forge (creative)
 [b]Fighting[/b]: LMB fire / swing, RMB aim, R reload, H gun away, Q kick
-[b]Driving[/b]: W/S, Space handbrake, Q/E gears, L lights, K under the bonnet
+[b]Driving[/b]: W gas (Shift+W floors it), S brake, Space handbrake, Q/E gears, L lights, V cab view, [ ] seat height, K under the bonnet
 [b]The rest[/b]: J this guide, Esc menu (the map's in the Forge in creative), F9 send a bug report, F3 frame-rate"""],
 ]
 

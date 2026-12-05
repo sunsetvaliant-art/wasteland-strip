@@ -824,18 +824,8 @@ func _build_hud() -> void:
 	combat_hud = CombatHUD.new()
 	cl.add_child(combat_hud)
 	combat_hud.setup(self)
-	var hint := Label.new()
-	hint.text = "WASD move · mouse look · Shift sprint · Ctrl crouch · Space jump · V camera · F get in/out · Z Forge · Esc menu\nGuns: LMB fire · RMB aim · R reload · wheel switch · H gun away / out   Hand to hand (gun away): LMB swing · Q kick · X throw · Alt dodge\nI inventory (right-click a hammer or spanner: Hold it, then RMB opens its menu) · N make · M build · K under the bonnet · F pick up / open · B bandage · MMB carry · F9 bug report\nDriving: W gas (Shift+W floors it) · S brake · Space handbrake · Q / E gears · L lights · V cab view · [ ] seat height · F3 debug"
-	hint.anchor_top = 1.0
-	hint.anchor_bottom = 1.0
-	hint.position = Vector2(14, -90)
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	hint.add_theme_constant_override("outline_size", 4)
-	cl.add_child(hint)
-	var t := create_tween().set_loops()
-	t.tween_interval(12.0)
-	t.tween_callback(func(): hint.visible = false)
+	# 0.2.111: the white key list along the bottom left is gone (the user asked); the keys are in the field guide (J)
+	# and the pause menu's Settings > Controls
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("debug"):

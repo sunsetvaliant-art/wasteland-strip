@@ -742,3 +742,20 @@ From the user's lists and the docs:
   (assets.get_albedo_array_rid via RenderingServer.material_set_param), darker and (mud) glossier with depth.
   SOFT_OFF=1 turns it off. Tests: tools/_softpatchtest.gd (autoload X, WASTELAND_AUTOPLAY; drives a ute 32/14 psi on
   sand and on mud), tools/_softshot.gd (pictures, /tmp/shots/soft_*.png). The 0072 test strips are unchanged.
+- 0111: ShopFit (scripts/world/shop_fit.gd): BuildProps.furnish hands a main-street shop's "shop" room (p.kind "shop",
+  servos included) to ShopFit.fit before the old rules. Format from p.front.name then p.front.title (KEYS), else p.sub.
+  Ctx (per room): door centre from the widest non-window S op, `far` = the side away from it, a decompression rect
+  inside the door; helpers put / wall_run (modules along a wall, skipping ops) / gondolas (rows front to back) /
+  door_counter (counter along the far wall by the door, staff room behind) / counter_line (food counter across, flip-top
+  gap at the far end) / tables / window_bench / lights. ShopFit.FIX fixtures are merged into BuildProps.FIX (static var,
+  FIX0 is the old table) and built by ShopFit.fixture (boxes, deterministic per key: they're cached and batched);
+  NICE names them for the look-at menu. Batches holding sf_ fixtures are drawn to 45 m (each stock colour is a
+  surface). SHOPFIT_OFF=1 = the old rules; SHOPFIT_LOG=1 prints each shop, =2 every placement. Test:
+  tools/_shopfittest.gd (SFT_AT=x,z).
+- 0111: Buildings._fix_overlaps (island only): the generator's overlapping lots (10, e.g. the fire station 0.5 m into
+  the IGA) narrowed along the separating axis and shifted clear at load; lots_ver unchanged (saves still apply).
+- 0111: Benchmark: Performance TIME_PROCESS is Godot's max over the last second, not the frame; the verdict is now the
+  GPU time against the frame time (Prof.perf too). Per-leg game jobs from Prof.totals; then _gpu_survey toggles each
+  environment effect, sun shadows and the 10 biggest children of Main, 45 frames each, and lists the ms each saves.
+- 0111: tyre screech removed (TyreFX); pause menu buttons in a ScrollContainer; Forge boat ghost uses BoatGen.model.
+

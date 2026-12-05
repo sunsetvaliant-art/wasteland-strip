@@ -1,6 +1,6 @@
 class_name TyreFX
 extends Node3D
-## What the tyres leave behind: rubber marks on sealed ground and a screech that rises with slip and road speed,
+## What the tyres leave behind: rubber marks on sealed ground (0.2.111: the screech is gone, the user didn't like it),
 ## smoke off a spinning or locked tyre on bitumen / concrete, and dirt, grass, sand or mud thrown up off loose ground.
 ## One per car; the marks go into a shared multimesh in the world so they stay after the car's gone.
 
@@ -16,7 +16,6 @@ var car
 var smoke: Array = []          # per wheel CPUParticles3D
 var spray: Array = []
 var last_mark: Array = []      # per wheel: last mark point (or null)
-var screech: AudioStreamPlayer3D
 var scrub: AudioStreamPlayer3D
 static var marks: SkidMarks
 
@@ -26,7 +25,6 @@ func setup(c) -> void:
 		smoke.append(_smoke())
 		spray.append(_spray())
 		last_mark.append(null)
-	screech = _loop("tyre_screech")
 	scrub = _loop("tyre_dirt")
 
 func _loop(n: String) -> AudioStreamPlayer3D:
@@ -157,8 +155,7 @@ func _physics_process(dt: float) -> void:
 			last_mark[i] = null
 		if hard: hard_slip = max(hard_slip, slip)
 		elif w.kind != "flesh": loose_slip = max(loose_slip, slip)
-	# screech: louder with slip, higher with road speed; the dirt scrub is a lower rush
-	_level(screech, smoothstep(2.0, 9.0, hard_slip), 0.85 + clamp(spd / 40.0, 0.0, 0.35) + randf_range(-0.02, 0.02), dt)
+	# the dirt scrub: a low rush off loose ground
 	_level(scrub, smoothstep(1.5, 8.0, loose_slip), 0.8 + clamp(spd / 30.0, 0.0, 0.5), dt)
 
 func _level(a: AudioStreamPlayer3D, k: float, pitch: float, dt: float) -> void:

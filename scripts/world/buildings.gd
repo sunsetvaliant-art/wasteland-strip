@@ -54,6 +54,7 @@ func setup(m) -> void:
 	_clear_cliffs()
 	_house_styles()
 	_level_malls()
+	if WorldDef.tropic(): _fix_overlaps()
 	for i in lots.size():
 		var l: Array = lots[i]
 		var c := Vector2i(floori(float(l[1]) / CELL), floori(float(l[2]) / CELL))
@@ -206,6 +207,83 @@ func _clear_roads() -> void:
 		var f := FileAccess.open(ProjectSettings.globalize_path(WorldDef.file("res://assets/world/buildings.json")), FileAccess.WRITE)
 		f.store_string(JSON.stringify(d, "", false, true))
 		print("BUILDINGS baked the cleared lot list")
+
+## 0.2.111: lots the island's generator put overlapping (a fire station half a metre into the IGA, the police station
+## 2 m into REEF MARINE): the one of lower standing (a shop before a house before a civic building; the smaller if
+## alike) is narrowed along the way they overlap and shifted clear, so no building stands inside another's rooms
+func _fix_overlaps() -> void:
+	const RANK := {"shop": 1, "qlder": 2, "cottage": 2, "brick": 2, "two_storey": 2, "shed": 2, "machine_shed": 2, "workshop": 2,
+		"warehouse": 2}
+	var grid := {}
+	for i in lots.size():
+		var l: Array = lots[i]
+		var k := Vector2i(floori(float(l[1]) / 40.0), floori(float(l[2]) / 40.0))
+		if not grid.has(k): grid[k] = []
+		grid[k].append(i)
+	var fixed := 0
+	for i in lots.size():
+		var a: Array = lots[i]
+		var ka := Vector2i(floori(float(a[1]) / 40.0), floori(float(a[2]) / 40.0))
+		for gx in range(ka.x - 1, ka.x + 2):
+			for gz in range(ka.y - 1, ka.y + 2):
+				for j in grid.get(Vector2i(gx, gz), []):
+					if j <= i: continue
+					var b: Array = lots[j]
+					var hit := _lot_overlap(a, b)
+					if hit.is_empty(): continue
+					var ra := int(RANK.get(str(a[0]), 3)); var rb := int(RANK.get(str(b[0]), 3))
+					var mod: Array = a; var other: Array = b
+					if rb < ra or (rb == ra and float(b[4]) * float(b[5]) < float(a[4]) * float(a[5])):
+						mod = b; other = a
+					var n: Vector2 = hit[0]
+					var cut: float = float(hit[1]) + 0.15
+					var y := float(mod[3])
+					var ax := Vector2(cos(y), -sin(y))
+					var az := Vector2(sin(y), cos(y))
+					var away := Vector2(float(mod[1]) - float(other[1]), float(mod[2]) - float(other[2]))
+					var dirv := n if away.dot(n) >= 0.0 else -n
+					if absf(n.dot(ax)) >= absf(n.dot(az)):
+						mod[4] = maxf(float(mod[4]) - cut / absf(n.dot(ax)), 4.0)
+					else:
+						mod[5] = maxf(float(mod[5]) - cut / absf(n.dot(az)), 4.0)
+					mod[1] = float(mod[1]) + dirv.x * cut * 0.5
+					mod[2] = float(mod[2]) + dirv.y * cut * 0.5
+					fixed += 1
+	if fixed: print("BUILDINGS %d overlapping lots narrowed clear" % fixed)
+
+## How far two lots' rectangles overlap and along which way ([axis, depth]), or [] if they don't
+static func _lot_overlap(a: Array, b: Array) -> Array:
+	var ra := maxf(float(a[4]), float(a[5])) * 0.75
+	var rb := maxf(float(b[4]), float(b[5])) * 0.75
+	if Vector2(float(a[1]) - float(b[1]), float(a[2]) - float(b[2])).length() > ra + rb: return []
+	var pa := _lot_corners(a)
+	var pb := _lot_corners(b)
+	var best := INF
+	var axis := Vector2.ZERO
+	for P in [pa, pb]:
+		for e in 2:
+			var d: Vector2 = P[e + 1] - P[e]
+			var n := Vector2(d.y, -d.x).normalized()
+			var amin := INF; var amax := -INF; var bmin := INF; var bmax := -INF
+			for q: Vector2 in pa:
+				amin = minf(amin, q.dot(n)); amax = maxf(amax, q.dot(n))
+			for q: Vector2 in pb:
+				bmin = minf(bmin, q.dot(n)); bmax = maxf(bmax, q.dot(n))
+			var o := minf(amax, bmax) - maxf(amin, bmin)
+			if o < best:
+				best = o
+				axis = n
+	if best <= 0.05: return []
+	return [axis, best]
+
+static func _lot_corners(l: Array) -> Array:
+	var y := float(l[3])
+	var c := cos(y); var s := sin(y)
+	var out := []
+	for v: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+		var lx := v.x * float(l[4]); var lz := v.y * float(l[5])
+		out.append(Vector2(float(l[1]) + lx * c + lz * s, float(l[2]) - lx * s + lz * c))
+	return out
 
 ## Surface car parks round the big centres: an asphalt apron laid on the ground out to 35 m past the lot, round the
 ## building (not over it), off the roads and other lots, with rows of white bay lines. One mesh per centre, no

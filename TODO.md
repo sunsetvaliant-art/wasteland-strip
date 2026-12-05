@@ -2,7 +2,44 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0110, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0111, 2026-12-05.
+
+## Shop fit-outs, boats, pause menu, the benchmark 2026-12-05 (0111)
+User (11:11, with a bug report and a benchmark): "No sketchfab boat models replace the coded ones you put in the first
+boat update. I need a scroll button for the pause menu, cant hit exit becuase its hidden. Building internals need cheap
+funitures and layouts designed. When I walk into a fish and chip shop theres two seats and a set of shelves. Can you
+pretend your job is making the insides of shops work well layout wise, as a professional, and add appropriate code built
+furniture such as cash registers, front desks, phones, racks, appropriate store items per store, checkouts etc.. When I
+walk into a servo or hardware shop or fish and chip shop, I want it to feel as if the shop layout have been copied from
+real store layout designs. Also the tyre screech can go! It sounds bad."
+- [x] 0111 Shop fit-outs (scripts/world/shop_fit.gd): every main-street shop and servo shop gets a plan for its kind,
+      read off its name: fish and chips / takeaway, pizza, cafe, gelato, bakery, butcher, fruit and veg, bottle shop,
+      chemist, newsagent, book exchange, hardware, clothes, op shop, surf shop, board hire, tackle / marine, barber,
+      bank, servo, and the general store / IGA. Laid out like real stores: the entry kept clear, the counter by the door,
+      fridges and the dispensary on the back wall, wall shelving and gondolas with walkable aisles; food shops have the
+      customers' side, the counter across with a flip-top gap, and the kitchen line behind (fryers under a canopy, pizza
+      oven, prep benches, sink, freezers). About 60 new code-built fixtures: registers with screens, EFTPOS, phones,
+      bain-marie, glass bakery / meat / gelato / cake cases, menu boards, servo counter with pie warmer and slushie,
+      the smokes cabinet, coffee station, teller counter with glass, barber stations and chairs, surfboard and rod
+      racks, four-way clothes racks, change rooms, stocked shelves for each trade. Merged into one mesh per building
+      and drawn only within 45 m
+- [x] 0111 Buildings no longer stand inside each other on the island: the generator had put 10 lots overlapping (the
+      fire station half a metre into the IGA, its brick wall and window standing in front of the shelves; the police
+      station 2 m into REEF MARINE); they're narrowed clear when the map loads
+- [x] 0111 Boats: the Forge's ghost (the preview before you place one) now shows the downloaded model too. Placed
+      boats and the island's moored ones already use the models (checked at the Port Kinsale jetty); say if you're
+      still seeing coded hulls and where
+- [x] 0111 Pause menu scrolls (mouse wheel or the bar), so Quit is always reachable; the version line no longer lists
+      all 110 patches
+- [x] 0111 Tyre screech removed (the dirt scrub stays)
+- [x] 0111 The white key list along the bottom left is gone (user, 12:07: "did you want to get rid of those white text
+      control prompts that are down the bottom left?"); the keys are in the field guide (J), Keys page
+- [x] 0111 Benchmark fixed: its "scripts" figure was Godot's worst frame each second, not the average, so it said
+      "held back by the processor" when your graphics card was the limit (37 ms of a 38 ms frame in town). It now
+      judges by the graphics card's time, lists the game's own jobs in ms a frame, and ends with a test of what each
+      effect and each big part of the world costs your card (about 40 s more). Run it again and send it: that says
+      what to cut first
+- [ ] Frame rate on the 1650 Ti (24-31 fps at 0.67 render scale): GPU-bound; the new benchmark's cost list decides the fix
 
 ## Real ruts everywhere the ground's soft 2026-12-04 (0110)
 User (21:40): "I thought out deformable mud and sand already did ruts with tyres?" and: "Yeah bugger the painted ruts

@@ -37,7 +37,9 @@ static func perf() -> Dictionary:
 		"render_cpu_ms": snappedf(s[3] / n, 0.01), "gpu_ms": snappedf(s[4] / n, 0.01),
 		"worst_1pc_ms": snappedf(float(walls[int(walls.size() * 0.99)]), 0.01), "frames": _ring.size()}
 	d.cpu_ms = snappedf(d.process_ms + d.physics_ms + d.render_cpu_ms, 0.01)
-	d.limit = "graphics card" if d.gpu_ms > d.cpu_ms * 1.1 else ("processor" if d.cpu_ms > d.gpu_ms * 1.1 else "both about even")
+	# 0.2.111: TIME_PROCESS is Godot's worst frame of the last second, not this frame's, so it overstated the scripts
+	# (80 ms "scripts" in 38 ms frames); the graphics card's time against the whole frame says which half is waiting
+	d.limit = "graphics card" if d.gpu_ms > d.frame_ms * 0.8 else "processor"
 	return d
 
 ## once a frame, first thing (main)

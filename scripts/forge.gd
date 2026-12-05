@@ -493,7 +493,14 @@ func spawn(entry: Dictionary, xf: Transform3D, frozen := false) -> Node3D:
 func _make_visual(entry: Dictionary) -> Node3D:
 	match entry.type:
 		"boat":
-			return BoatGen.build(BoatSpecs.design(str(entry.key), boat_steer, boat_motor)).node
+			# 0.2.111: the ghost shows the downloaded model too, as the placed boat does (it showed the coded hull)
+			var look: Node3D = BoatGen.build(BoatSpecs.design(str(entry.key), boat_steer, boat_motor)).node
+			var mdl := BoatGen.model(str(entry.key))
+			if mdl:
+				for c in look.get_children():
+					if c is Node3D: (c as Node3D).visible = false
+				look.add_child(mdl)
+			return look
 		"trailer":
 			var t = load("res://scripts/vehicle/boat_trailer.gd").new(str(entry.key))
 			return t.make_look()

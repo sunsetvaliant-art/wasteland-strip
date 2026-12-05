@@ -88,7 +88,7 @@ const CAT := {
 	"bank_desk": [PH + "world/metal_office_desk/metal_office_desk.gltf", 0.77, "office", true],
 }
 # built here, not models: [width, depth, height, container]
-const FIX := {
+const FIX0 := {
 	"fridge": [0.72, 0.7, 1.75, "fridge"], "bath": [1.7, 0.76, 0.55, ""], "toilet": [0.42, 0.7, 0.8, ""],
 	"vanity": [0.8, 0.48, 0.86, "bathroom"], "ltub": [0.62, 0.56, 0.9, ""], "wbench": [2.0, 0.75, 0.9, "workbench"],
 	"pallet_rack": [2.7, 1.0, 3.6, "rack"], "vat": [2.4, 1.3, 1.5, ""], "bench_low": [1.6, 0.6, 0.9, "kitchen"],
@@ -100,6 +100,9 @@ const FIX := {
 	"kiosk": [2.6, 1.4, 2.5, "general"], "fc_counter": [2.6, 0.75, 1.05, "grocer"], "clothes_rack": [1.5, 0.55, 1.45, "clothes"],
 	"mannequin": [0.5, 0.35, 1.8, ""], "sec_desk": [1.8, 0.8, 0.95, "security"], "bar": [3.2, 0.7, 1.05, "pub"], "drinks_fridge": [0.9, 0.7, 1.95, "grocer"],
 }
+
+## 0.2.111: with the shop fit-out's fixtures (ShopFit.FIX)
+static var FIX: Dictionary = FIX0.merged(ShopFit.FIX)
 
 # what goes in each kind of room: [key (a|b = one of), where, chance]
 #   wall: back to a wall (tall: kept off windows)   corner: in a corner   center: out in the room
@@ -237,8 +240,13 @@ static func _flush(bt: Dictionary) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 150.0
-	mi.visibility_range_end_margin = 10.0
+	var near := false
+	for it in bt.items:
+		if str(it[0]).begins_with("sf_"):
+			near = true
+			break
+	mi.visibility_range_end = 45.0 if near else 150.0
+	mi.visibility_range_end_margin = 5.0 if near else 10.0
 	(bt.holder as Node3D).add_child(mi)
 	bt.items.clear()
 
@@ -354,6 +362,9 @@ static func furnish(p: Dictionary, root: Node3D, rng: RandomNumberGenerator) -> 
 		for r in f.rooms:
 			if r.type in ["void", "stair"]: continue
 			var rm := _room(r, float(f.y))
+			# 0.2.111: a main-street shop's shop floor, fitted out by a plan for its kind of shop
+			if r.type == "shop" and p.kind == "shop" and ShopFit.fit(p, r, rm, holder, rng, boxes):
+				continue
 			for rule in _rules(p, r):
 				if rng.randf() > float(rule[2]): continue
 				var keys: Array = str(rule[0]).split("|")
@@ -682,6 +693,7 @@ static func _put(rm: Room, key: String, spot: Dictionary, holder: Node3D, boxes:
 	return node
 
 static func _nice(key: String) -> String:
+	if ShopFit.NICE.has(key): return ShopFit.NICE[key]
 	const N := {"tvcab": "cabinet", "pantry": "shelves", "dresser": "dresser", "wardrobe": "wardrobe", "nightstand": "bedside table",
 		"drawers": "chest of drawers", "drawers2": "chest of drawers", "shelf": "shelves", "shelf_wide": "shelves", "rack": "rack",
 		"toolcart": "tool cart", "toolchest": "tool chest", "scart": "trolley", "tub_box": "tub", "desk": "desk", "crate": "crate", "crate_s": "crate",
@@ -694,6 +706,7 @@ static func _nice(key: String) -> String:
 
 # ------------------------------------------------------------------------------------------------ built-in fixtures
 static func _fixture(key: String, p: Dictionary) -> Node3D:
+	if ShopFit.FIX.has(key): return ShopFit.fixture(key)
 	var f: Array = FIX[key]
 	var w: float = f[0]
 	var dd: float = f[1]
