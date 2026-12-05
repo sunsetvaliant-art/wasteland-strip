@@ -51,6 +51,7 @@ const PAGES := [
 • [b]Barricade[/b] a house's doors and windows: a hammer, nails and planks ([b]F[/b] on the door or window).
 Pick high ground near a creek: water close, a view of who's coming."""],
 	["Danger", """• [b]Zombies[/b] come to noise: gunshots carry a long way, a car engine too. Fight hand to hand when you can ([b]H[/b] puts the gun away, [b]LMB[/b] swings, [b]Q[/b] kicks, [b]Alt[/b] dodges). Brutes hit hard: keep moving.
+• [b]Where you swing is where it lands[/b]: put the crosshair on the part you want. Heads go if you hit the head; a blow to the legs takes them off their feet; an arm swings them round, and keep at one arm and it comes off. Heavy weapons stagger them sooner.
 • [b]Scavs[/b] hold up in houses, pubs and shops they've taken over: windows boarded, sandbags and razor wire across the front, a wreck across the drive, a lookout out the back. A column of smoke by day, a glow at night. They shoot on sight. Their outposts have loot; the way in is round the back.
 • [b]Bandits[/b] drive the main roads in a convoy. Hear an engine? Get off the road and into the trees.
 • [b]Storms[/b]: lightning, rivers rising. Don't camp in the creek bed.
@@ -71,7 +72,7 @@ Pick high ground near a creek: water close, a view of who's coming."""],
 [b]Using[/b]: F use / open / pick up, MMB carry, I inventory, N make, M build, B bandage, T torch, X throw, Z Forge (creative)
 [b]Fighting[/b]: LMB fire / swing, RMB aim, R reload, H gun away, Q kick
 [b]Driving[/b]: W gas (Shift+W floors it), S brake, Space handbrake, Q/E gears, L lights, V cab view, [ ] seat height, K under the bonnet
-[b]The rest[/b]: J this guide, Esc menu (the map's in the Forge in creative), F9 send a bug report, F3 frame-rate"""],
+[b]The rest[/b]: J this guide, Esc menu (the map's in the Forge in creative), F9 send a bug report, F3 frame-rate, F6 the swing view (draws each swing and names the part it hit)"""],
 ]
 
 ## the first-time hints: id -> text

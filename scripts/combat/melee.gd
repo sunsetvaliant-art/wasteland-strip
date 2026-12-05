@@ -155,21 +155,40 @@ func tick(dt: float) -> void:
 		stamina = minf(stamina + dt * rate, 100.0)
 	weapon = _pick()
 	_show_weapon()
+	if InputMap.has_action("melee_debug") and Input.is_action_just_pressed("melee_debug"):
+		debug_on = not debug_on
+		player._toast("Swing view on: the weapon's path, and what it hit" if debug_on else "Swing view off")
+	if debug_on: _debug_draw(dt)
 	var free: bool = not player.armed() and player.carried == null and player.vehicle == null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BaseBuild.busy
 	if free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not InteractMenu.blocking():
 		var w: Dictionary = WEAPONS[weapon]
 		if stamina >= float(w.stam) * 0.5 or creative:
-			swing = 0.0
-			_hit_done = false
-			_spend(float(w.stam))
-			_body_clip = _play_swing(w)
+			start_swing(w)
 			_sfx("whoosh", 0.9 + randf() * 0.3)
+	if hitstop > 0.0:
+		hitstop -= dt
+		if hitstop <= 0.0: _unfreeze()
 	if swing >= 0.0:
 		var w: Dictionary = WEAPONS[weapon]
-		swing += dt
-		if not _hit_done and swing >= float(w.time) * 0.38:
-			_hit_done = true
-			_strike(w)
+		if hitstop <= 0.0: swing += dt
+		var k := swing / float(w.time)
+		# 0.2.119: the weapon does the hitting: through its hit window the edge's path is tested against the bodies
+		# in reach each frame (a swing with no clip on the body, the old bent arm, goes by the crosshair at the blow)
+		if not _hit_done:
+			if _body_clip and k >= WIN0 and _landed < int(w.wide):
+				_sweep_tick(w)
+			elif not _body_clip:
+				_edge_prev = PackedVector3Array()
+			# just past the blow with nothing met: the crosshair decides (the edge carries on for a second one)
+			if _landed == 0 and not _aimed and k >= (0.46 if _body_clip else 0.38):
+				_aimed = true
+				_strike(w)
+			if k >= (WIN1 if _body_clip else 0.38):
+				_hit_done = true
+				if _win_n > 0:
+					var was: Array = ARCS.get(_arc_key, [_win_f, _win_y / _win_n])
+					ARCS[_arc_key] = [lerpf(float(was[0]), _win_f, 0.5), lerpf(float(was[1]), _win_y / _win_n, 0.5)]
+				_finish_swing(w)
 		if swing >= float(w.time):
 			swing = -1.0
 			cool = 0.08
@@ -217,36 +236,274 @@ func _targets(reach: float, cone: float) -> Array:
 	out.sort_custom(func(a, b): return a[0] < b[0])
 	return out
 
+func start_swing(w: Dictionary) -> void:
+	swing = 0.0
+	_hit_done = false
+	_landed = 0
+	_aimed = false
+	_hit_set.clear()
+	_edge_prev = PackedVector3Array()
+	debug_edges.clear()
+	_win_f = -9.0
+	_win_y = 0.0
+	_win_n = 0
+	# who's under the crosshair (in reach): the body squares up to them. The camera's off your shoulder, so close
+	# in the crosshair's line crosses well off the way you face (30 degrees at arm's length)
+	_target = null
+	var cam := player.active_camera().global_position
+	var aim := _aim()
+	var bt := 1e9
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead or not (n.get("rig") is Rig): continue
+		if (n as Node3D).global_position.distance_to(player.global_position) > float(w.reach) + 1.2: continue
+		var h: Dictionary = (n.rig as Rig).sweep(cam, cam + aim * (cam.distance_to(player.global_position) + float(w.reach) + 1.2), 0.06)
+		if not h.is_empty() and float(h.t) < bt:
+			bt = float(h.t)
+			_target = n
+	face_yaw = player.yaw
+	if _target != null:
+		var d: Vector3 = (_target as Node3D).global_position - player.global_position
+		face_yaw = atan2(-d.x, -d.z)
+	player.body_yaw = lerp_angle(player.body_yaw, face_yaw, 0.75)
+	_spend(float(w.stam))
+	_body_clip = _play_swing(w)
+
+## 0.2.119: the hit window, as parts of the swing's time (the blow itself lands at 0.38)
+const WIN0 := 0.2
+const WIN1 := 0.62
+const PAD := 0.05                # every body part thickened this much for the edge (a near thing still counts)
+const ARC_R := 0.85              # how far in front of you a swing's arc passes (the body's clip), if not known yet
+## Each weapon's swings: how far in front the edge comes [m] and how high on average (from the feet) through the hit
+## window. Measured (tools/_meleetest.gd), and kept up to date by every swing.
+static var ARCS := {
+	"bat:mx_two_down": [0.71, 1.07],
+	"bat:mx_two_power": [0.34, 1.45],
+	"crowbar:mx_swing_back": [0.67, 1.20],
+	"crowbar:mx_swing_down": [0.82, 1.28],
+	"crowbar:mx_swing_side": [0.76, 1.19],
+	"fists:mx_cross": [0.72, 1.38],
+	"fists:mx_hook": [0.75, 1.31],
+	"hatchet:mx_two_down": [0.71, 1.29],
+	"hatchet:mx_two_power": [0.33, 1.23],
+	"knife:mx_cross": [0.73, 1.38],
+	"knife:mx_swing_down": [0.84, 1.18],
+	"machete:mx_swing_back": [0.69, 1.24],
+	"machete:mx_swing_down": [0.83, 1.07],
+	"machete:mx_swing_side": [0.75, 1.18],
+	"sledge:mx_two_down": [0.72, 1.06],
+	"sledge:mx_two_power": [0.34, 1.44]}
+var _arc_key := ""
+var _win_f := -9.0
+var _win_y := 0.0
+var _win_n := 0
+var _edge_prev := PackedVector3Array()
+var _hit_set := {}               # who this swing has hit already (once each)
+var _landed := 0
+var _aimed := false
+var debug_edges: Array = []      # (F9 test yard) the edge's path this swing and what it hit
+
+## The weapon's edge: points along it from the hand out past the end (a little past: the arm's still coming through).
+## Fists: the knuckles of both hands.
+func _edge_points() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if weapon == "fists" or held == null or hand_att == null or held.get_parent() != hand_att:
+		for bn in ["RightHand", "LeftHand"]:
+			out.append(player.rig.bone_pos(bn))
+		return out
+	var L: float = LEN.get(weapon, 0.5)
+	var xf := held.global_transform.orthonormalized()
+	for f in [0.3, 0.55, 0.8, 1.0]:
+		out.append(xf * Vector3(0, 0, -L * f))
+	return out
+
+func _sweep_tick(w: Dictionary) -> void:
+	var cur := _edge_points()
+	if _edge_prev.size() != cur.size():
+		_edge_prev = cur
+		return
+	if OS.get_environment("MELEE_DEBUG") != "" or debug_on:
+		for i in cur.size(): debug_edges.append([_edge_prev[i], cur[i], ""])
+	var reach := float(w.reach) + 1.5
+	# the swing's arc is the body's (a clip): it comes through about 0.8 m in front of you. The weapon's reach is
+	# further (a crowbar 1.9 m: you'd step into it), so the arc is carried out to whoever's in front, up to the
+	# weapon's reach: its shape (across, down from above, a jab) is what decides the part it meets
+	var bf := -player.global_transform.basis.z
+	bf = Vector3(bf.x, 0.0, bf.z).normalized()
+	# what this arc's like (learnt from the swings before; the first of each guessed): how far out it comes, how high
+	for q in cur:
+		var lq: Vector3 = q - player.global_position
+		_win_f = maxf(_win_f, lq.dot(bf))
+		_win_y += lq.y
+		_win_n += 1
+	var arc: Array = ARCS.get(_arc_key, [ARC_R, 1.35])
+	var cam := player.active_camera().global_position
+	var aim := _aim()
+	var aim_h := Vector2(aim.x, aim.z).length()
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if _landed >= int(w.wide): break
+		if not is_instance_valid(n) or n.dead or _hit_set.has(n) or not (n.get("rig") is Rig): continue
+		var to: Vector3 = (n as Node3D).global_position - player.global_position
+		if to.length() > reach: continue
+		# carried out to them and up or down to where the crosshair's on them (the part it's on, else the height it's
+		# at over them): the swing goes where you're looking, and its shape decides what's either side of that
+		var front: float = to.dot(bf) - 0.12
+		var look_y := float(arc[1])
+		var ah: Dictionary = (n.rig as Rig).sweep(cam, cam + aim * (cam.distance_to(player.global_position) + reach), 0.0)
+		if not ah.is_empty():
+			look_y = (ah.point as Vector3).y - player.global_position.y
+			front = minf(front, ((ah.point as Vector3) - player.global_position).dot(bf))
+		elif aim_h > 0.05:
+			var dh := Vector2((n as Node3D).global_position.x - cam.x, (n as Node3D).global_position.z - cam.z).length()
+			look_y = cam.y + aim.y / aim_h * dh - player.global_position.y
+		var off := bf * clampf(front - float(arc[0]), 0.0, maxf(float(w.reach) - float(arc[0]) + 0.15, 0.0))
+		off.y = clampf(look_y - float(arc[1]), -0.65, 0.5)
+		debug_off = [off, look_y, front, str(ah.get("part", "-"))]
+		var best := {}
+		var bi := -1
+		for i in cur.size():
+			var h: Dictionary = (n.rig as Rig).sweep(_edge_prev[i] + off, cur[i] + off, PAD)
+			if not h.is_empty() and (best.is_empty() or float(h.t) < float(best.t)):
+				best = h
+				bi = i
+		if best.is_empty(): continue
+		if debug_edges.size() > 0: debug_edges[debug_edges.size() - cur.size() + bi][2] = str(best.part)
+		_land(w, n, str(best.part), best.point, cur[bi] - _edge_prev[bi])
+	_edge_prev = cur
+
+## A blow lands on a part: the damage there, shoved the way the weapon was going (and a little the way you face)
+func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void:
+	_hit_set[n] = true
+	_landed += 1
+	last_part = part
+	if debug_on:
+		player._toast("Hit: %s%s" % [PART_NAMES.get(part, part), "" if _aimed else ""])
+		debug_edges.append([pt, pt, "@" + part])
+	var dmg := float(w.dmg) * randf_range(0.9, 1.15) * (0.6 if stamina <= 0.5 else 1.0)
+	var parts := {}
+	if w.blunt:
+		# a blunt thing breaks rather than cuts: spread it so limbs stay on (a sledgehammer still takes a head)
+		parts[part] = dmg * (0.75 if part != "head" else 1.3) if float(w.dmg) < 100.0 else dmg
+		parts["chest" if part != "chest" else "pelvis"] = dmg * 0.25
+	else:
+		parts[part] = dmg * (1.6 if part == "head" else 1.0)
+	var aim := _aim()
+	var fwd := Vector3(aim.x, 0.0, aim.z).normalized()
+	var mv := Vector3(motion.x, 0.0, motion.z)
+	var push := (mv.normalized() * 0.6 + fwd * 0.4).normalized() if mv.length() > 0.001 else fwd
+	_impact(w, pt, push, n)
+	if w.blunt: n.set("hit_kind", "blunt")
+	n.take_hit(parts, push, pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K)
+
+## Sound, the camera, the noise it makes (each blow that lands), and the hit-stop: you and what you hit stop dead
+## for a few hundredths of a second (longer the heavier the weapon: 0.04 s a punch, 0.14 s the sledge) while the
+## camera kicks the way the blow went. Only the two of you stop, never the whole game.
+var hitstop := 0.0
+var _frozen: Array = []
+## F6, the swing view (for testing the fighting): each swing's edge drawn where it went (yellow) and the blow (red),
+## and the part it hit named
+var _dbg_mesh: MeshInstance3D
+var _dbg_t := 0.0
+const PART_NAMES := {"head": "head", "chest": "chest", "pelvis": "hips", "l_upperarm": "left upper arm",
+	"r_upperarm": "right upper arm", "l_forearm": "left forearm", "r_forearm": "right forearm", "l_thigh": "left thigh",
+	"r_thigh": "right thigh", "l_shin": "left shin", "r_shin": "right shin"}
+func _debug_draw(dt: float) -> void:
+	if _dbg_mesh == null or not is_instance_valid(_dbg_mesh):
+		_dbg_mesh = MeshInstance3D.new()
+		_dbg_mesh.top_level = true
+		_dbg_mesh.mesh = ImmediateMesh.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.no_depth_test = true
+		_dbg_mesh.material_override = m
+		_dbg_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_tree().current_scene.add_child(_dbg_mesh)
+	_dbg_t = 2.5 if swing >= 0.0 else _dbg_t - dt
+	var im := _dbg_mesh.mesh as ImmediateMesh
+	im.clear_surfaces()
+	if _dbg_t <= 0.0 or debug_edges.is_empty(): return
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	for e in debug_edges:
+		var a: Vector3 = e[0]
+		var b: Vector3 = e[1]
+		if str(e[2]).begins_with("@"):
+			im.surface_set_color(Color(1, 0.1, 0.1))
+			for ax in [Vector3(0.08, 0, 0), Vector3(0, 0.08, 0), Vector3(0, 0, 0.08)]:
+				im.surface_add_vertex(a - ax)
+				im.surface_add_vertex(a + ax)
+		else:
+			im.surface_set_color(Color(1, 0.85, 0.1) if str(e[2]) == "" else Color(1, 0.3, 0.1))
+			im.surface_add_vertex(a)
+			im.surface_add_vertex(b)
+	im.surface_end()
+
+func _impact(w: Dictionary, _pt: Vector3, dir: Vector3, n = null) -> void:
+	_sfx("hit_flesh" if not w.blunt else "hit_blunt", 0.9 + randf() * 0.2)
+	var p := float(w.get("p", float(w.force) * 3.0))
+	player.recoil += 0.008 + p * 0.0003
+	player.trauma = minf(player.trauma + 0.18 + p * 0.006, 1.0)
+	var side: Vector3 = player.global_transform.basis.x
+	player.kick_yaw += clampf(-dir.dot(side), -1.0, 1.0) * (0.01 + p * 0.0003)
+	Hearing.emit(get_tree(), player.global_position, 9.0, "fight", player)
+	if OS.get_environment("NO_HITSTOP") == "":
+		var hs := clampf(0.03 + p * 0.0015, 0.04, 0.14)
+		if hitstop <= 0.0:
+			_freeze(player.rig)
+			if n != null and n.get("rig") is Rig: _freeze(n.rig)
+		hitstop = maxf(hitstop, hs)
+
+func _freeze(r: Rig) -> void:
+	if r == null or r.frozen: return
+	r.frozen = true
+	_frozen.append(r)
+
+func _unfreeze() -> void:
+	for r in _frozen:
+		if is_instance_valid(r):
+			var owner_npc = r.get_parent()
+			# (a body that went down in the meantime stays as it is: its ragdoll froze it)
+			if not (owner_npc is NPC and (owner_npc.dead or owner_npc.down_t > 0.0)): r.frozen = false
+	_frozen.clear()
+
+func _finish_swing(_w: Dictionary) -> void:
+	pass
+
+var debug_on := false
+var _target = null               # who the swing's at (under the crosshair when it started)
+var face_yaw := 0.0              # which way the body turns for this swing
+var debug_off: Array = []
+var last_part := ""
+
+## Nothing met the edge (or there's no clip on the body): the blow goes where the crosshair is. The line from your
+## eye through the crosshair against the bodies in reach: the first part it meets is what's hit (it used to be
+## whatever height you were looking at, so a glance up took heads). Animals: the nearest in front, as before.
 func _strike(w: Dictionary) -> void:
 	var dir := _aim()
-	var eye: Vector3 = player.global_position + Vector3(0, 1.5, 0)
+	var eye: Vector3 = player.active_camera().global_position          # the crosshair's own line (from the camera)
+	var reach := float(w.reach) + 0.6 + eye.distance_to(player.global_position + Vector3(0, 1.5, 0))
 	var hit := 0
-	for e in _targets(float(w.reach), 0.55):
-		var n = e[1]
-		# where on them: along the line you're looking, at their distance
-		var pt: Vector3 = eye + dir * maxf(float(e[0]), 0.5)
-		pt.x = n.global_position.x
-		pt.z = n.global_position.z
-		pt.y = clampf(pt.y, n.global_position.y + 0.25, n.global_position.y + 1.72)
-		var part: String = n.rig.part_at(pt, dir) if n.rig else "chest"
-		var dmg := float(w.dmg) * randf_range(0.9, 1.15) * (0.6 if stamina <= 0.5 else 1.0)
-		var parts := {}
-		if w.blunt:
-			# a blunt thing breaks rather than cuts: spread it so limbs stay on (a sledgehammer still takes a head)
-			parts[part] = dmg * (0.75 if part != "head" else 1.3) if float(w.dmg) < 100.0 else dmg
-			parts["chest" if part != "chest" else "pelvis"] = dmg * 0.25
-		else:
-			parts[part] = dmg * (1.6 if part == "head" else 1.0)
-		var push := Vector3(dir.x, 0.0, dir.z).normalized()
-		n.take_hit(parts, push, pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K)
-		# (0.2.113: the stagger and the shove come from the impulse in take_hit now)
+	var best_n = null
+	var best := {}
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead or _hit_set.has(n) or not (n.get("rig") is Rig): continue
+		if (n as Node3D).global_position.distance_to(player.global_position) > float(w.reach) + 0.9: continue
+		var h: Dictionary = (n.rig as Rig).sweep(eye, eye + dir * reach, PAD)
+		if not h.is_empty() and (best.is_empty() or float(h.t) < float(best.t)):
+			best = h
+			best_n = n
+	if best_n != null:
+		_land(w, best_n, str(best.part), best.point, dir)
 		hit += 1
-		if hit >= int(w.wide): break
-	if hit > 0:
-		_sfx("hit_flesh" if not w.blunt else "hit_blunt", 0.9 + randf() * 0.2)
-		player.recoil += 0.012
-		Hearing.emit(get_tree(), player.global_position, 9.0, "fight", player)
-	else:
+	if hit == 0:
+		for e in _targets(float(w.reach), 0.55):
+			var n = e[1]
+			if n.is_in_group("npcs"): continue
+			var pt: Vector3 = n.global_position + Vector3(0, 0.6, 0)
+			n.take_hit({"chest": float(w.dmg)}, Vector3(dir.x, 0, dir.z).normalized(), pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K)
+			_impact(w, pt, dir)
+			hit += 1
+			break
+	if hit == 0:
 		# glass in the way goes
 		var t = player.interact_target
 		if t is BuildWindow: (t as BuildWindow).glass_hit(t.global_position, dir)
@@ -317,6 +574,7 @@ func _play_swing(w: Dictionary) -> bool:
 	if opts.is_empty(): return false
 	var c: Array = opts[_swing_n % opts.size()]
 	_swing_n += 1
+	_arc_key = weapon + ":" + str(c[0])
 	if not player.rig.has_clip(c[0]): return false
 	var lands: float = float(w.time) * 0.38
 	var sp: float = float(c[2]) / maxf(lands, 0.05)

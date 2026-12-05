@@ -2,7 +2,33 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0118, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0119, 2026-12-05.
+
+## Melee that hits what it touches 2026-12-05 (0119)
+User (22:35-22:49): "When I click and the animation plays of my player swinging whatever they have, the melee weapon
+doesnt physically hit the collision model of the zombie, and the zombie doesn't really mind where it gets hit, half the
+time its head explodes unintentionally. The predictability of the dead island zombies and melee system makes the combat
+enjoyable." Studied (MIT / Unlicense, ideas and methods, no code copied): CodingQuests hitbox-hurtbox and Game Feel Lab,
+Axis (no licence: read only), the souls-like templates; Dead Island 2 / Last of Us / Dead Rising talks. Go-ahead on
+steps 1-4.
+- [x] 0119 Step 1: the weapon does the hitting. Through the swing's hit window the edge's path (points along the weapon
+      from the hand to past its end) is tested against each zombie's body parts every frame; the first part it goes
+      into is the hit, once per zombie per swing. The arc is carried out to the zombie (up to the weapon's reach) and
+      up or down to where the crosshair is on them, so the swing goes where you look and its shape decides the rest.
+      Nothing met: the crosshair's own line decides (from the camera now: it used to take the height you were looking
+      at, so looking a little up took heads). The body squares up to who's under the crosshair (the shoulder camera
+      put it 30 degrees off at arm's length). Test here, crosshair on: head -> head 8 of 12; chest -> chest 15/21
+      (arms the rest); hips -> hips 20/33
+- [x] 0119 Step 2: hit-stop (you and what you hit stop dead 0.04 s for a punch up to 0.14 s for the sledge; only the
+      two of you, never the game) and the view shakes and kicks the way the blow went
+- [x] 0119 Step 3: each part passes on its own share of a blow: an arm swings hard and turns them, the head and hips
+      carry it straight back, a leg takes twice as much off their balance (a bat to the thigh drops them). Balance
+      is the poise meter: it runs down with hits, comes back over a couple of seconds, down at zero
+- [x] 0119 Step 4: limbs wear through: every blow on the same part adds up (a blade all of it, blunt a third), so a
+      knife takes an arm in two or three, a bat breaks a leg off in four or five
+- [x] 0119 F6 the swing view: each swing's edge drawn, the blow marked and the part named. Field guide updated
+- [ ] Next for melee (from the list): combos and cancelling out of a swing; a stagger/get-up animation set (Quaternius
+      CC0); a light lunge toward the zombie on a swing so the weapon visibly reaches it
 
 ## Car physics cost, roads on steep ground 2026-12-05 (0118)
 User (22:00): bug report 211257 "Caught it mid stutter, whats killing us here?" (donuts in Turtle Bay: "car physics"
@@ -19,7 +45,7 @@ animations and physics (own copy, personal use only): not lifting its files; bui
       level, with collision) over ground cut a little below it. Waiting on the go-ahead
 - [ ] Car physics: the driveline (eight sub-steps a tick) is the other half: move it off dictionaries onto plain arrays
 - [ ] Dead Island-style zombies, our own way: limbs that go floppy where they're hit (partial ragdoll blended over the
-      animation), a stagger and get-up set, hit zones. Waiting on the go-ahead
+      animation). Hit zones, poise and wear-through done in 0119
 
 ## Frame rate flying the Forge and driving: more hitches found 2026-12-05 (0117)
 User (19:34, bug reports 184610 "What about now? fps?" 8 fps, and 184637 "FPS here, im flying at 25m/s" 9 fps, both

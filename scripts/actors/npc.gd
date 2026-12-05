@@ -834,6 +834,8 @@ func _say(n: String) -> void:
 	voice.play()
 
 # ---------------------------------------------------------------- getting hurt
+var wear := {}                 # 0.2.119: part -> damage it's taken so far (see take_hit)
+var hit_kind := ""             # set just before a take_hit by what's hitting ("blunt"): one hit only
 const SEVER_AT := {"head": 95.0, "l_upperarm": 42.0, "r_upperarm": 42.0, "l_forearm": 32.0, "r_forearm": 32.0,
 	"l_thigh": 55.0, "r_thigh": 55.0, "l_shin": 42.0, "r_shin": 42.0}
 
@@ -866,6 +868,8 @@ const BALANCE := 2.2
 var balance := BALANCE
 
 func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, attacker: Node, impulse := -1.0) -> void:
+	var blunt := hit_kind == "blunt"
+	hit_kind = ""
 	if dead:
 		return
 	var J := impulse if impulse > 0.0 else force * 10.0
@@ -882,7 +886,11 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		total += dmg
 		var need: float = SEVER_AT.get(part, 1e9)
 		if kind == "zombie" and part == "head": need = 70.0
-		if dmg >= need and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
+		# 0.2.119: limbs wear through: every blow to the same part counts toward taking it off (a blade all of it, a
+		# blunt thing a third: it breaks before it comes away), so three or four machete hits on one arm have it off
+		wear[part] = float(wear.get(part, 0.0)) + dmg * (0.35 if blunt else 1.0)
+		var worn: bool = part != "head" and float(wear[part]) >= need
+		if (dmg >= need or worn) and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
 			cuts.append(part)
 		if part == "head" and dmg >= (60.0 if kind == "zombie" else 40.0):
 			killing = true
@@ -914,13 +922,20 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		state = "chase"
 		last_seen = (attacker as Node3D).global_position
 
+## 0.2.119: how much of a blow's push each part passes to the whole body. An arm takes it and the body turns (the
+## arm swings, the chest comes round) rather than going back; the head and hips carry it straight through; a leg
+## knocks the balance out from under it (below, twice as much off the balance)
+const PART_PUSH := {"head": 1.15, "chest": 1.0, "pelvis": 1.1, "l_upperarm": 0.55, "r_upperarm": 0.55, "l_forearm": 0.45,
+	"r_forearm": 0.45, "l_thigh": 0.9, "r_thigh": 0.9, "l_shin": 0.8, "r_shin": 0.8}
 func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.01 else -global_transform.basis.z
 	var legs := part.ends_with("thigh") or part.ends_with("shin")
-	# the body gives where it was hit (BodyMods: the head snaps back, a shoulder spins the chest round, a leg kicks out)
-	rig.mods.react(part, dir, point, dv)
-	balance -= dv * (1.8 if legs else 1.0)
+	rig.mods.react(part, dir, point, dv * (1.4 if part.ends_with("arm") else 1.0))      # (the arm itself swings hard)
+	dv *= float(PART_PUSH.get(part, 1.0))
+	# (the body gives where it was hit, above: BodyMods: the head snaps back, a shoulder spins the chest round, a leg
+	# kicks out)
+	balance -= dv * (2.2 if legs else 1.0)
 	if kind == "zombie" and (balance <= 0.0 or dv >= 2.4):
 		balance = BALANCE * 0.6
 		knock_down(flat * clampf(dv * 1.5, 1.5, 6.0) + Vector3.UP * (0.6 if not legs else 0.2), 1.4 + randf() * 1.2)

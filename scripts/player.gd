@@ -35,6 +35,8 @@ var gun_i := 0
 var holstered := false
 var ads := 0.0                         # 0 hip .. 1 down the sights
 var recoil := 0.0                      # camera kick still to recover (rad)
+var trauma := 0.0                      # 0.2.119: a blow landing: the view shakes with this squared
+var kick_yaw := 0.0                    # and kicks round the way the blow went (rad)
 var kick := 0.0                        # gun pushed back into the shoulder (m)
 var sway_t := 0.0
 var aim_point := Vector3.ZERO
@@ -332,14 +334,27 @@ func _physics_process(dt: float) -> void:
 	var inp0 := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var diff := wrapf(yaw - body_yaw, -PI, PI)
 	var limit := deg_to_rad(35.0 if armed() else 70.0)
-	if inp0.length() > 0.1 or (armed() and (ads > 0.1 or Input.is_action_pressed("fire"))):
+	if melee and melee.swing >= 0.0:
+		# 0.2.119: a swing goes where you're looking: the body turns square to it straight away (it went where the
+		# body happened to be facing, up to 70 degrees off)
+		if melee._target != null and is_instance_valid(melee._target) and not melee._target.dead:
+			var d: Vector3 = (melee._target as Node3D).global_position - global_position
+			melee.face_yaw = atan2(-d.x, -d.z)
+		body_yaw = lerp_angle(body_yaw, melee.face_yaw, clamp(dt * 22.0, 0.0, 1.0))
+	elif inp0.length() > 0.1 or (armed() and (ads > 0.1 or Input.is_action_pressed("fire"))):
 		body_yaw = lerp_angle(body_yaw, yaw, clamp(dt * 9.0, 0.0, 1.0))
 	elif abs(diff) > limit:
 		body_yaw = lerp_angle(body_yaw, yaw - sign(diff) * limit * 0.85, clamp(dt * 7.0, 0.0, 1.0))
 		turning = 0.3
 	turning = max(turning - dt, 0.0)
 	rotation.y = body_yaw
-	head.rotation = Vector3(pitch, wrapf(yaw - body_yaw, -PI, PI), 0.0)
+	# 0.2.119: a blow landing shakes the view a little (trauma, squared: a punch barely, the sledge plenty) and kicks it
+	# the way the weapon went
+	trauma = maxf(trauma - dt * 1.6, 0.0)
+	kick_yaw = move_toward(kick_yaw, 0.0, dt * (0.08 + absf(kick_yaw) * 10.0))
+	var tr2 := trauma * trauma
+	var tt := Time.get_ticks_msec() * 0.001
+	head.rotation = Vector3(pitch + tr2 * 0.025 * sin(tt * 47.0), wrapf(yaw - body_yaw, -PI, PI) + kick_yaw + tr2 * 0.02 * sin(tt * 39.0 + 1.3), tr2 * 0.03 * sin(tt * 31.0 + 2.1))
 	rig.mods.look_yaw = clamp(wrapf(yaw - body_yaw, -PI, PI), -1.3, 1.3)
 	rig.mods.look_pitch = clamp(pitch, -1.1, 1.0) * 0.85
 	var target_h := 1.1 if crouching else 1.62

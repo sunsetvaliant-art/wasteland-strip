@@ -811,4 +811,15 @@ From the user's lists and the docs:
   "car driveline"; ZombieDirector Prof "zombie spawn one" / "zombie spawn drop". Tests: tools/_cartime.gd (CT_KIND:
   a car driven in circles at Turtle Bay with the player in it, cost per tick; gtute / redpickup don't pull away in it,
   vhute does), tools/_goodtest.gd (the spawner's ground checks: all microseconds).
+- 0119 melee: Melee.start_swing(w) (click and tests). Hit window WIN0 0.2 .. WIN1 0.62 of w.time; _sweep_tick: edge
+  points (_edge_points: along `held` -Z at 0.3/0.55/0.8/1.0 L, or both hands for fists) prev->cur against each NPC's
+  Rig.sweep(a0, a1, pad) (capsules HIT_BONES/HIT_ENDS/HIT_RADIUS; pad full on head/chest/pelvis, a fifth on limbs; the
+  chest capsule stops short of the neck). The arc is offset per NPC: forward to its front (ARCS[weapon:clip] = [how
+  far out, mean height], seeded from tools/_meleetest.gd and relearnt each swing) and up/down to the crosshair's point
+  on it. No contact by k 0.46: _strike, the camera ray (the crosshair) against the capsules. _land -> _impact (sound,
+  player.trauma / kick_yaw view shake, hit-stop: Rig.frozen on both rigs for 0.04-0.14 s, swing clock paused) ->
+  NPC.hit_kind "blunt" -> take_hit. Player body faces melee.face_yaw (the target under the crosshair) while swinging.
+  NPC: wear[part] accumulates (blunt x0.35) toward SEVER_AT; PART_PUSH scales the push per part; legs x2.2 off
+  balance. F6 (action "melee_debug"): swing view (ImmediateMesh lines, toast with the part). Tests:
+  tools/_meleetest.gd (MT_W weapons, MT_AIM Face/Spine2/Hips/LeftLeg, MT_V, MT_TRACE), tools/_weartest.gd.
 

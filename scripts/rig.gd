@@ -341,6 +341,31 @@ func part_at(p: Vector3, dir := Vector3.ZERO) -> String:
 			best = part
 	return best
 
+## 0.2.119: a moving point (a weapon's edge from where it was last frame to where it is now) against the body: the
+## first part it passes into, where, and how far along (0..1). {} if it misses. pad thickens every part a little.
+func sweep(a0: Vector3, a1: Vector3, pad := 0.0) -> Dictionary:
+	var out := {}
+	var best_t := 2.0
+	var L := a0.distance_to(a1)
+	for part in HIT_BONES:
+		if mods and mods.crushed.has(bone(HIT_BONES[part])):
+			continue
+		var a := bone_pos(HIT_BONES[part])
+		var b := bone_pos(HIT_ENDS[part])
+		# (the pad's for the trunk and head: arms and legs are what they are, or they'd catch every blow at the body)
+		var r: float = float(HIT_RADIUS[part]) + (pad if part == "head" or part == "chest" or part == "pelvis" else pad * 0.2)
+		if part == "chest":
+			# the chest's round top stops at the base of the neck (it reached up past the jaw, so a blow at the face
+			# went in the chest)
+			b = a + (b - a).limit_length(maxf(a.distance_to(b) - r, 0.0))
+		var cp := Geometry3D.get_closest_points_between_segments(a0, a1, a, b)
+		if cp[0].distance_to(cp[1]) > r: continue
+		var t: float = a0.distance_to(cp[0]) / L if L > 0.0001 else 0.0
+		if t < best_t:
+			best_t = t
+			out = {"part": part, "point": cp[1] + (cp[0] - cp[1]).limit_length(r), "t": t}
+	return out
+
 ## Remove a body part's bone chain from this skeleton (it's become a gib); leaves a stump
 func sever(part: String) -> bool:
 	if not Ragdoll.CHAIN.has(part):
