@@ -556,13 +556,17 @@ func _pick(rng: RandomNumberGenerator, g: String) -> String:
 ## 0.2.116: cells are built a slice at a time: each frame the plants get PLANT_US microseconds between them and a
 ## cell that runs over carries on next frame (a 256 m cell of trees was 40 ms in one go here, a grass cell more; on a
 ## laptop driving at 100 km/h that was frames of 50-80 ms). `budget` is how many cells a layer may have on the go.
-const PLANT_US := 1600
+const PLANT_US := 1600          # (0.2.117: the floor; it's a tenth of the last frame, up to 4 ms)
 var _sf := -1
 var _su := 0
 var _gen := 0                   # bumped when every cell's thrown away (density change): builds from before are dropped
 var _pending := {}              # layer -> {key: true} being built
 var _scan_full := true
 
+var _cam_t := 0
+var _cam_p := Vector3(1e9, 0, 1e9)
+var _cam_v := 0.0
+var _rush_until := 0
 var _rush := false              # the trees or scrub you're standing in aren't there (loading in, a teleport): go faster
 
 func _left_us() -> int:
@@ -570,7 +574,10 @@ func _left_us() -> int:
 	if f != _sf:
 		_sf = f
 		_su = 0
-	return (12000 if _rush else PLANT_US) - _su
+	# 0.2.117: a tenth of the frame, whatever the computer (1.6 ms was 7 ms and more on a laptop, on top of a 40 ms
+	# frame); a hurry only when there's nothing round you at all (loading in, a teleport)
+	var b := clampi(int(get_process_delta_time() * 100000.0), PLANT_US, 4000)
+	return (12000 if _rush else b) - _su
 
 func _use(us: int) -> void:
 	_left_us()
@@ -606,7 +613,16 @@ func _build_async(name: String, key: Vector2i, cs: float) -> void:
 
 func update(cam_pos: Vector3, budget := 3) -> void:
 	cam_last = cam_pos
-	var fast := budget <= 1
+	# 0.2.117: fast is by how fast the camera's going (driving, or flying the Forge), not just a car's speed
+	var now := Time.get_ticks_msec()
+	var dt := maxf((now - _cam_t) / 1000.0, 0.001)
+	var jump := cam_pos.distance_to(_cam_p)
+	if _cam_t > 0 and jump < 150.0: _cam_v = lerpf(_cam_v, jump / dt, clampf(dt * 3.0, 0.0, 1.0))
+	if jump >= 150.0: _rush_until = now + 4000          # a teleport (or the first look round)
+	_cam_t = now
+	_cam_p = cam_pos
+	var fast := budget <= 1 or _cam_v > 10.0
+	if fast: budget = 1
 	var scan_missing := false
 	var rush := false
 	for name in layers:
@@ -640,7 +656,10 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 			if pend.size() >= budget: break
 			pend[w[1]] = true
 			_build_async(name, w[1], cs)
-		if name == "tree": _rebucket_some(L, cam_pos)
+		if name == "tree":
+			var _rt := Prof.t()
+			_rebucket_some(L, cam_pos)
+			Prof.add("plants bands", _rt)
 		for key in L.cells.keys():
 			var ox: float = key.x * cs + cs * 0.5
 			var oz: float = key.y * cs + cs * 0.5
@@ -648,7 +667,7 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 				var node: Node3D = L.cells[key]
 				if node: node.queue_free()
 				L.cells.erase(key)
-	_rush = rush and not fast
+	_rush = rush and not fast and now < _rush_until
 	# the cards hide inside SCAN_R only once the clumps there are all up
 	var full := layers.has("scan") and not scan_missing and not fast
 	if full != _scan_full:
@@ -922,7 +941,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 	if _over(t_run): t_run = await _slice(layer, t_run)
 	var node := Node3D.new()
 	if layer == "tree":
-		_tree_bands(node, per)
+		_use(Time.get_ticks_usec() - t_run)
+		Prof.add("plants tree", t_run)
+		await _tree_bands(node, per)
+		t_run = Time.get_ticks_usec()
 	for kind in per:
 		if layer == "tree": continue          # (0.2.98: _tree_bands made them)
 		if _over(t_run): t_run = await _slice(layer, t_run)
@@ -936,6 +958,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 		var xs: Array = per[kind]
 		mm.instance_count = xs.size()
 		for k in xs.size():
+			if k % 512 == 511 and _over(t_run): t_run = await _slice(layer, t_run)
 			mm.set_instance_transform(k, xs[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -1077,16 +1100,21 @@ func _tree_bands(node: Node3D, per: Dictionary) -> void:
 			node.add_child(mmi)
 			trio.append(mmi)
 		node.set_meta("mm_" + kind, trio)
-	_rebucket(node, cam_last)
+	await _rebucket(node, cam_last)
 
 ## sort a cell's trees into its near / middle / far MultiMeshes by their distance from p
 ## (0.2.101: the transforms are kept as one packed buffer per kind ("tb_<kind>"), copied in 12-float slices. The
 ## first go appended to copies of the band buffers (packed arrays are values in GDScript), so every band was empty:
 ## no trees at all in 0.2.98-0.2.100, and a lot of work every frame for nothing: bug 220018)
+## 0.2.117: a slice at a time like the cells (a rainforest cell is thousands of trees, sorted one by one in script)
 func _rebucket(node: Node3D, p: Vector3) -> void:
+	var t_run := Time.get_ticks_usec()
 	var per: Dictionary = node.get_meta("tx")
 	var mixed := false
 	for kind in per:
+		if _over(t_run):
+			t_run = await _slice("bands", t_run)
+			if not is_instance_valid(node): return
 		var xs: Array = per[kind]
 		var trio: Array = node.get_meta("mm_" + kind)
 		var all: PackedFloat32Array = node.get_meta("tb_" + kind, PackedFloat32Array())
@@ -1104,6 +1132,9 @@ func _rebucket(node: Node3D, p: Vector3) -> void:
 		var n := xs.size()
 		var chk := not felled.is_empty()
 		for i in n:
+			if i % 384 == 383 and _over(t_run):
+				t_run = await _slice("bands", t_run)
+				if not is_instance_valid(node): return
 			var o := i * 12
 			var x := all[o + 3]; var z := all[o + 11]
 			if chk and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
@@ -1121,13 +1152,20 @@ func _rebucket(node: Node3D, p: Vector3) -> void:
 			(trio[b] as MultiMeshInstance3D).visible = buf.size() > 0
 	node.set_meta("bk", p)
 	node.set_meta("mixed", mixed)
+	_use(Time.get_ticks_usec() - t_run)
+	Prof.add("plants bands", t_run)
 
 var _rb_last := Vector3.ZERO
+var _rb_busy := false
+var _rb_t := 0
 func _rebucket_some(L: Dictionary, p: Vector3, most := 1) -> void:
 	# (0.2.101: not while you're flying fast in the Forge: every cell came due every frame)
 	var spd := p.distance_to(_rb_last) / maxf(get_process_delta_time(), 0.001)
 	_rb_last = p
 	if spd > 60.0: return
+	# 0.2.117: one at a time (it may take a few frames), and no more than three a second when you're moving quickly
+	if _rb_busy: return
+	if _cam_v > 10.0 and Time.get_ticks_msec() - _rb_t < 330: return
 	var cs: float = L.cell
 	var due := []
 	for key in L.cells:
@@ -1140,7 +1178,13 @@ func _rebucket_some(L: Dictionary, p: Vector3, most := 1) -> void:
 		if d > BAND_MID + BAND_STEP and not bool(node.get_meta("mixed")): continue
 		due.append([d, node])
 	due.sort_custom(func(a, b): return a[0] < b[0])
-	for e in due.slice(0, most): _rebucket(e[1], p)
+	for e in due.slice(0, most): _rebucket_job(e[1], p)
+
+func _rebucket_job(node: Node3D, p: Vector3) -> void:
+	_rb_busy = true
+	_rb_t = Time.get_ticks_msec()
+	await _rebucket(node, p)
+	_rb_busy = false
 
 # ---------------------------------------------------------------- chopping trees
 ## felled trees (x*2, 0, z*2 rounded): they don't grow back, saved with the world

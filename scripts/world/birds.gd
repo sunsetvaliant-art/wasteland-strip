@@ -70,7 +70,13 @@ func count() -> int:
 	return n
 
 # ---------------------------------------------------------------- spawning
+## 0.2.117: timed (Prof "birds")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("birds", _pt)
+
+func _process_timed(dt: float) -> void:
 	if not enabled or main == null: return
 	var cam: Camera3D = main.get_viewport().get_camera_3d()
 	if cam == null: return

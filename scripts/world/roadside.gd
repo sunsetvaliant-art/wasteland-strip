@@ -28,7 +28,13 @@ func setup(m) -> void:
 	_meshes["bin_red"] = _bin_mesh(Color(0.72, 0.1, 0.08))
 	_meshes["bin_yel"] = _bin_mesh(Color(0.9, 0.72, 0.1))
 
+## 0.2.117: timed (Prof "roadside")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("roadside", _pt)
+
+func _process_timed(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0 or main == null or main.player == null or Roads.inst == null: return
 	_t = 0.25

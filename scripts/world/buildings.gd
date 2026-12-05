@@ -827,6 +827,37 @@ func _process(dt: float) -> void:
 	var _pt := Prof.t()
 	_process_inner(dt)
 	Prof.add("buildings", _pt)
+	if not _trash.is_empty():
+		_pt = Prof.t()
+		_empty_bin()
+		Prof.add("buildings bin", _pt)
+
+## 0.2.117: a building left behind is thousands of nodes; freeing it in one go was a 40-90 ms frame flying or driving
+## out of a town. It's hidden and switched off at once, then taken apart a piece at a time, 1.5 ms a frame.
+var _trash: Array = []
+func _bin(n: Node) -> void:
+	if n is Node3D: (n as Node3D).visible = false
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	for b in n.find_children("*", "CollisionObject3D", true, false):
+		(b as CollisionObject3D).collision_layer = 0
+		(b as CollisionObject3D).collision_mask = 0
+	_trash.append(n)
+
+func _empty_bin() -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _trash.is_empty() and Time.get_ticks_usec() - t0 < 1500:
+		var n: Node = _trash[0]
+		if not is_instance_valid(n):
+			_trash.pop_front()
+			continue
+		if n.get_child_count() == 0:
+			_trash.pop_front()
+			n.free()
+			continue
+		var c: Node = n.get_child(n.get_child_count() - 1)
+		while c.get_child_count() > 48:
+			c = c.get_child(c.get_child_count() - 1)
+		c.free()
 
 func _process_inner(dt: float) -> void:
 	if OS.get_environment("PERF") != "":
@@ -1805,7 +1836,7 @@ func _drop_full(i: int) -> void:
 	var b: Node3D = full[i]
 	full.erase(i)
 	_save_boxes(b)
-	b.queue_free()
+	_bin(b)
 
 func _save_boxes(b: Node) -> void:
 	var now := Time.get_unix_time_from_system()

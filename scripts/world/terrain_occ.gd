@@ -29,7 +29,13 @@ func _h(g: PackedByteArray, n: int, step: float, x: float, z: float) -> float:
 	var q := g.decode_u16((j * n + i) * 2)
 	return NAN if q == 0 else q / 10.0 - 200.0
 
+## 0.2.117: timed (Prof "terrain occluders")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("terrain occluders", _pt)
+
+func _process_timed(dt: float) -> void:
 	if _g40.is_empty(): return
 	_t -= dt
 	if _t > 0.0: return

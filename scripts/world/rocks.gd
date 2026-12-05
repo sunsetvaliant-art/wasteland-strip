@@ -81,7 +81,13 @@ func _rock_mesh(kind: int) -> ArrayMesh:
 	am.surface_set_material(0, mat)
 	return am
 
+## 0.2.117: timed (Prof "rocks")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("rocks", _pt)
+
+func _process_timed(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0 or _cells.is_empty(): return
 	_t = 0.4

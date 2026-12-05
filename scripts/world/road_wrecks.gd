@@ -92,7 +92,13 @@ func blocked(p: Vector3, r := 0.0) -> bool:
 		if Vector2(c.x - p.x, c.z - p.z).length() < float(b[1]) + r: return true
 	return false
 
+## 0.2.117: timed (Prof "wrecks")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("wrecks", _pt)
+
+func _process_timed(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0 or main == null or main.player == null: return
 	_t = 1.0

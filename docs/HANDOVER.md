@@ -796,4 +796,14 @@ From the user's lists and the docs:
   but the wheels 40 m, no shadow; VehicleRig._process sets a frozen car once; TyreFX hides spent particles and
   returns early on a frozen car. Buildings.INSIDE_R 30, INSIDE_SMALL_R 20. Tests: tools/_vegdrive.gd (100 km/h
   through the forest, plant time per layer), tools/_carmesh.gd, tools/_torchtest.gd.
+- 0117: Veg._left_us: budget clamp(delta x 0.1, PLANT_US 1.6 ms, 4 ms); _rush (12 ms) only within 4 s of a camera jump
+  over 150 m; fast = budget 1 or camera speed (_cam_v) over 10 m/s. Veg._rebucket is a coroutine (sliced per kind and
+  every 384 trees, Prof "plants bands"), one at a time (_rb_busy), every 330 ms when fast; _tree_bands awaits it.
+  Rig._lib_for(skel_path): retargeted "pool" AnimationLibrary cached per skeleton path and shared; Rig.warm_lib(key)
+  from NPC.preload_models. ZombieDirector / AnimalDirector queue spawns, one a frame. Animal.preload_all from main.
+  Buildings._bin(node) (from _drop_full): hidden, process off, collision layers 0, freed 1.5 ms a frame by _empty_bin
+  (Prof "buildings bin"). New Prof jobs: npc model / clothes / setup, zombie spawns, animal spawns, birds, bandits,
+  air drops, floods, storms, rocks, road furniture, coral, terrain occluders, wrecks, roadside, island features.
+  tools/_vegdrive.gd: VD_X / VD_Z / VD_DX / VD_DZ / VD_V, VD_FLY (no fast flag), VD_NOCOLL; prints slow frames with
+  node-count change. tools/_spawntest.gd: a zombie's cost step by step.
 

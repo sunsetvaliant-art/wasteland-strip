@@ -115,7 +115,13 @@ func _cyl(st: SurfaceTool, p0: Vector3, p1: Vector3, r0: float, r1: float, sides
 		st.add_vertex(p0 + d0 * r0); st.add_vertex(p1 + d1 * r1); st.add_vertex(p0 + d1 * r0)
 		st.add_vertex(p1); st.add_vertex(p1 + d1 * r1); st.add_vertex(p1 + d0 * r1)
 
+## 0.2.117: timed (Prof "coral")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("coral", _pt)
+
+func _process_timed(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0 or _cells.is_empty(): return
 	_t = 0.5

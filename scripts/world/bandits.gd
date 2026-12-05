@@ -171,7 +171,13 @@ func _lane(p: Vector3, d: Vector3, e: Dictionary) -> Vector3:
 	return p + left * 1.7
 
 # ------------------------------------------------------------------ spawning and dropping
+## 0.2.117: timed (Prof "bandits")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("bandits", _pt)
+
+func _process_timed(dt: float) -> void:
 	if not enabled or edges.is_empty() or main.player == null: return
 	if main.net and not main.net.runs_world(): return
 	if main.forge and main.forge.active: return

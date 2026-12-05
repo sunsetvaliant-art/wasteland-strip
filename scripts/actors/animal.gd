@@ -79,6 +79,13 @@ func _ready() -> void:
 	state_t = randf_range(2.0, 8.0)
 	goal = global_position
 
+## 0.2.117: loaded while the world loads (the first deer or pig to wander in was a 50 ms load off the disk)
+static func preload_all() -> void:
+	for sp in SPECIES:
+		var path: String = SPECIES[sp].get("glb", "")
+		if path != "" and not _scenes.has(path):
+			_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+
 func _load_model() -> void:
 	var path := glb
 	if not _scenes.has(path):

@@ -89,6 +89,36 @@ func set_build(h: float, w: float) -> void:
 	model.position.y = _base_y * h
 var _bone_cache := {}
 
+static var _lib_cache := {}
+static func _lib_for(skel_path: NodePath) -> AnimationLibrary:
+	var lib: AnimationLibrary = _lib_cache.get(str(skel_path))
+	if lib != null: return lib
+	lib = AnimationLibrary.new()
+	for name in _pool():
+		var clip: Animation = clip_pool[name].duplicate()
+		for t in clip.get_track_count():
+			var p := str(clip.track_get_path(t))
+			var colon := p.find(":")
+			if colon >= 0:
+				clip.track_set_path(t, NodePath(str(skel_path) + p.substr(colon)))
+		lib.add_animation(name, clip)
+	_lib_cache[str(skel_path)] = lib
+	return lib
+
+## 0.2.117: while loading: each model's animations, so the first of them to walk in later doesn't hitch
+static func warm_lib(key: String) -> void:
+	var p := path_of(key)
+	if not ResourceLoader.exists(p): return
+	var m: Node = (load(p) as PackedScene).instantiate()
+	var sk := m.find_children("*", "Skeleton3D", true, false)
+	if not sk.is_empty():
+		var aps := m.find_children("*", "AnimationPlayer", true, false)
+		var root: Node = m
+		if aps.size():
+			var ap := aps[0] as AnimationPlayer
+			root = ap.get_node_or_null(ap.root_node)
+		if root: _lib_for(root.get_path_to(sk[0]))
+	m.free()
 static func _pool() -> Dictionary:
 	if clip_pool.is_empty():
 		for src in CLIP_SOURCES:
@@ -183,16 +213,10 @@ func load_model(key: String) -> void:
 	anim = aps[0] if aps.size() else AnimationPlayer.new()
 	if anim.get_parent() == null: model.add_child(anim)
 	# every clip in the pool, retargeted by path: the tracks point at Skeleton3D:<bone>
-	var lib := AnimationLibrary.new()
+	# 0.2.117: built once per skeleton path and shared (every zombie that came in copied and re-pathed the whole pool:
+	# 45-75 ms each, a hitch every time one turned up)
 	var skel_path := anim.get_node(anim.root_node).get_path_to(skel)
-	for name in _pool():
-		var clip: Animation = clip_pool[name].duplicate()
-		for t in clip.get_track_count():
-			var p := str(clip.track_get_path(t))
-			var colon := p.find(":")
-			if colon >= 0:
-				clip.track_set_path(t, NodePath(str(skel_path) + p.substr(colon)))
-		lib.add_animation(name, clip)
+	var lib := _lib_for(skel_path)
 	if anim.has_animation_library("pool"): anim.remove_animation_library("pool")
 	anim.add_animation_library("pool", lib)
 	# scale to a real person's height, feet on the ground, facing -Z

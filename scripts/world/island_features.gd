@@ -169,7 +169,13 @@ func _emit(k: Kit, nm: String, vis: float) -> Node3D:
 	for b in k.blockers: Buildings.add_blocker(b[0], b[1], b[2], b[3], b[4])
 	return root
 
+## 0.2.117: timed (Prof "island features")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("island features", _pt)
+
+func _process_timed(dt: float) -> void:
 	if _beam:
 		_beam.rotate_y(dt * 0.9)
 		var nt: float = float(main.sky.night) if main.get("sky") and main.sky else 0.0

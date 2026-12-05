@@ -63,7 +63,13 @@ func _say(t: String, secs := 7.0) -> void:
 	_label.text = t
 	_msg_t = secs
 
+## 0.2.117: timed (Prof "air drops")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("air drops", _pt)
+
+func _process_timed(dt: float) -> void:
 	if main == null: return
 	_msg_t -= dt
 	_label.modulate.a = clampf(_msg_t, 0.0, 1.0)

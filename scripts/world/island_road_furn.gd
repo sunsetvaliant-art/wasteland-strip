@@ -54,7 +54,13 @@ func _bucket(x: float, z: float, what: String, i: int) -> void:
 	if not by_tile.has(k): by_tile[k] = {"poles": [], "spans": [], "signs": [], "rails": []}
 	by_tile[k][what].append(i)
 
+## 0.2.117: timed (Prof "road furniture")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("road furniture", _pt)
+
+func _process_timed(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0 or main == null or main.player == null or by_tile.is_empty(): return
 	_t = 0.2

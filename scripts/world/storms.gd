@@ -78,7 +78,13 @@ func spawn(p: Vector2, d: float, toward := true, strength := 1.0) -> Cell:
 	cells.append(c)
 	return c
 
+## 0.2.117: timed (Prof "storms")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("storms", _pt)
+
+func _process_timed(dt: float) -> void:
 	if not enabled or main == null: return
 	var cam := _cam()
 	if cam == null: return

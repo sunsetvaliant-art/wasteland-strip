@@ -17,7 +17,17 @@ func setup(m) -> void:
 	main = m
 	rng.randomize()
 
+## 0.2.117: timed (Prof "zombie spawns")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("zombie spawns", _pt)
+
+var _queue: Array = []          # 0.2.117: a group comes in one a frame (three at once was 140 ms here)
+func _process_timed(dt: float) -> void:
+	if not _queue.is_empty():
+		_spawn(_queue.pop_front())
+		return
 	_t -= dt
 	if _t > 0.0 or main == null or main.player == null:
 		return
@@ -56,15 +66,18 @@ func _process(dt: float) -> void:
 			var q := p + Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4))
 			if Buildings.blocked(q.x, q.z, 0.5): q = p
 			q.y = main.ground_at(q.x, q.z) + 0.1
-			var z := NPC.new()
-			z.kind = "zombie"
-			main.add_child(z)
-			z.global_position = q
-			z.rotation.y = rng.randf() * TAU
-			z.home = q
-			z.goal = q
-			live.append(z)
+			_queue.append(q)
 		return
+
+func _spawn(q: Vector3) -> void:
+	var z := NPC.new()
+	z.kind = "zombie"
+	main.add_child(z)
+	z.global_position = q
+	z.rotation.y = rng.randf() * TAU
+	z.home = q
+	z.goal = q
+	live.append(z)
 
 func _good(p: Vector3, cam: Camera3D) -> bool:
 	var h: float = main.height_at(p.x, p.z)

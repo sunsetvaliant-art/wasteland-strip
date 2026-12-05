@@ -54,7 +54,13 @@ func set_hold(h: float) -> void:
 	if h >= 0.0: level = h
 	_apply()
 
+## 0.2.117: timed (Prof "floods")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("floods", _pt)
+
+func _process_timed(dt: float) -> void:
 	if hold >= 0.0:
 		level = hold
 	else:

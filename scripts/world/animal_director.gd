@@ -17,7 +17,23 @@ func setup(m) -> void:
 	main = m
 	rng.randomize()
 
+## 0.2.117: timed (Prof "animal spawns")
 func _process(dt: float) -> void:
+	var _pt := Prof.t()
+	_process_timed(dt)
+	Prof.add("animal spawns", _pt)
+
+var _queue: Array = []          # 0.2.117: a mob comes in one a frame
+func _process_timed(dt: float) -> void:
+	if not _queue.is_empty():
+		var e: Array = _queue.pop_front()
+		var an := Animal.new()
+		an.setup(main, e[0])
+		an.name = "%s_%d" % [e[0], rng.randi()]
+		main.add_child(an)
+		an.global_position = e[1]
+		live.append(an)
+		return
 	_t -= dt
 	if _t > 0.0 or main == null or main.player == null or main.veg == null:
 		return
@@ -52,12 +68,7 @@ func _process(dt: float) -> void:
 			var q := p + Vector3(rng.randf_range(-7, 7), 0, rng.randf_range(-7, 7))
 			if Buildings.blocked(q.x, q.z, 1.0): q = p
 			q.y = float(main.ground_at(q.x, q.z)) + 0.2
-			var an := Animal.new()
-			an.setup(main, sp)
-			an.name = "%s_%d" % [sp, rng.randi()]
-			main.add_child(an)
-			an.global_position = q
-			live.append(an)
+			_queue.append([sp, q])
 		return
 
 ## What lives here (or "" for nothing / not here)

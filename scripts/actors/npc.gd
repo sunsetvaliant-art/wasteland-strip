@@ -27,6 +27,7 @@ static func preload_models() -> void:
 		seen[k] = true
 		var p := Rig.path_of(k)
 		if ResourceLoader.exists(p): _held.append(load(p))
+		Rig.warm_lib(k)
 const ZOMBIE_SETS := ["zombie_a", "zombie_b", "zombie_c"]
 const SCAV_MODELS := ["scav_hooded", "mh_m_young", "mh_m_mid", "mh_m_lean", "mh_m_african", "mh_m_asian", "mh_f_young", "mh_f_african", "mh_f_asian"]
 const SCAV_GUNS := ["slr", "enfield", "rem870", "python", "dbshotgun", "sawnoff", "hunter", "magnum45", "ak47", "mini14", "win1873", "mosin", "m1911"]
@@ -107,13 +108,17 @@ func _ready() -> void:
 	add_child(rig)
 	if model_key == "":
 		model_key = (ZOMBIE_MODELS if kind == "zombie" else SCAV_MODELS).pick_random()
+	var _pt := Prof.t()
 	rig.load_model(model_key)
+	Prof.add("npc model", _pt)
 	# 0.2.75: dressed: everyday clothes, filthy and bloody on a zombie; their own height and build
 	if look_seed == 0: look_seed = randi() | 1
+	_pt = Prof.t()
 	if Outfit.dresses(model_key):
 		var lr := RandomNumberGenerator.new()
 		lr.seed = look_seed
 		rig.dress(Outfit.random_look(lr, Outfit.is_female(model_key), kind == "zombie"))
+	Prof.add("npc clothes", _pt)
 	voice = AudioStreamPlayer3D.new()
 	voice.position.y = 1.6
 	voice.unit_size = 5.0
@@ -127,10 +132,12 @@ func _ready() -> void:
 	home = global_position
 	goal = home
 	face_dir = -global_transform.basis.z
+	_pt = Prof.t()
 	if kind == "zombie":
 		_setup_zombie()
 	else:
 		_setup_scav()
+	Prof.add("npc setup", _pt)
 
 func _setup_zombie() -> void:
 	hp = randf_range(150.0, 210.0)

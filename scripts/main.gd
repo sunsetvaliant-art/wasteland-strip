@@ -87,6 +87,7 @@ func _ready() -> void:
 	# 4 fps); under 20 fps the game slows a little instead
 	Engine.max_physics_steps_per_frame = 6
 	NPC.preload_models()
+	Animal.preload_all()
 	var t_w := Time.get_ticks_msec()
 	var wk := {}
 	for k in NPC.ZOMBIE_MODELS + NPC.SCAV_MODELS + ["player", "survivor_female"]: wk[k] = true

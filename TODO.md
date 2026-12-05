@@ -2,7 +2,23 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0116, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0117, 2026-12-05.
+
+## Frame rate flying the Forge and driving: more hitches found 2026-12-05 (0117)
+User (19:34, bug reports 184610 "What about now? fps?" 8 fps, and 184637 "FPS here, im flying at 25m/s" 9 fps, both
+flying the Forge low over the rainforest north of Port Kinsale; "plants" 30-98 ms a frame in both)
+- [x] 0117 Plants: the trees' near/middle/far sorting (thousands of trees one by one, whenever you'd moved 20 m) is
+      done a slice at a time now too, and only three times a second when you're moving fast; the plants' time a frame
+      is a tenth of the last frame (1.6-4 ms) instead of a fixed amount; the hurry mode (12 ms) only right after
+      loading or a teleport (it was on most of the time flying); fast (no close-up grass clumps) is by the camera's
+      speed, so the Forge counts
+- [x] 0117 Zombies coming in: each one copied the whole animation set (45-75 ms, 140 ms for a group of three). Now
+      shared, made while the world loads: 1-5 ms each. Groups and animals come in one a frame
+- [x] 0117 Towns left behind: a building's thousands of parts are hidden at once and taken apart 1.5 ms a frame (was
+      one 40-90 ms frame flying or driving out of town). Animal models loaded with the world
+- [x] 0117 Flying the same line here: worst frame 170 ms -> 63, 1% worst 48 -> 20 ms; driving the forest at 100 km/h
+      worst 124 -> 34 ms. F9 reports now name more jobs (plants by layer and "plants bands", zombie and animal spawns,
+      birds, rocks, coral, road furniture, buildings bin)
 
 ## Taped torch in the craft menu, Drive, frame rate in town and the forest 2026-12-05 (0116)
 User (18:12, bug reports 172258 "framerate here" in town and 172409 "Forest framerate here dawg" at 100 km/h): "Need
