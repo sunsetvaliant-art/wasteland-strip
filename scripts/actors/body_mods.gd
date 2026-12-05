@@ -55,12 +55,68 @@ func _process_modification_with_delta(_delta: float) -> void:
 			if relax_shoulders: _shoulders(sk)
 		for side in ik:
 			_arm_ik(sk, side, ik[side])
+		if not limp.is_empty(): _limp(sk)
 	for b in severed:
 		var g := sk.get_bone_global_pose(b)
 		sk.set_bone_global_pose(b, Transform3D(g.basis.scaled(Vector3.ONE * 0.001), g.origin))
 
 func _bone(n: String) -> int:
 	return rig.bone(n)
+
+# ---------------------------------------------------------------- 0.2.120: limp arms
+## A hard blow to an arm knocks it loose for a moment: it hangs and swings like a pendulum off the shoulder (with the
+## blow, and with the body's own lurching about) and the animation takes it back over. A broken one (BodyMods.hit_arm
+## broken) stays loose for good: it dangles and swings as they walk.
+var limp := {}                       # "L"/"R" -> {w, broken, sw (hand's swing off hanging straight, world), sv}
+const LIMP_BONES := {"L": ["LeftArm", "LeftForeArm", "LeftHand"], "R": ["RightArm", "RightForeArm", "RightHand"]}
+var _limp_bv := Vector3.ZERO
+func hit_arm(side: String, push: Vector3, broken: bool) -> void:
+	var l: Dictionary = limp.get(side, {"w": 0.0, "broken": false, "sw": Vector3.ZERO, "sv": Vector3.ZERO})
+	l.w = 1.0
+	l.broken = bool(l.broken) or broken
+	l.sv = (l.sv as Vector3) + Vector3(push.x, 0.0, push.z) * 2.2
+	limp[side] = l
+
+func _limp(sk: Skeleton3D) -> void:
+	var dt := clampf(_last_dt, 0.001, 0.05)
+	var bv := body.get("velocity") as Vector3 if body and body.get("velocity") != null else Vector3.ZERO
+	var acc := (bv - _limp_bv) / dt
+	_limp_bv = bv
+	var inv := sk.global_transform.basis.inverse()
+	for side in limp.keys():
+		var l: Dictionary = limp[side]
+		if not l.broken:
+			l.w = move_toward(float(l.w), 0.0, dt * 1.1)
+			if float(l.w) <= 0.0:
+				limp.erase(side)
+				continue
+		# the pendulum: pulled back to hanging, damped, thrown the other way when the body lurches
+		var sw: Vector3 = l.sw
+		var sv: Vector3 = l.sv
+		sv += (-sw * 26.0 - sv * 2.6 - Vector3(acc.x, 0.0, acc.z) * 0.045) * dt
+		sw = (sw + sv * dt).limit_length(1.1)
+		sw.y = 0.0
+		l.sw = sw
+		l.sv = sv
+		var w := smoothstep(0.0, 1.0, float(l.w))
+		var names: Array = LIMP_BONES[side]
+		var ua := _bone(names[0])
+		var fa := _bone(names[1])
+		var hd := _bone(names[2])
+		if ua < 0 or fa < 0 or hd < 0 or crushed.has(ua): continue
+		var hang: Vector3 = (inv * (Vector3.DOWN + sw)).normalized()
+		_point_bone(sk, ua, fa, hang, w)
+		var hang2: Vector3 = (inv * (Vector3.DOWN + sw * 1.3 + Vector3(0, 0, 0))).normalized()
+		_point_bone(sk, fa, hd, hang2, w)
+
+## Turn bone b (about its own joint) so the line to its child c points along `dir` (skeleton space), by w
+func _point_bone(sk: Skeleton3D, b: int, c: int, dir: Vector3, w: float) -> void:
+	var gb := sk.get_bone_global_pose(b)
+	var gc := sk.get_bone_global_pose(c)
+	var cur := gc.origin - gb.origin
+	if cur.length() < 0.0001: return
+	var q := Quaternion(cur.normalized(), dir.normalized())
+	_rotate_global(sk, b, Basis(Quaternion.IDENTITY.slerp(q, w)))
 
 func _rotate_global(sk: Skeleton3D, b: int, q: Basis) -> void:
 	var g := sk.get_bone_global_pose(b)

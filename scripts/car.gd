@@ -1029,8 +1029,8 @@ func _physics_process_inner(dt: float) -> void:
 				d += (w.soft as SoftGround).depth_at(hit.position)
 			elif str(w.tsoft) != "":
 				# 0.2.74: sat down in the terrain's mud or sand; 0.2.110: in the ruts pressed into it, where there's a tile
-				var pd: float = SoftPatch.depth_at(hit.position) if SoftPatch.on() else -1.0
-				d += pd if pd >= 0.0 else float(w.tsink)
+				var pd: float = SoftPatch.depth_at(hit.position) if SoftPatch.on() else -9.0
+				d += pd if pd > -5.0 else float(w.tsink)
 			var r_eff: float = w.r - w.defl                          # the tyre squats under load
 			w.L = clamp(d - r_eff, -0.05, w.T)
 			w.Lg = clamp(d - w.r, -0.15, w.T)
@@ -1069,7 +1069,7 @@ func _physics_process_inner(dt: float) -> void:
 		# 0.2.72: on soft ground the tyre presses it down (and digs if it spins); deep enough and the axle bellies out
 		if w.soft != null and is_instance_valid(w.soft):
 			var slip_v: float = float(w.omega) * float(w.r) - float(w.get("vx", 0.0))
-			w.sink = (w.soft as SoftGround).press(w.point, w.N, float(design.get("tyre_psi", 32.0)), w.r, float(w.r) * 0.72, slip_v, dt)
+			w.sink = (w.soft as SoftGround).press(w.point, w.N, float(design.get("tyre_psi", 32.0)), w.r, tyre_b(w), slip_v, dt)
 			var clear: float = float(w.r) - (0.13 if str(w.a.get("type", "")) == "live" else 0.07)
 			w.belly = clampf((w.sink - clear) / 0.06, 0.0, 1.0)
 		elif str(w.tsoft) != "":
@@ -1078,9 +1078,9 @@ func _physics_process_inner(dt: float) -> void:
 			var psi_t := float(design.get("tyre_psi", 32.0))
 			var pd2 := -1.0
 			if SoftPatch.on():
-				pd2 = SoftPatch.press(str(w.tsoft), w.point, w.get("lastp", w.point), w.N, psi_t, w.r, float(w.r) * 0.72, slip_t, dt)
+				pd2 = SoftPatch.press(str(w.tsoft), w.point, w.get("lastp", w.point), w.N, psi_t, w.r, tyre_b(w), slip_t, dt)
 			w.lastp = w.point
-			w.tsink = pd2 if pd2 >= 0.0 else SoftGround.settle(str(w.tsoft), float(w.tsink), w.N, psi_t, slip_t, float(w.get("vx", 0.0)), dt)
+			w.tsink = pd2 if pd2 >= 0.0 else SoftGround.settle(str(w.tsoft), float(w.tsink), w.N, psi_t, slip_t, float(w.get("vx", 0.0)), dt, tyre_b(w))
 			w.sink = w.tsink
 			var clear_t: float = float(w.r) - (0.13 if str(w.a.get("type", "")) == "live" else 0.07)
 			w.belly = clampf((w.sink - clear_t) / 0.06, 0.0, 1.0)
@@ -1092,7 +1092,9 @@ func _physics_process_inner(dt: float) -> void:
 	# sidewall deflection for next step: N over the tyre's vertical stiffness (about 200 kN/m at 32 psi)
 	var psi: float = float(design.get("tyre_psi", 32.0))
 	for w in wheels:
-		var kt: float = 200000.0 * (psi / 32.0) * (float(w.r) / 0.33)
+		# 0.2.120: the air carries most of it (pressure over the patch's width), the carcass the rest: a wide tyre aired
+		# down sits down a long way and lays a long patch
+		var kt: float = 2.2 * psi * 6895.0 * tyre_b(w) + 40000.0 * (float(w.r) / 0.33)
 		w.defl = lerpf(w.defl, clamp(w.N / kt, 0.0, float(w.r) * 0.25), 0.3) if w.contact else w.defl * 0.8
 	# ---- tyres: contact frame, velocities, then the driveline in sub-steps
 	var steer_l := steer_now
@@ -1320,7 +1322,7 @@ func _surface(w: Dictionary) -> void:
 	var surf: Array = [0.85, 0.75, 0.02, "seal"]      # props, other cars, buildings: hard
 	w.tsoft = ""
 	if c and c.has_meta("soft_ground"):
-		surf = (c.get_meta("soft_ground") as SoftGround).surface(tread_k(), float(w.sink), float(w.r))
+		surf = (c.get_meta("soft_ground") as SoftGround).surface(tread_k(), float(w.sink), float(w.r), float(w.N), tyre_b(w), float(w.defl))
 		surf[2] = float(surf[2]) + 0.6 * float(w.belly)            # bellied out: dragging the diff through it
 	elif c and c.is_in_group("road"):
 		surf = [0.95, 0.76, 0.013, "seal"]
@@ -1348,7 +1350,7 @@ func _surface(w: Dictionary) -> void:
 		surf = TERRAIN_SURF[clampi(gid, 0, TERRAIN_SURF.size() - 1)]
 		w.tsoft = str(TERRAIN_SOFT.get(gid, ""))
 		if w.tsoft != "":
-			surf = SoftGround.surface_of(w.tsoft, tread_k(), float(w.tsink), float(w.r))
+			surf = SoftGround.surface_of(w.tsoft, tread_k(), float(w.tsink), float(w.r), float(w.N), tyre_b(w), float(w.defl))
 			surf[2] = float(surf[2]) + 0.6 * float(w.belly)
 		# the road skin has no collision: on the seal if the road mask says so
 		if w.g_road:
@@ -1356,16 +1358,30 @@ func _surface(w: Dictionary) -> void:
 			w.tsoft = ""
 	elif c and (c.is_in_group("corpses") or c is PhysicalBone3D or (c is RigidBody3D and (c as RigidBody3D).mass < 120.0)):
 		surf = [0.35, 0.6, 0.02, "flesh"]
+	# 0.2.120: soil: the patch's length over the soil's shear modulus (how far into a slip it bites)
+	var sk: String = str(w.tsoft) if str(w.tsoft) != "" else ((c.get_meta("soft_ground") as SoftGround).kind if c != null and c.has_meta("soft_ground") else "")
+	if sk != "" and SoftGround.SOIL.has(sk):
+		var sink_s: float = float(w.tsink) if w.tsoft != "" else float(w.sink)
+		var l := clampf(2.0 * sqrt(2.0 * float(w.r) * maxf(sink_s + float(w.defl), 0.004)), 0.08, float(w.r) * 1.6)
+		w.jl = l / float(SoftGround.SOIL[sk].K)
+	else:
+		w.jl = 0.0
 	# tyre pressure: soft tyres bag out and grip loose ground better, roll heavier; hard ones skate on it
 	var psi: float = float(design.get("tyre_psi", 32.0))
 	var soft: float = clamp((32.0 - psi) / 20.0, -1.0, 1.0)
 	var loose: bool = surf[3] in ["grass", "dirt", "sand", "mud"]
-	w.mu = float(surf[0]) * (1.0 + (0.22 * soft if loose else -0.06 * abs(soft)))
+	# (on soft soil the pressure's already in it: a softer tyre sinks less and lays a longer patch)
+	var soil: bool = w.tsoft != "" or (c != null and c.has_meta("soft_ground"))
+	w.mu = float(surf[0]) * (1.0 + (0.22 * soft if loose and not soil else (0.0 if soil else -0.06 * abs(soft))))
 	if SkyCycle.inst and SkyCycle.inst.wet > 0.0:
 		w.mu *= 1.0 - SkyCycle.inst.wet * (0.18 if loose else 0.12)      # wet seal and wet grass both give less
 	w.slide = float(surf[1])
-	w.crr = float(surf[2]) * (1.0 + 0.5 * max(soft, 0.0))
+	w.crr = float(surf[2]) * (1.0 + (0.0 if soil else 0.5 * max(soft, 0.0)))
 	w.kind = surf[3]
+
+## 0.2.120: the tyre's width (m), shoulder to shoulder, off its axle's setting
+func tyre_b(w: Dictionary) -> float:
+	return float(w.a.get("tyre_w", float(w.r) * 0.72))
 
 ## 0.2.72: how much bite the tread has in mud: mud terrains and tractor lugs 1, the 4x4 steelies' all-terrains 0.6,
 ## road tyres 0.25
@@ -1534,7 +1550,13 @@ func _driveline(dt: float) -> void:
 				var rho: float = sqrt(nx * nx + ny * ny)
 				if rho > 0.0001:
 					var f: float
-					if rho <= 1.0: f = 1.0 - pow(1.0 - rho, 3.0)
+					var jl: float = w.get("jl", 0.0)
+					if jl > 0.0:
+						# 0.2.120: soil (Janosi-Hanamoto): it bites as it shears, more the more it slips, and doesn't fall
+						# away past a peak like rubber on seal: it digs instead (the sink and the drag climb)
+						var xj := maxf(rho * 0.12 * jl, 0.001)
+						f = (1.0 - (1.0 - exp(-xj)) / xj) * 1.12
+					elif rho <= 1.0: f = 1.0 - pow(1.0 - rho, 3.0)
 					else: f = lerpf(1.0, w.slide, smoothstep(1.0, 6.0, rho))        # past the peak: sliding
 					fx = muN * f * nx / rho
 					fy = -muN * f * ny / rho

@@ -385,6 +385,42 @@ func _north(img: Image, x: float, z: float) -> Color:
 	return img.get_pixel(px, mini(pz, img.get_height() - 1))
 
 ## metres from the nearest road's outer edge (negative = on the road); 15 when there's no road about
+## 0.2.120: is (x, z) under a bridge deck (within its half-width plus `margin`)? Bridges from bridges.json, on a
+## 32 m grid
+static var _br_grid := {}
+static var _br_segs: Array = []
+static var _br_loaded := false
+static func under_bridge(x: float, z: float, margin: float) -> bool:
+	if not _br_loaded:
+		_br_loaded = true
+		var path := WorldDef.file("res://assets/world/bridges.json")
+		if FileAccess.file_exists(path):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if typeof(d) == TYPE_DICTIONARY:
+				for b in d.get("bridges", []):
+					var pts: Array = b.get("pts", [])
+					var hw := float(b.get("hw", 4.0))
+					for i in pts.size() - 1:
+						var a := Vector2(float(pts[i][0]), float(pts[i][2]))
+						var c := Vector2(float(pts[i + 1][0]), float(pts[i + 1][2]))
+						var si := _br_segs.size()
+						_br_segs.append([a, c, hw])
+						var lo := Vector2i(floori((minf(a.x, c.x) - hw - 8.0) / 32.0), floori((minf(a.y, c.y) - hw - 8.0) / 32.0))
+						var hi := Vector2i(floori((maxf(a.x, c.x) + hw + 8.0) / 32.0), floori((maxf(a.y, c.y) + hw + 8.0) / 32.0))
+						for gx in range(lo.x, hi.x + 1):
+							for gz in range(lo.y, hi.y + 1):
+								var k := Vector2i(gx, gz)
+								if not _br_grid.has(k): _br_grid[k] = []
+								(_br_grid[k] as Array).append(si)
+	var cell: Array = _br_grid.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), [])
+	if cell.is_empty(): return false
+	var p := Vector2(x, z)
+	for si in cell:
+		var sg: Array = _br_segs[si]
+		if Geometry2D.get_closest_point_to_segment(p, sg[0], sg[1]).distance_to(p) <= float(sg[2]) + margin:
+			return true
+	return false
+
 func road_clearance(x: float, z: float) -> float:
 	if roadmask == null:
 		return 15.0
@@ -853,6 +889,10 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 						var want := rng.randf_range(0.25, 0.5) * (1.0 + m2.g * 0.8 + (1.0 - m2.r) * 0.4) * (1.0 + 0.9 * rs2)
 						sc = want / max(float(scan_meshes[pick].h), 0.05)
 			if kind == "":
+				continue
+			# 0.2.120: nothing tall under a bridge (the plants' road map leaves the bridges out: trees grew up through
+			# the decks)
+			if layer != "grass" and layer != "scan" and under_bridge(x, z, 4.0 if layer == "tree" else 2.0):
 				continue
 			var clear := road_clearance(x, z)
 			if clear < 8.0 and Roads.inst:

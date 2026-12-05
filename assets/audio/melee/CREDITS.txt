@@ -1,0 +1,8 @@
+Melee sounds (0.2.120), mixed from CC0 sources (no attribution required; credited anyway):
+- "Combat Sound Effects Pack" (150 sounds, compilation, CC0) - opengameart.org/node/195932
+- "37 hits/punches" (Independent.nu ljudbank, CC0) - opengameart.org/content/37-hitspunches
+- "Thwack sounds" by Jordan Irwin (AntumDeluge), CC0 - opengameart.org/content/thwack-sounds
+- "40 wet towel club/pound/hit/attack sounds" (CC0) - opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds
+- hit_metal.wav (the game's own)
+Whooshes: synthesised (tools, numpy).
+Pavers texture: "Square Concrete Pavers", Poly Haven, CC0.

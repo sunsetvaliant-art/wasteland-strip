@@ -426,7 +426,7 @@
   "url": "https://archive.org/details/GOLD_TAPE_21_Birds"
  },
  "snd_sse": {
-  "title": "SSE Library: Birds (cockatoo, raven, wings) and Footsteps",
+  "title": "SSE Library: Birds (raven, wings) and Footsteps",
   "author": "SSE Library",
   "license": "CC0",
   "url": "https://archive.org/details/SSE_Library_BIRDS"
@@ -464,7 +464,7 @@
   "url": "https://www.mixamo.com"
  },
  "boat_tinny": {
-  "title": "\u00abProgress\u00bb motorboat",
+  "title": "«Progress» motorboat",
   "author": "isiosiusin",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/progress-motorboat-4d0e69bb45a34f669709c416eec37b15"
@@ -576,5 +576,11 @@
   "author": "capus.design",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/sandbag-8560a93adc7d4c8781d45bac09ddf7b9"
+ },
+ "snd_cockatoo_xc517536": {
+  "title": "Sulphur-crested Cockatoo (Cacatua galerita) call, XC517536 (trimmed, levelled: assets/audio/nature/cockatoo.ogg)",
+  "author": "James Lambert, xeno-canto",
+  "license": "CC BY-NC-SA 4.0",
+  "url": "https://xeno-canto.org/517536"
  }
 }

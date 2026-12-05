@@ -729,6 +729,7 @@ func _seawall(f: Dictionary) -> void:
 	var top := float(f.y) + 0.05
 	var inl := Vector3(float(f.inland[0]), 0, float(f.inland[1]))
 	var k := Kit.new()
+	var pave := Kit.new()
 	var rng := RandomNumberGenerator.new(); rng.seed = 21
 	var gaps := []
 	for st in _marine_roots(): gaps.append(st)
@@ -743,7 +744,10 @@ func _seawall(f: Dictionary) -> void:
 		var fa := a + out * 2.7; var fb := b + out * 2.7
 		k.quad(fa + Vector3(0, -4.5, 0) + out * 0.5, fb + Vector3(0, -4.5, 0) + out * 0.5, fb, fa, Color(0.66, 0.65, 0.6))
 		# the promenade slab over the top back to the fill, and the capping beam along its edge
-		k.quad(a + out * 2.7 + Vector3(0, -0.02, 0), b + out * 2.7 + Vector3(0, -0.02, 0), b + inl * 3.5 + Vector3(0, -0.05, 0), a + inl * 3.5 + Vector3(0, -0.05, 0), Color(0.74, 0.73, 0.69))
+		# (0.2.120: paved: square concrete pavers, Poly Haven CC0, laid in world space; was a flat grey)
+		pave.tri(pave.st, a + out * 2.7 + Vector3(0, -0.02, 0), b + out * 2.7 + Vector3(0, -0.02, 0), b + inl * 3.5 + Vector3(0, -0.05, 0), Color(1, 1, 1))
+		pave.tri(pave.st, a + out * 2.7 + Vector3(0, -0.02, 0), b + inl * 3.5 + Vector3(0, -0.05, 0), a + inl * 3.5 + Vector3(0, -0.05, 0), Color(1, 1, 1))
+		pave.n += 2
 		var bs := BoxShape3D.new(); bs.size = Vector3(6.2, 0.4, L + 0.05)
 		k.shapes.append([Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (a + b) * 0.5 + out * 0.4 + Vector3(0, -0.22, 0)), bs])
 		k.box(Transform3D(Basis.looking_at(seg.normalized(), Vector3.UP), (a + b) * 0.5 + Vector3(0, 0.12, 0) + out * 2.45), Vector3(0.6, 0.3, L + 0.05), Color(0.78, 0.77, 0.73), true)
@@ -770,7 +774,38 @@ func _seawall(f: Dictionary) -> void:
 			k.box(Transform3D(Basis.IDENTITY, p + Vector3(0, 5.88, 0) + out * 1.1), Vector3(0.35, 0.12, 0.35), Color(1, 0.95, 0.8), false, true)
 			next_lamp += 30.0
 		acc += L
-	_emit(k, "Seawall", 800.0)
+	var wall := _emit(k, "Seawall", 800.0)
+	# 0.2.120: and the wall itself in worn concrete (its faces and the back of the fill were plain flat grey)
+	var wm := StandardMaterial3D.new()
+	wm.vertex_color_use_as_albedo = true
+	wm.albedo_texture = load("res://assets/ph/tex/concrete_floor_worn_001/concrete_floor_worn_001_diffuse.jpg")
+	wm.normal_enabled = true
+	wm.normal_texture = load("res://assets/ph/tex/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl.jpg")
+	wm.roughness = 0.92
+	wm.cull_mode = BaseMaterial3D.CULL_DISABLED       # (the kit's faces aren't all wound one way)
+	wm.uv1_triplanar = true
+	wm.uv1_world_triplanar = true
+	wm.uv1_scale = Vector3.ONE * 0.33
+	wm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	for c in wall.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh.get_surface_count() > 0:
+			(c as MeshInstance3D).set_surface_override_material(0, wm)
+	if pave.n > 0:
+		var am := ArrayMesh.new()
+		pave.st.commit(am)
+		var pm := StandardMaterial3D.new()
+		pm.albedo_texture = load("res://assets/ground/pavers_alb.jpg")
+		pm.normal_enabled = true
+		pm.normal_texture = load("res://assets/ground/pavers_nrm.jpg")
+		pm.roughness = 0.88
+		pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		pm.uv1_triplanar = true
+		pm.uv1_world_triplanar = true
+		pm.uv1_scale = Vector3.ONE * 0.45          # the 2k sheet is ~2.2 m of pavers
+		pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		am.surface_set_material(0, pm)
+		var mi := MeshInstance3D.new(); mi.mesh = am; mi.visibility_range_end = 800.0
+		wall.add_child(mi)
 
 func _marine_roots() -> Array:
 	var out := []

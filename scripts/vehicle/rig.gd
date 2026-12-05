@@ -350,14 +350,36 @@ func _build_wheels() -> void:
 		var spin := Node3D.new()
 		pivot.add_child(spin)
 		var m: Node3D = wps.instantiate()
-		m.scale = Vector3.ONE * float(w.r) * 2.0
+		# 0.2.120: put to the tyre's real size: the rolling diameter twice its radius, and shoulder to shoulder its
+		# width (the model's own width measured, across whichever way its axle runs)
+		var nat := _native_size(wps, m)
+		var sd: float = float(w.r) * 2.0 / maxf(nat.y, 0.05)
+		var tw := float(w.a.get("tyre_w", 0.0))
+		var axle_x: bool = nat.x < nat.z
+		var sw: float = tw / maxf(axle_x_w(nat, axle_x), 0.02) if tw > 0.0 else sd
+		m.scale = Vector3(sw if axle_x else sd, sd, sd if axle_x else sw)
 		# 0.2.61: directional tread (lugs, chevrons) has a left and a right tyre: one model turned to face out on both
 		# sides ran the lugs backwards on one of them, so that side wears it mirrored (fore and aft)
 		var dside := int(WHEEL_MODELS.get(key, {}).get("dir", 0))
 		if dside != 0 and signf(w.side) == signf(dside): m.scale.x = -m.scale.x
 		m.rotation_degrees.y = 90 if w.side > 0 else -90
 		spin.add_child(m)
-		wheel_nodes.append({"pivot": pivot, "spin": spin, "model": m})
+		# its own copies of the materials, that sit the tread down flat and bulge the sidewalls (0.2.120)
+		var mats: Array = TyreDeform.fit(m) if not car.def.has("forks") else []
+		wheel_nodes.append({"pivot": pivot, "spin": spin, "model": m, "mats": mats})
+
+static var _nat := {}
+## A wheel model's own size (diameter in y; across its axle the smaller of x and z), measured once per model
+func _native_size(ps: PackedScene, m: Node3D) -> Vector3:
+	var key := ps.resource_path
+	if _nat.has(key): return _nat[key]
+	var bb := _aabb_of(m, Transform3D.IDENTITY)
+	var v := bb.size if bb.size != Vector3.ZERO else Vector3(0.5, 1.0, 1.0)
+	_nat[key] = v
+	return v
+
+static func axle_x_w(nat: Vector3, axle_x: bool) -> float:
+	return nat.x if axle_x else nat.z
 
 func _wheel_centre(w: Dictionary) -> Vector3:
 	return w.mount - Vector3(0, w.L, 0)
@@ -623,7 +645,14 @@ func _process(_dt: float) -> void:
 		# sidewall deflection: the tyre sits down under load (more on soft pressures); a squash on the visual
 		# 0.2.62: the hub stays on the axle end (it used to drop by half the squash, off the housing's flange)
 		var defl: float = w.get("defl", 0.0)
-		n.pivot.basis = Basis(Vector3(0, 0, 1), roll) * Basis(Vector3.UP, w.steer) * Basis.from_scale(Vector3(1.0, 1.0 - defl / (float(w.r) * 2.0), 1.0))
+		n.pivot.basis = Basis(Vector3(0, 0, 1), roll) * Basis(Vector3.UP, w.steer)
+		# 0.2.120: the tread sat flat on the ground and the sidewalls bulged (TyreDeform); the old squash of the whole
+		# wheel, rim and all, is gone
+		var mats: Array = n.get("mats", [])
+		if not mats.is_empty():
+			TyreDeform.pose(mats, n.spin.global_position, float(w.r), -(w.normal as Vector3) if w.contact else Vector3.DOWN, defl if w.contact else 0.0, n.pivot.global_basis.x.normalized())
+		elif not car.def.has("forks"):
+			n.pivot.basis = n.pivot.basis * Basis.from_scale(Vector3(1.0, 1.0 - defl / (float(w.r) * 2.0), 1.0))
 	for b in beams:
 		var r = b.fn.call()
 		if r is Array:

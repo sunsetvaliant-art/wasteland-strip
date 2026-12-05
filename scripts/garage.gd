@@ -416,8 +416,10 @@ func _axle_page(ai: int) -> void:
 	_slider("Damping, rebound", 0.2, 1.2, 0.01, a.zeta_r, func(v): _ax(a, "zeta_r", v))
 	_slider("Sway bar (N/m, 0 = none)", 0.0, 40000.0, 500.0, a.arb, func(v): _ax(a, "arb", v))
 	_slider("Track (half, m)", 0.5, 1.2, 0.01, a.track, func(v): _ax(a, "track", v))
-	_slider("Tyre radius (m)", 0.26, 0.6, 0.005, a.tyre_r, func(v): _ax(a, "tyre_r", v))
-	_slider("Tyre width (m)", 0.14, 0.42, 0.005, a.tyre_w, func(v): _ax(a, "tyre_w", v))
+	# 0.2.120: sized like a tyre's sold: the rolling diameter in inches (a 35 is 35 inches tall) and the width in mm
+	# shoulder to shoulder (a 285); the model's put to exactly that size
+	_slider("Tyre height (rolling diameter, inches)", 20.0, 47.0, 0.5, float(a.tyre_r) * 2.0 / 0.0254, func(v): _ax(a, "tyre_r", v * 0.0254 * 0.5))
+	_slider("Tyre width (mm)", 140.0, 420.0, 5.0, float(a.tyre_w) * 1000.0, func(v): _ax(a, "tyre_w", v / 1000.0))
 	_slider("Brake torque (Nm)", 300.0, 6000.0, 50.0, a.brake, func(v): a.brake = v; _changed())
 	var wk: Array = [""] + VehicleRig.WHEEL_MODELS.keys()
 	_choice("Wheels on this axle", wk.map(func(k): return "Same as the car" if k == "" else VehicleRig.WHEEL_MODELS[k].name), maxi(wk.find(str(a.get("wheel_model", ""))), 0), func(i): a.wheel_model = wk[i]; _changed())

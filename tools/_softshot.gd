@@ -58,6 +58,7 @@ func _ready() -> void:
 	var h := at.y
 	if OS.get_environment("SOFT_LOW") != "": await _shot(main, "low", at + Vector3(-14, h - at.y + 1.6, -5), at + Vector3(-2, 0, 2))
 	await _shot(main, "high", at + Vector3(-2, 6, -5), at + Vector3(0, 0, 1))
+	await _shot(main, "rutdown", at + Vector3(-4, 2.2, -3.5), at + Vector3(-4.5, 0, 0))
 	await _shot(main, "wheel", b.global_position + Vector3(-1.5, 0.9, -3.2), b.global_position + Vector3(0, -0.3, 0))
 	print("SOFTSHOT_DONE")
 	get_tree().quit()

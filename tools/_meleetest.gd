@@ -31,7 +31,8 @@ func _ready() -> void:
 				for i in 10: await get_tree().process_frame
 				for it in ["knife", "crowbar", "machete", "bat", "hatchet", "sledge"]:
 					while p.inv.count(it) > 0: p.inv.take(it, 1)
-				if wid != "fists": p.inv.add(Items.fresh(wid, 1))
+				p.inv.equip["primary"] = Items.fresh(wid, 1) if wid != "fists" else null
+				m.slot_weapon = "primary" if wid != "fists" else ""
 				# the crosshair on that bone: turn the camera at it (a few goes: the camera swings round off the shoulder)
 				for it2 in 24:
 					var cam := p.active_camera().global_position

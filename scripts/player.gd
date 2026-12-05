@@ -293,16 +293,28 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("holster"):
 		if melee.hand_tool != "" and holstered:
 			melee.hand_tool = ""             # 0.2.74: H with a tool in hand pockets it (and the gun comes back next time)
+		elif holstered and melee.slot_weapon != "":
+			melee.slot_weapon = ""           # 0.2.120: H with a melee weapon up: down to your fists
 		else:
 			holstered = not holstered
+			melee.slot_weapon = ""           # (H is always bare hands, never a weapon out of your pockets)
 	if e.is_action_pressed("weapon_next"): _select(gun_i + 1)
 	if e.is_action_pressed("weapon_prev"): _select(gun_i - 1)
 	for i in 2:
 		if e.is_action_pressed("slot_%d" % (i + 1)):
 			# 1 = primary, 2 = secondary
-			var want = inv.equip.get("primary" if i == 0 else "secondary")
+			var sl := "primary" if i == 0 else "secondary"
+			var want = inv.equip.get(sl)
+			if want and Melee.is_weapon(str(want.id)):
+				# 0.2.120: a melee weapon in that slot: guns away, it comes up in your hand
+				holstered = true
+				melee.hand_tool = ""
+				melee.slot_weapon = sl
+				continue
 			for j in guns.size():
-				if guns[j].has_meta("stack") and guns[j].get_meta("stack") == want: _select(j)
+				if guns[j].has_meta("stack") and guns[j].get_meta("stack") == want:
+					_select(j)
+					melee.slot_weapon = ""
 
 func _apply_camera() -> void:
 	var c := active_camera()

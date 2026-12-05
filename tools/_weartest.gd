@@ -10,7 +10,7 @@ func _ready() -> void:
 	for i in 60: await get_tree().process_frame
 	var p: Player = main.player
 	var m: Melee = p.melee
-	for case in [["machete", "l_upperarm"], ["bat", "l_thigh"], ["bat", "chest"], ["sledge", "chest"], ["fists", "head"]]:
+	for case in [["machete", "l_upperarm"], ["bat", "l_thigh"], ["bat", "chest"], ["sledge", "chest"], ["fists", "head"], ["sledge", "r_upperarm"], ["bat", "r_upperarm"], ["nail_bat", "l_forearm"], ["shovel", "head"]]:
 		var z := NPC.new()
 		z.kind = "zombie"
 		main.add_child(z)
@@ -20,6 +20,7 @@ func _ready() -> void:
 		for i in 10: await get_tree().process_frame
 		var w: Dictionary = Melee.WEAPONS[case[0]]
 		m.weapon = case[0]
+		m._charge_k = 1.8 if case[0] == "shovel" else 1.0
 		var out := []
 		for hit in 6:
 			if not is_instance_valid(z) or z.dead: break
@@ -27,9 +28,9 @@ func _ready() -> void:
 			var before_down: float = z.down_t
 			m._land(w, z, case[1], pt, Vector3(-1, 0, 0))
 			var hs := m.hitstop
-			for i in 30: await get_tree().process_frame
+			for i in 12: await get_tree().process_frame
 			var severed: bool = z.rig.mods.severed.has(z.rig.bone(Rig.HIT_BONES[case[1]])) if is_instance_valid(z) else false
-			out.append("hit%d: wear %.0f bal %.2f down %s severed %s dead %s hitstop %.3f trauma %.2f" % [hit + 1, float(z.wear.get(case[1], 0.0)), z.balance, z.down_t > 0.0, severed, z.dead, hs, p.trauma])
+			out.append("hit%d: wear %.0f bal %.2f down %s severed %s dead %s hitstop %.3f trauma %.2f limp %s broken %s spd" % [hit + 1, float(z.wear.get(case[1], 0.0)), z.balance, z.down_t > 0.0, severed, z.dead, hs, p.trauma, str(z.rig.mods.limp.keys()) if is_instance_valid(z) else "-", str(z.broken.keys()) if is_instance_valid(z) else "-"])
 			z.balance = NPC.BALANCE if case[1] != "l_thigh" else z.balance
 		print("WT %s on %s:\n   %s" % [case[0], case[1], "\n   ".join(out)])
 		if is_instance_valid(z): z.queue_free()

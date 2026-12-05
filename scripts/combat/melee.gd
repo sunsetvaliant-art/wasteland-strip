@@ -9,22 +9,34 @@ const MELEE_K := 3.0
 ## jump at a ledge pulls you up it. X throws: a brick, a bottle (they go and look), a petrol bomb, or the weapon itself.
 ## All of it runs on stamina, and stamina runs on food and water.
 
+## 0.2.120: "time" is the whole swing, wind-up to recovery: a knife flicks (0.32 s), a sledgehammer heaves (1.6 s).
+## "mat" is what it sounds like landing; "charge": hold the button to wind it up harder (the heavy ones); "spikes":
+## nails in it (it tears: wears a limb through faster than a plain blunt thing); "stab": a jab, not a sweep.
 const WEAPONS := {
-	"fists": {"name": "Fists", "dmg": 12.0, "reach": 1.5, "time": 0.42, "stam": 6.0, "p": 6.0, "force": 3.0, "blunt": true, "wide": 1},
-	"knife": {"name": "Knife", "dmg": 34.0, "reach": 1.5, "time": 0.4, "stam": 6.0, "p": 4.0, "force": 2.0, "blunt": false, "wide": 1},
-	"tyre_iron": {"name": "Tyre iron", "dmg": 42.0, "reach": 1.8, "time": 0.6, "stam": 10.0, "p": 18.0, "force": 6.0, "blunt": true, "wide": 1},
-	"pipe_wrench": {"name": "Pipe wrench", "dmg": 48.0, "reach": 1.8, "time": 0.7, "stam": 12.0, "p": 22.0, "force": 7.0, "blunt": true, "wide": 1},
-	"bat": {"name": "Cricket bat", "dmg": 46.0, "reach": 2.0, "time": 0.65, "stam": 11.0, "p": 30.0, "force": 9.0, "blunt": true, "wide": 2},
-	"crowbar": {"name": "Crowbar", "dmg": 55.0, "reach": 1.9, "time": 0.7, "stam": 12.0, "p": 24.0, "force": 7.0, "blunt": true, "wide": 1},
-	"machete": {"name": "Machete", "dmg": 72.0, "reach": 1.9, "time": 0.55, "stam": 10.0, "p": 14.0, "force": 4.0, "blunt": false, "wide": 2},
-	"hatchet": {"name": "Axe", "dmg": 80.0, "reach": 1.9, "time": 0.8, "stam": 15.0, "p": 26.0, "force": 7.0, "blunt": false, "wide": 1},
-	"sledge": {"name": "Sledgehammer", "dmg": 130.0, "reach": 2.2, "time": 1.25, "stam": 26.0, "p": 75.0, "force": 16.0, "blunt": true, "wide": 2},
+	"fists": {"name": "Fists", "dmg": 12.0, "reach": 1.5, "time": 0.38, "stam": 6.0, "p": 6.0, "force": 3.0, "blunt": true, "wide": 1},
+	"knife": {"name": "Knife", "dmg": 34.0, "reach": 1.5, "time": 0.32, "stam": 5.0, "p": 4.0, "force": 2.0, "blunt": false, "wide": 1, "stab": true},
+	"tyre_iron": {"name": "Tyre iron", "dmg": 42.0, "reach": 1.8, "time": 0.6, "stam": 10.0, "p": 18.0, "force": 6.0, "blunt": true, "wide": 1, "mat": "metal"},
+	"pipe_wrench": {"name": "Pipe wrench", "dmg": 48.0, "reach": 1.8, "time": 0.72, "stam": 12.0, "p": 22.0, "force": 7.0, "blunt": true, "wide": 1, "mat": "metal"},
+	"bat": {"name": "Cricket bat", "dmg": 46.0, "reach": 2.0, "time": 0.78, "stam": 11.0, "p": 30.0, "force": 9.0, "blunt": true, "wide": 2, "mat": "wood", "charge": true},
+	"crowbar": {"name": "Crowbar", "dmg": 55.0, "reach": 1.9, "time": 0.7, "stam": 12.0, "p": 24.0, "force": 7.0, "blunt": true, "wide": 1, "mat": "metal"},
+	"machete": {"name": "Machete", "dmg": 72.0, "reach": 1.9, "time": 0.5, "stam": 10.0, "p": 14.0, "force": 4.0, "blunt": false, "wide": 2},
+	"hatchet": {"name": "Axe", "dmg": 80.0, "reach": 1.9, "time": 0.95, "stam": 15.0, "p": 26.0, "force": 7.0, "blunt": false, "wide": 1, "charge": true},
+	"sledge": {"name": "Sledgehammer", "dmg": 130.0, "reach": 2.2, "time": 1.6, "stam": 26.0, "p": 75.0, "force": 16.0, "blunt": true, "wide": 2, "mat": "metal", "charge": true},
+	# 0.2.120: made ones and found ones
+	"nail_bat": {"name": "Nailed cricket bat", "dmg": 58.0, "reach": 2.0, "time": 0.8, "stam": 12.0, "p": 32.0, "force": 9.0, "blunt": true, "wide": 2, "mat": "wood", "spikes": true, "charge": true},
+	"spiked_plank": {"name": "Spiked plank", "dmg": 40.0, "reach": 1.9, "time": 0.74, "stam": 10.0, "p": 20.0, "force": 6.0, "blunt": true, "wide": 1, "mat": "wood", "spikes": true},
+	"pipe": {"name": "Steel pipe", "dmg": 44.0, "reach": 1.8, "time": 0.62, "stam": 10.0, "p": 22.0, "force": 7.0, "blunt": true, "wide": 1, "mat": "metal"},
+	"golf_club": {"name": "Golf club", "dmg": 38.0, "reach": 1.95, "time": 0.55, "stam": 8.0, "p": 16.0, "force": 5.0, "blunt": true, "wide": 1, "mat": "metal"},
+	"shovel": {"name": "Shovel", "dmg": 60.0, "reach": 2.1, "time": 0.95, "stam": 14.0, "p": 34.0, "force": 9.0, "blunt": true, "wide": 2, "mat": "metal", "spikes": true, "charge": true},
+	"pitchfork": {"name": "Pitchfork", "dmg": 55.0, "reach": 2.5, "time": 0.75, "stam": 11.0, "p": 18.0, "force": 6.0, "blunt": false, "wide": 1, "stab": true},
+	"cane_knife": {"name": "Cane knife", "dmg": 68.0, "reach": 1.85, "time": 0.52, "stam": 10.0, "p": 13.0, "force": 4.0, "blunt": false, "wide": 2},
+	"spear": {"name": "Spear", "dmg": 50.0, "reach": 2.6, "time": 0.6, "stam": 9.0, "p": 12.0, "force": 4.0, "blunt": false, "wide": 1, "stab": true},
 	# 0.2.74: hand tools you take in hand from the inventory (right-click > Hold). They swing like anything else, and
 	# right-click opens the tool's own menu (TOOL_MENUS). Never picked on their own: only when you're holding one.
-	"hammer": {"name": "Hammer", "dmg": 30.0, "reach": 1.6, "time": 0.5, "stam": 8.0, "p": 12.0, "force": 4.0, "blunt": true, "wide": 1, "tool": true},
-	"wrench": {"name": "Shifter", "dmg": 22.0, "reach": 1.5, "time": 0.5, "stam": 7.0, "p": 9.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
-	"spanner": {"name": "Ring spanner", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "p": 7.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
-	"ratchet": {"name": "Socket ratchet", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "p": 7.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
+	"hammer": {"name": "Hammer", "dmg": 30.0, "reach": 1.6, "time": 0.5, "stam": 8.0, "p": 12.0, "force": 4.0, "blunt": true, "wide": 1, "tool": true, "mat": "metal"},
+	"wrench": {"name": "Shifter", "dmg": 22.0, "reach": 1.5, "time": 0.5, "stam": 7.0, "p": 9.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true, "mat": "metal"},
+	"spanner": {"name": "Ring spanner", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "p": 7.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true, "mat": "metal"},
+	"ratchet": {"name": "Socket ratchet", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "p": 7.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true, "mat": "metal"},
 }
 ## What right-click does with a hand tool held: "build" = the building menu (M), "car" = work on the car you face (K)
 const TOOL_MENUS := {"hammer": "build", "wrench": "car", "spanner": "car", "ratchet": "car", "pipe_wrench": "car", "tyre_iron": "car"}
@@ -41,7 +53,9 @@ const SWINGS := {
 }
 const SWING_CLASS := {"fists": "fists", "knife": "knife", "tyre_iron": "one", "pipe_wrench": "one", "crowbar": "one", "machete": "one",
 	"hammer": "one", "wrench": "one", "spanner": "one", "ratchet": "one",
-	"hatchet": "two", "bat": "two", "sledge": "two"}
+	"hatchet": "two", "bat": "two", "sledge": "two",
+	"nail_bat": "two", "spiked_plank": "two", "shovel": "two", "pipe": "one", "golf_club": "one", "cane_knife": "one",
+	"pitchfork": "knife", "spear": "knife"}
 const KICK_CLIP := ["mx_kick", 1.0, 0.36]             # the boot's furthest out a second in
 const FLYKICK_CLIP := ["mx_flying_kick", 0.5, 0.3]
 const KICK_LANDS := 0.2                               # seconds after Q that the boot arrives
@@ -119,15 +133,22 @@ func can_sprint() -> bool:
 	return stamina > 1.0 and grab_t <= 0.0
 
 ## The best thing to hit with that you're carrying
+## 0.2.120: a weapon you can put in your hands (a slot): everything in WEAPONS but fists and the hand tools
+static func is_weapon(id: String) -> bool:
+	return WEAPONS.has(id) and id != "fists" and not WEAPONS[id].get("tool", false)
+
+## What's in your hands: a tool you took in hand, else the melee weapon in the slot you took up (1 / 2), else fists.
+## (0.2.120: it used to be the best thing in your pockets; H is fists now)
+var slot_weapon := ""            # "primary" / "secondary": the slot whose melee weapon is up; "" = fists
 func _pick() -> String:
 	if hand_tool != "":
 		if player.inv.count(hand_tool) > 0 and WEAPONS.has(hand_tool): return hand_tool
 		hand_tool = ""
-	var best := "fists"
-	for id in WEAPONS:
-		if id != "fists" and not WEAPONS[id].get("tool", false) and player.inv.count(id) > 0 and float(WEAPONS[id].dmg) > float(WEAPONS[best].dmg):
-			best = id
-	return best
+	if slot_weapon != "":
+		var s = player.inv.equip.get(slot_weapon)
+		if s and is_weapon(str(s.id)): return str(s.id)
+		slot_weapon = ""
+	return "fists"
 
 func tick(dt: float) -> void:
 	var creative: bool = Settings.creative()
@@ -160,11 +181,33 @@ func tick(dt: float) -> void:
 		player._toast("Swing view on: the weapon's path, and what it hit" if debug_on else "Swing view off")
 	if debug_on: _debug_draw(dt)
 	var free: bool = not player.armed() and player.carried == null and player.vehicle == null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BaseBuild.busy
-	if free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not InteractMenu.blocking():
+	if free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not charging and not InteractMenu.blocking():
 		var w: Dictionary = WEAPONS[weapon]
 		if stamina >= float(w.stam) * 0.5 or creative:
-			start_swing(w)
-			_sfx("whoosh", 0.9 + randf() * 0.3)
+			if w.get("charge", false):
+				# 0.2.120: a heavy one winds up while the button's held (up to a second: 1.8 times the blow), and
+				# goes when you let go; a quick click is an ordinary swing
+				charging = true
+				_charge_t = 0.0
+				_charge_pose(w)
+			else:
+				_charge_k = 1.0
+				start_swing(w)
+	if charging:
+		_charge_t += dt
+		var w2: Dictionary = WEAPONS[weapon]
+		if not free or not Input.is_action_pressed("fire") or _charge_t > 2.5:
+			charging = false
+			_charge_k = 1.0 + clampf((_charge_t - 0.18) / 0.9, 0.0, 1.0) * 0.8
+			if free:
+				start_swing(w2)
+				if _charge_k > 1.2: _spend(float(w2.stam) * (_charge_k - 1.0))
+		else:
+			# held at the top of the wind-up
+			var a := player.rig.anim
+			if _charge_hold > 0.0 and a and a.current_animation_position > _charge_hold: a.seek(_charge_hold, true)
+		if charging and _charge_t > 0.2:
+			player.trauma = maxf(player.trauma, clampf((_charge_t - 0.2) / 0.9, 0.0, 1.0) * 0.22)      # the strain
 	if hitstop > 0.0:
 		hitstop -= dt
 		if hitstop <= 0.0: _unfreeze()
@@ -236,7 +279,26 @@ func _targets(reach: float, cone: float) -> Array:
 	out.sort_custom(func(a, b): return a[0] < b[0])
 	return out
 
+var charging := false
+var _charge_t := 0.0
+var _charge_k := 1.0             # this swing's wind-up: 1 .. 1.8 (damage and push)
+var _charge_hold := -1.0         # where in the clip the wound-up weapon's held
+## Held: the swing's wind-up played slowly and held at the top
+func _charge_pose(w: Dictionary) -> void:
+	var opts: Array = SWINGS.get(SWING_CLASS.get(weapon, "one"), [])
+	if opts.is_empty(): return
+	var c: Array = opts[_swing_n % opts.size()]
+	_charge_hold = -1.0
+	if player.rig.has_clip(c[0]):
+		var t0: float = float(c[1]) - float(c[2])
+		player.rig.act_seg(c[0], t0, float(c[1]) - 0.12, 0.45, 0.1)
+		player.rig._action_t = 9.0          # held while the button is
+		_charge_hold = float(c[1]) - 0.12
+
 func start_swing(w: Dictionary) -> void:
+	# a step in toward who you're swinging at, so the weapon's seen to reach them (0.2.120)
+	_lunge(w)
+	play_at(self, player.global_position + Vector3(0, 1.3, 0), "whoosh_heavy" if float(w.get("p", float(w.force) * 3.0)) * _charge_k >= 20.0 else "whoosh_light", -6.0)
 	swing = 0.0
 	_hit_done = false
 	_landed = 0
@@ -267,6 +329,30 @@ func start_swing(w: Dictionary) -> void:
 	player.body_yaw = lerp_angle(player.body_yaw, face_yaw, 0.75)
 	_spend(float(w.stam))
 	_body_clip = _play_swing(w)
+
+func _lunge(w: Dictionary) -> void:
+	if not player.is_on_floor() or lock_t > 0.0: return
+	var aim := _aim()
+	var best = null
+	var bd := 1e9
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead or not (n.get("rig") is Rig): continue
+		var to: Vector3 = (n as Node3D).global_position - player.global_position
+		var d := Vector2(to.x, to.z).length()
+		if d > float(w.reach) + 0.6 or d < 0.3: continue
+		var flat := Vector3(aim.x, 0, aim.z).normalized()
+		if flat.dot(Vector3(to.x, 0, to.z).normalized()) < 0.75: continue
+		if d < bd:
+			bd = d
+			best = n
+	if best == null: return
+	var close := ARC_R + 0.35 if not w.get("stab", false) else ARC_R + 0.7
+	if bd <= close: return
+	var to2: Vector3 = (best as Node3D).global_position - player.global_position
+	var flat2 := Vector3(to2.x, 0, to2.z).normalized()
+	var v := clampf((bd - close) / 0.22, 0.0, 4.5)
+	player.velocity = Vector3(flat2.x * v, player.velocity.y, flat2.z * v)
+	lock_t = maxf(lock_t, 0.16)
 
 ## 0.2.119: the hit window, as parts of the swing's time (the blow itself lands at 0.38)
 const WIN0 := 0.2
@@ -378,7 +464,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	if debug_on:
 		player._toast("Hit: %s%s" % [PART_NAMES.get(part, part), "" if _aimed else ""])
 		debug_edges.append([pt, pt, "@" + part])
-	var dmg := float(w.dmg) * randf_range(0.9, 1.15) * (0.6 if stamina <= 0.5 else 1.0)
+	var dmg := float(w.dmg) * randf_range(0.9, 1.15) * (0.6 if stamina <= 0.5 else 1.0) * _charge_k
 	var parts := {}
 	if w.blunt:
 		# a blunt thing breaks rather than cuts: spread it so limbs stay on (a sledgehammer still takes a head)
@@ -391,8 +477,8 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	var mv := Vector3(motion.x, 0.0, motion.z)
 	var push := (mv.normalized() * 0.6 + fwd * 0.4).normalized() if mv.length() > 0.001 else fwd
 	_impact(w, pt, push, n)
-	if w.blunt: n.set("hit_kind", "blunt")
-	n.take_hit(parts, push, pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K)
+	if w.blunt: n.set("hit_kind", "spiked" if w.get("spikes", false) else "blunt")
+	n.take_hit(parts, push, pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k)
 
 ## Sound, the camera, the noise it makes (each blow that lands), and the hit-stop: you and what you hit stop dead
 ## for a few hundredths of a second (longer the heavier the weapon: 0.04 s a punch, 0.14 s the sledge) while the
@@ -438,7 +524,7 @@ func _debug_draw(dt: float) -> void:
 	im.surface_end()
 
 func _impact(w: Dictionary, _pt: Vector3, dir: Vector3, n = null) -> void:
-	_sfx("hit_flesh" if not w.blunt else "hit_blunt", 0.9 + randf() * 0.2)
+	play_at(self, _pt, hit_sound(weapon), 0.0, 1.0)
 	var p := float(w.get("p", float(w.force) * 3.0))
 	player.recoil += 0.008 + p * 0.0003
 	player.trauma = minf(player.trauma + 0.18 + p * 0.006, 1.0)
@@ -446,7 +532,7 @@ func _impact(w: Dictionary, _pt: Vector3, dir: Vector3, n = null) -> void:
 	player.kick_yaw += clampf(-dir.dot(side), -1.0, 1.0) * (0.01 + p * 0.0003)
 	Hearing.emit(get_tree(), player.global_position, 9.0, "fight", player)
 	if OS.get_environment("NO_HITSTOP") == "":
-		var hs := clampf(0.03 + p * 0.0015, 0.04, 0.14)
+		var hs := clampf(0.03 + p * _charge_k * 0.0015, 0.04, 0.18)
 		if hitstop <= 0.0:
 			_freeze(player.rig)
 			if n != null and n.get("rig") is Rig: _freeze(n.rig)
@@ -577,6 +663,14 @@ func _play_swing(w: Dictionary) -> bool:
 	_arc_key = weapon + ":" + str(c[0])
 	if not player.rig.has_clip(c[0]): return false
 	var lands: float = float(w.time) * 0.38
+	if _charge_k > 1.05 and _charge_hold > 0.0:
+		# let go after a wind-up: it's already up there, so the swing starts most of the way in and comes down fast
+		swing = float(w.time) * 0.3
+		var sp2: float = (float(c[1]) - _charge_hold) / maxf(float(w.time) * 0.08, 0.04)
+		player.rig.act_seg(c[0], _charge_hold, float(c[1]) + 0.5, sp2, 0.04)
+		_charge_hold = -1.0
+		return true
+	_charge_hold = -1.0
 	var sp: float = float(c[2]) / maxf(lands, 0.05)
 	player.rig.act_seg(c[0], float(c[1]) - float(c[2]), float(c[1]) + 0.5, sp, 0.07)
 	return true
@@ -701,8 +795,14 @@ func grabbed(by) -> void:
 # ------------------------------------------------------------------------------------------------ what's in the hand
 const MODELS := {"machete": "res://assets/ph/weapons/machete/machete.gltf", "crowbar": "res://assets/ph/weapons/crowbar_01/crowbar_01.gltf",
 	"sledge": "res://assets/ph/weapons/sledgehammer_01/sledgehammer_01.gltf", "hatchet": "res://assets/ph/weapons/wooden_axe/wooden_axe.gltf",
-	"pipe_wrench": "res://assets/ph/tools/pipe_wrench/pipe_wrench.gltf"}
-const LEN := {"hammer": 0.33, "wrench": 0.26, "spanner": 0.22, "ratchet": 0.26, "knife": 0.3, "tyre_iron": 0.5, "pipe_wrench": 0.45, "bat": 0.85, "crowbar": 0.7, "machete": 0.6, "hatchet": 0.7, "sledge": 0.95}
+	"pipe_wrench": "res://assets/ph/tools/pipe_wrench/pipe_wrench.gltf",
+	# 0.2.120: Sketchfab, CC-BY (assets/sf/melee/CREDITS.txt). "#Name": just that part of the file
+	"shovel": "res://assets/sf/melee/shovel.glb", "golf_club": "res://assets/sf/melee/golf.glb", "pipe": "res://assets/sf/melee/leadpipe.glb",
+	"pitchfork": "res://assets/sf/melee/farmtools.glb#Object_8"}
+## which end's the business end, when the file has it the other way round (flipped end for end)
+const MODEL_FLIP := {"shovel": true, "pitchfork": true, "golf_club": false, "pipe": false}
+const LEN := {"hammer": 0.33, "wrench": 0.26, "spanner": 0.22, "ratchet": 0.26, "knife": 0.3, "tyre_iron": 0.5, "pipe_wrench": 0.45, "bat": 0.85, "crowbar": 0.7, "machete": 0.6, "hatchet": 0.7, "sledge": 0.95,
+	"nail_bat": 0.85, "spiked_plank": 0.9, "pipe": 0.75, "golf_club": 0.95, "shovel": 1.05, "pitchfork": 1.35, "cane_knife": 0.65, "spear": 1.55}
 
 func _show_weapon() -> void:
 	var want: String = weapon if (not player.armed() and player.carried == null and player.vehicle == null and not player.dead and weapon != "fists") else ""
@@ -745,12 +845,94 @@ func _show_weapon() -> void:
 		held.transform = Transform3D(Basis.from_euler(Vector3(-0.3 - 1.1 * smoothstep(0.15, 0.55, k) + 0.9 * (1.0 - a) * 0.0, sw * 0.9, -sw * 0.8)),
 			Vector3(0.3 - 0.45 * smoothstep(0.1, 0.6, k), -0.18 - 0.1 * k, -0.5 - 0.25 * a))
 
+## 0.2.120: weapons built here (a proper cricket bat at last, and the made ones): parts laid along -z from the grip
+## (the origin) out to the business end at -0.88 L
+const PROC := {"bat": true, "nail_bat": true, "spiked_plank": true, "spear": true, "cane_knife": true}
+static func _proc_model(id: String, L: float) -> Node3D:
+	var n := Node3D.new()
+	var wood := BuildGen.mat("timber")
+	var steel := BuildGen.mat("steel")
+	var tape := BuildGen.mat("rubber")
+	var willow := StandardMaterial3D.new()
+	willow.albedo_color = Color(0.86, 0.74, 0.52)
+	willow.roughness = 0.7
+	match id:
+		"bat", "nail_bat":
+			_cyl(n, Vector3(0, 0, 0.1 * L), Vector3(0, 0, -0.3 * L), 0.017, tape)          # the grip
+			_box(n, Vector3(0, 0, -0.6 * L), Vector3(0.108, 0.045, 0.56 * L), willow)       # the blade
+			_box(n, Vector3(0, -0.018, -0.66 * L), Vector3(0.06, 0.03, 0.4 * L), willow)    # the spine behind
+			if id == "nail_bat":
+				var rng := RandomNumberGenerator.new()
+				rng.seed = 7
+				for i in 14:
+					var z := -0.45 * L - rng.randf() * 0.42 * L
+					var side := rng.randi() % 3
+					var o := Vector3(rng.randf_range(-0.045, 0.045), 0.02, z) if side == 0 else Vector3(0.054 * (1 if side == 1 else -1), rng.randf_range(-0.01, 0.015), z)
+					var dir := Vector3(0, 1, 0) if side == 0 else Vector3(1 if side == 1 else -1, 0, 0)
+					_cyl(n, o, o + (dir + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))).normalized() * 0.05, 0.003, steel)
+		"spiked_plank":
+			_box(n, Vector3(0, 0, -0.38 * L), Vector3(0.09, 0.028, L), wood)
+			_box(n, Vector3(0, 0, 0.05 * L), Vector3(0.095, 0.035, 0.22 * L), tape)          # rag round the handle
+			for i in 9:
+				var o := Vector3((i % 3 - 1) * 0.03, 0.014, -0.62 * L - (i / 3) * 0.08)
+				_cyl(n, o, o + Vector3(0, 0.055, 0), 0.003, steel)
+		"spear":
+			_cyl(n, Vector3(0, 0, 0.12 * L), Vector3(0, 0, -0.75 * L), 0.016, wood)
+			_box(n, Vector3(0, 0, -0.82 * L), Vector3(0.028, 0.006, 0.2), steel)            # the knife's blade
+			_cyl(n, Vector3(0, 0, -0.7 * L), Vector3(0, 0, -0.76 * L), 0.022, tape)          # taped on
+		"cane_knife":
+			_cyl(n, Vector3(0, 0, 0.12 * L), Vector3(0, 0, -0.12 * L), 0.017, wood)
+			_box(n, Vector3(0, 0, -0.5 * L), Vector3(0.075, 0.004, 0.72 * L), steel)
+			_box(n, Vector3(0.025, 0, -0.86 * L), Vector3(0.05, 0.004, 0.06), steel)          # the hook on the end
+	return n
+
+static func _box(n: Node3D, c: Vector3, size: Vector3, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = c
+	mi.material_override = m
+	n.add_child(mi)
+
+static func _cyl(n: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 8
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = m
+	var d := (b - a).normalized()
+	var up := Vector3.UP if absf(d.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
+	var basis := Basis.looking_at(d, up) * Basis(Vector3.RIGHT, PI / 2)
+	mi.transform = Transform3D(basis, (a + b) * 0.5)
+	n.add_child(mi)
+
 static func _model(id: String) -> Node3D:
 	var root := Node3D.new()
 	var L: float = LEN.get(id, 0.5)
 	var mp: String = MODELS.get(id, str(Items.def(id).get("model", "")))
-	if mp != "" and ResourceLoader.exists(mp):
+	var part := ""
+	if mp.contains("#"):
+		part = mp.get_slice("#", 1)
+		mp = mp.get_slice("#", 0)
+	if PROC.has(id):
+		root.add_child(_proc_model(id, L))
+	elif mp != "" and ResourceLoader.exists(mp):
 		var raw: Node3D = (load(mp) as PackedScene).instantiate()
+		if part != "":
+			# one piece out of a file of several: its mesh alone
+			var keep := raw.find_child(part, true, false) as MeshInstance3D
+			var one := Node3D.new()
+			if keep:
+				var mi1 := MeshInstance3D.new()
+				mi1.mesh = keep.mesh
+				one.add_child(mi1)
+			raw.free()
+			raw = one
 		var bb := WorldItem._aabb(raw)
 		var longest := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
 		var k := L / maxf(longest, 0.01)
@@ -761,6 +943,11 @@ static func _model(id: String) -> Node3D:
 		raw.scale = Vector3.ONE * k
 		raw.position = -bb.get_center() * k
 		piv.add_child(raw)
+		if MODEL_FLIP.get(id, false):
+			var fl := Node3D.new()
+			fl.rotation.x = PI
+			fl.add_child(piv)
+			piv = fl
 		piv.position = Vector3(0, 0, -L * 0.35)
 		root.add_child(piv)
 	else:
@@ -774,6 +961,39 @@ static func _model(id: String) -> Node3D:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
+
+## 0.2.120: the melee sounds (assets/audio/melee, CC0 mixes): a set per kind of weapon, and the gore ones. A random
+## one of the set, at the point, a touch of pitch either way
+const SND_N := {"fist": 4, "blunt_wood": 4, "blunt_metal": 4, "blade": 4, "stab": 3, "head_burst": 3, "limb_off": 3,
+	"bone_break": 3, "whoosh_light": 3, "whoosh_heavy": 3}
+static var _snd := {}
+static func play_at(parent: Node, pos: Vector3, set_name: String, vol := 0.0, pitch := 1.0) -> void:
+	if parent == null or not parent.is_inside_tree(): return
+	var n: int = SND_N.get(set_name, 0)
+	if n <= 0: return
+	var key := "%s_%d" % [set_name, randi() % n]
+	if not _snd.has(key):
+		var path := "res://assets/audio/melee/%s.ogg" % key
+		_snd[key] = load(path) if ResourceLoader.exists(path) else null
+	if _snd[key] == null: return
+	var a := AudioStreamPlayer3D.new()
+	a.stream = _snd[key]
+	a.volume_db = vol
+	a.unit_size = 6.0
+	a.max_distance = 60.0
+	a.pitch_scale = pitch * randf_range(0.93, 1.07)
+	parent.get_tree().current_scene.add_child(a)
+	a.global_position = pos
+	a.play()
+	a.finished.connect(a.queue_free)
+
+## What a weapon sounds like landing
+static func hit_sound(id: String) -> String:
+	if id == "fists": return "fist"
+	if id == "knife": return "stab"
+	var w: Dictionary = WEAPONS.get(id, {})
+	if not w.get("blunt", true): return "blade"
+	return "blunt_wood" if str(w.get("mat", "wood")) == "wood" else "blunt_metal"
 
 func _sfx(n: String, pitch := 1.0) -> void:
 	if n == "hit_blunt":

@@ -31,7 +31,8 @@ const CALLS := {
 		[63.0, 4.7], [68.6, 5.0], [74.7, 5.4], [82.0, 5.5], [95.1, 2.7], [101.8, 5.2], [107.2, 3.4], [111.0, 4.0],
 		[121.9, 2.8], [130.2, 2.1]], "db": 0.0},
 	"crow": {"f": "crow", "w": [[0.0, 8.0], [15.8, 3.0], [19.6, 7.5], [29.0, 4.2], [37.2, 4.5], [43.7, 1.5]], "db": 0.0},
-	"cockatoo": {"f": "cockatoo", "w": [[0.2, 2.4], [2.7, 3.0]], "db": 2.0},
+	# 0.2.120: a real flock (xeno-canto XC517536, Kuranda): three calls, then one close; quieter than the old one
+	"cockatoo": {"f": "cockatoo", "w": [[0.0, 1.85], [2.0, 3.15]], "db": -3.0},
 }
 var _beds := {}               # name -> AudioStreamPlayer
 var _want := {}               # name -> linear 0..1

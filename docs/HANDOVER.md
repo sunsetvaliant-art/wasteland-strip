@@ -823,3 +823,33 @@ From the user's lists and the docs:
   balance. F6 (action "melee_debug"): swing view (ImmediateMesh lines, toast with the part). Tests:
   tools/_meleetest.gd (MT_W weapons, MT_AIM Face/Spine2/Hips/LeftLeg, MT_V, MT_TRACE), tools/_weartest.gd.
 
+- 0120 melee: Melee._pick(): hand_tool, else the held hand slot's melee weapon (melee.slot_weapon "primary" /
+  "secondary", set by slot_1 / slot_2 in player.gd; H clears it), else fists. Melee.is_weapon(id) (WEAPONS minus fists
+  and tools); PlayerInv.can_equip lets them into primary/secondary. Charge: weapons with "charge" hold the wind-up
+  (_charge_pose, held at _charge_hold) while LMB is down; release -> _charge_k 1..1.8 scales dmg, p and hit-stop;
+  _play_swing starts a charged swing at swing = time*0.3 from the hold. _lunge(w) at swing start. Sounds:
+  Melee.play_at(parent, pos, set) from assets/audio/melee/<set>_<i>.ogg (SND_N). New weapons: PROC models
+  (_proc_model) and Sketchfab glbs (MODELS, "#Object_8" sub-mesh, MODEL_FLIP). NPC: hit_kind "spiked" (wear x0.5),
+  blunt single-blow sever needs dmg >= need * 2.5; BodyMods.hit_arm / _limp (pendulum, after arm IK), npc.broken
+  {Larm, Rarm, Lleg, Rleg} (legs: half speed). Tests: tools/_weartest.gd (limp/broken columns), tools/_meleetest.gd
+  (equips through the primary slot now).
+- 0120 AI: NPC._perceive computes dark_k (night minus _lit(): car lights, gun torch, _flash_t after the player's
+  shot, which hear() sets); range x0.28 and stance x0.35 in full dark. aim_err (1 just seen .. 0.15 settled,
+  _settle_aim), spread_k(), aim_wander(d) (_aim_off, a random walk); _combat: flanker (one in three by instance id),
+  retreat under 35% hp, suppressing fire at last_seen for 2.5 s after losing you. bandits.gd _gunner uses n.spread_k()
+  and n._aim_off. _alert no longer plays the whistle; Hearing "alarm" 35 m. Test: tools/_aitest.gd.
+- 0120 soil: SoftGround.SOIL (Bekker n/kc/kphi, Mohr-Coulomb c/phi, Janosi-Hanamoto K, bulk, repose);
+  sink_eq(k, N, psi, b), soil_grip() -> (mu, compaction crr), surface_of(k, tread, sink, r, N, b, defl). Car: tyre_b(w)
+  (axle tyre_w), w.jl = patch length / K drives the shear curve in the driveline instead of the rubber one. SoftPatch:
+  _press pushes `moved * bulk` into berms 1-3 cells each side (square to travel), capped per step; wheelspin's dig only
+  30% to berms; _slump() in _process over the touched rect (3 passes to the angle of repose); depth_at is signed
+  (berms down to -0.15) and -9 means no tile. The rut shader writes DEPTH (just in front of the untouched ground,
+  ordered by real distance) instead of depth_test_disabled. Test: tools/_soiltest.gd; shots tools/_softshot.gd
+  (SOFT_LOW=1 adds "low"; "rutdown" looks down a rut).
+- 0120 tyres: garage sliders show inches (rolling diameter) and mm (width), stored as tyre_r / tyre_w in metres.
+  VehicleRig._native_size measures a wheel model once; scale = diameter / its height, width / its across-axle size.
+  TyreDeform: wheel materials copied into a shader (albedo, normal, roughness/metal channels, uv1) with a vertex
+  flatten-and-bulge (tyre_h hub+R, tyre_n ground+loaded radius, tyre_a axle+bulge), per wheel, posed each frame in
+  rig.gd. See-through or custom-shader materials are left alone. kt = 2.2 psi*6895*width + 40000*(r/0.33).
+- 0120 water: IslandRivers._join_levels (tributary ends to the main river's level), COLOR.b mouth fade (river shader
+  ALPHA *= 1 - b). Ocean: wider shore alpha (0.18 m), edge foam band, run-up swash in the vertex shader.

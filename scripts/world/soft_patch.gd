@@ -50,24 +50,29 @@ static func _tile(k: Vector2i) -> SoftPatch:
 	tiles.erase(k)
 	return null
 
-## How far the ground's been pressed here (m, never negative), or -1 if there's no tile here
+## How far the ground's been pressed here (m; 0.2.120: negative on a berm, up to 15 cm, which a tyre rides up on), or -9 if
+## there's no tile here
 static func depth_at(p: Vector3) -> float:
 	var sp := _tile(_key(p.x, p.z))
-	if sp == null: return -1.0
+	if sp == null: return -9.0
 	var i := roundi((p.x - sp.position.x) / CELL)
 	var j := roundi((p.z - sp.position.z) / CELL)
-	if i < 0 or j < 0 or i >= N or j >= N: return -1.0
-	return maxf(sp.depth[j * N + i], 0.0)
+	if i < 0 or j < 0 or i >= N or j >= N: return -9.0
+	return maxf(sp.depth[j * N + i], -0.15)
 
 ## A tyre pressing on soft terrain of kind k (SoftGround.TYPES), swept from where it pressed last step (prev). Returns how deep it sits, or -1 if it's too far from
 ## the camera to bother (the caller falls back to settle()).
 static func press(k: String, p: Vector3, prev: Vector3, load_n: float, psi: float, r: float, b: float, slip: float, dt: float) -> float:
 	if not SoftGround.TYPES.has(k) or not _near(p): return -1.0
 	var t: Dictionary = SoftGround.TYPES[k]
-	var p_kpa := psi * 6.895 + 30.0
-	var ld := pow(clampf(load_n / 3000.0, 0.2, 4.0), 0.3)
 	var hard := float(t.max)
-	var eq := minf((float(t.base) + float(t.eq) * maxf(p_kpa - float(t.p0), 0.0)) * ld, hard)
+	var eq := SoftGround.sink_eq(k, load_n, psi, b)
+	# 0.2.120: where what's pressed out goes (to the sides of the tyre, off the way it's going), and how steep it stands
+	var sl: Dictionary = SoftGround.SOIL[k]
+	var bulk := float(sl.bulk)
+	var rep := tan(deg_to_rad(float(sl.repose))) * CELL
+	var fwd := Vector2(p.x - prev.x, p.z - prev.z)
+	fwd = fwd.normalized() if fwd.length() > 0.001 else Vector2(1, 0)
 	var dig := float(t.dig) * absf(slip) * dt * clampf(load_n / 3000.0, 0.3, 2.0)
 	var hw := maxi(1, roundi(b * 0.5 / CELL))
 	# every tile the footprint (and its heaped edge) reaches
@@ -85,7 +90,7 @@ static func press(k: String, p: Vector3, prev: Vector3, load_n: float, psi: floa
 			var steps := maxi(1, ceili(prev.distance_to(p) / CELL))
 			var d := 0.0
 			for st in range(1, steps + 1):
-				d = sp._press(prev.lerp(p, float(st) / float(steps)), eq, dig / float(steps), hard, hw)
+				d = sp._press(prev.lerp(p, float(st) / float(steps)), eq, dig / float(steps), hard, hw, fwd, bulk, rep)
 			if Vector2i(kx, kz) == _key(p.x, p.z): out = d
 	return out
 
@@ -189,13 +194,27 @@ static func _grid() -> ArrayMesh:
 	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return _mesh
 
-func _press(p: Vector3, eq: float, dig: float, hard: float, hw: int) -> float:
+## 0.2.120: one step of a tyre: the patch pressed down to where it settles (deeper while it spins), and what it
+## pressed out of the way pushed up into a berm each side of it (most of it in loose sand and in mud; firm ground
+## packs down instead). The walls and heaps slump to the soil's angle of repose in _process.
+const BERM := [0.45, 0.33, 0.22]
+var _rect := Rect2i()
+var _rep := 0.06
+var _hard := 0.5
+func _press(p: Vector3, eq: float, dig: float, hard: float, hw: int, fwd := Vector2(1, 0), bulk := 0.5, rep := 0.06) -> float:
 	var ci := roundi((p.x - position.x) / CELL)
 	var cj := roundi((p.z - position.z) / CELL)
 	touched = _clock
+	_rep = rep
+	_hard = hard
 	var here := 0.0
 	if ci >= 0 and cj >= 0 and ci < N and cj < N: here = depth[cj * N + ci]
-	var want := minf(maxf(here, eq) + dig, hard + 0.05)
+	var settle := minf(maxf(here, eq), hard + 0.05)
+	var want := minf(settle + dig, hard + 0.05)
+	# what a spinning tyre digs mostly goes up as spray, thrown well clear (a little falls beside it): only what the
+	# patch presses aside builds the berms
+	var dug_k := 0.3 if dig > 0.0 and want > settle + 1e-5 else 1.0
+	var moved := 0.0
 	for dj in range(-hw, hw + 1):
 		var j := cj + dj
 		if j < 0 or j >= N: continue
@@ -206,15 +225,24 @@ func _press(p: Vector3, eq: float, dig: float, hard: float, hw: int) -> float:
 			# a round-ish footprint: full depth under the middle, easing off to the shoulders
 			var f := 1.0 - 0.35 * pow(float(maxi(absi(di), absi(dj))) / float(hw + 1), 2.0)
 			var w2 := want * f
-			if depth[k] < w2: depth[k] = lerpf(depth[k], w2, 0.6)
-	# the shoulders heap up a little (never over a rut already there)
-	for dj in range(-hw - 1, hw + 2):
-		for di in range(-hw - 1, hw + 2):
-			if absi(di) <= hw and absi(dj) <= hw: continue
-			var i2 := ci + di; var j2 := cj + dj
-			if i2 < 0 or j2 < 0 or i2 >= N or j2 >= N: continue
-			var k2 := j2 * N + i2
-			if depth[k2] <= 0.0: depth[k2] = minf(depth[k2], -want * 0.15)
+			if depth[k] < w2:
+				var nd := lerpf(depth[k], w2, 0.6)
+				moved += nd - depth[k]
+				depth[k] = nd
+	if moved > 0.0 and bulk > 0.0:
+		# the berms: out to the sides, square to the way it's rolling, along the patch's length
+		var side := Vector2(-fwd.y, fwd.x)
+		var per := minf(moved * bulk * dug_k * 0.5 / float(2 * hw + 1), 0.004)
+		for sgn in [-1.0, 1.0]:
+			for o in 3:
+				var off: Vector2 = side * sgn * float(hw + 1 + o)
+				for a in range(-hw, hw + 1):
+					var q: Vector2 = off + fwd * float(a)
+					var i3 := ci + roundi(q.x); var j3 := cj + roundi(q.y)
+					if i3 < 0 or j3 < 0 or i3 >= N or j3 >= N: continue
+					depth[j3 * N + i3] -= per * float(BERM[o])
+	var r := Rect2i(ci - hw - 4, cj - hw - 4, 2 * hw + 9, 2 * hw + 9)
+	_rect = r if not _dirty or _rect.size == Vector2i.ZERO else _rect.merge(r)
 	_dirty = true
 	if ci < 0 or cj < 0 or ci >= N or cj >= N: return 0.0
 	return maxf(depth[cj * N + ci], 0.0)
@@ -225,15 +253,45 @@ func _process(dt: float) -> void:
 	if _t > 0.0: return
 	_t = 0.08
 	_dirty = false
+	_slump()
+	_rect = Rect2i()
 	_img.set_data(N, N, false, Image.FORMAT_RF, depth.to_byte_array())
 	_tex.update(_img)
+
+## The walls of the ruts and the berms settle to the soil's angle of repose: wherever a cell stands more than that
+## over its neighbour, the difference slides down into it (what's moved is kept: a slumping wall fills its rut in a
+## little). Over just what's been touched since last time.
+func _slump() -> void:
+	var r := _rect.intersection(Rect2i(1, 1, N - 2, N - 2))
+	if r.size.x <= 0 or r.size.y <= 0: return
+	var m := _rep
+	var lim := _hard + 0.05
+	for it in 3:
+		for j in range(r.position.y, r.end.y):
+			for i in range(r.position.x, r.end.x):
+				var k := j * N + i
+				for k2 in [k + 1, k + N]:
+					var d1 := depth[k]
+					var d2 := depth[k2]
+					# height above the untouched plane is -depth
+					var diff := d2 - d1              # >0: k stands higher than k2
+					if diff > m:
+						var mv := (diff - m) * 0.4
+						if d1 + mv > lim: mv = maxf(lim - d1, 0.0)
+						depth[k] = d1 + mv
+						depth[k2] = d2 - mv
+					elif -diff > m:
+						var mv2 := (-diff - m) * 0.4
+						if d2 + mv2 > lim: mv2 = maxf(lim - d2, 0.0)
+						depth[k2] = d2 + mv2
+						depth[k] = d1 - mv2
 
 static func _shader() -> Shader:
 	if _sh: return _sh
 	_sh = Shader.new()
 	_sh.code = """
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, depth_test_disabled, cull_back;
+render_mode blend_mix, depth_draw_always, cull_back;
 uniform sampler2D depth_tex : filter_nearest;
 uniform sampler2D base_tex : filter_linear;
 uniform sampler2D id_tex : filter_nearest;
@@ -281,6 +339,17 @@ void fragment() {
 	float eps = 0.07 / sn;
 	if (sd < pd - eps) discard;                                   // something in front of it
 	if (dep > 0.0 && sd > pd + eps && sd < fd + 0.02) discard;    // a tyre (or a foot) down in the rut
+	// 0.2.120: its own depth, so a rut hides its own far side behind its near wall (it used to draw with no depth
+	// test at all, and you saw the floor and the far wall through the near one). Each fragment's written just in
+	// front of where its ray meets the untouched ground (in front of the terrain), ordered by how far it really is.
+	float mg = clamp(eps * 0.6, 0.03, 0.4);
+	float vd = (dep > 0.0) ? pd - mg + clamp((fd - pd) * 0.01, 0.0, mg * 0.8) : fd - 0.01;
+	vec4 clip = PROJECTION_MATRIX * vec4(VERTEX * (vd / max(fd, 1e-3)), 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	DEPTH = clip.z / clip.w * 0.5 + 0.5;
+#else
+	DEPTH = clip.z / clip.w;
+#endif
 	vec2 lc = clamp(floor(wpos.xz - (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz), vec2(0.0), vec2(15.0));
 	int id = int(texelFetch(id_tex, ivec2(lc), 0).r * 255.0 + 0.5);
 	vec3 col = texture(alb, vec3(wpos.xz * vdens * uvs[id], float(id))).rgb;

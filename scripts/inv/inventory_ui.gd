@@ -434,6 +434,17 @@ func _context(s: Dictionary, r: Dictionary) -> void:
 		toggle(null)
 		inv.player.hold_tool(str(s.id))
 		return
+	if Melee.is_weapon(str(s.id)) and r.side != "near":
+		# 0.2.120: a melee weapon goes in a hand slot (the free one; the secondary if both are taken)
+		var ms := "primary" if not inv.equip.has("primary") else "secondary"
+		_remove_from(s, r)
+		var old_m = inv.equip.get(ms)
+		inv.equip[ms] = s
+		if old_m != null and inv.add(old_m) > 0: _drop_world([old_m])
+		inv.sync_guns()
+		inv.changed.emit()
+		flash("%s in your %s slot: %s takes it up" % [d.name, ms, "1" if ms == "primary" else "2"])
+		return
 	if d.has("slot"):
 		var slot: String = d.slot
 		if d.kind == "gun" and inv.equip.has(slot) and not inv.equip.has("secondary" if slot == "primary" else "primary"):
@@ -587,6 +598,8 @@ func _tooltip(s: Dictionary) -> void:
 			if not d.has("tool"): lines.append("%s · %d/%d loaded · takes %s" % [gd.name, int(s.data.get("ammo", 0)), int(gd.mag), Items.def(Items.GUN_AMMO[d.gun]).name])
 		"med", "food":
 			lines.append("Heals %d · right click to use" % int(d.get("heal", 0)))
+		"misc":
+			if Melee.is_weapon(str(s.id)): lines.append("Melee weapon · right click to put it in a hand slot (1 / 2 takes it up)")
 		"clothing", "pack":
 			if d.has("grid"): lines.append("Adds %d x %d of storage" % [d.grid[0], d.grid[1]])
 	if s.n > 1: lines.append("%d of %d in this stack" % [s.n, int(d.stack)])

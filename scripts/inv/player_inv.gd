@@ -58,6 +58,8 @@ func add(s: Dictionary) -> int:
 ## Wear / hold it (from wherever it is). Whatever was in the slot goes back into the grids if it fits.
 func can_equip(s: Dictionary, slot: String) -> bool:
 	var d := Items.def(s.id)
+	# 0.2.120: a melee weapon goes in your hands the same as a gun: the primary or secondary slot (1 / 2 takes it up)
+	if Melee.is_weapon(str(s.id)) and slot in ["primary", "secondary"]: return true
 	if not d.has("slot"): return false
 	if d.slot == slot: return true
 	return d.kind == "gun" and slot in ["primary", "secondary"]        # a handgun can go in primary and the other way

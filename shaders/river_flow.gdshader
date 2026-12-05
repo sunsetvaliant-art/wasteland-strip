@@ -45,4 +45,5 @@ void fragment() {
 	ROUGHNESS = 0.05 + foam * 0.5;
 	SPECULAR = 0.55;
 	ALPHA = mix(1.0, smoothstep(0.0, 0.08, vdep), near);
+	ALPHA *= 1.0 - vcol.b;                     // 0.2.120: out at the mouth, where the sea takes over
 }

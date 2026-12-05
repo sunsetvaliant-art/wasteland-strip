@@ -20,6 +20,53 @@ const TYPES := {
 	"wet_sand": {"name": "WET SAND", "col": Color(0.55, 0.44, 0.3), "rough": 0.45, "eq": 0.0001, "p0": 120.0, "base": 0.0, "max": 0.04, "dig": 0.002, "mu": [0.75, 0.75], "slide": 0.75, "crr": 0.02, "bull": 0.9, "spray": Color(0.5, 0.42, 0.31)},
 }
 
+## 0.2.120: terramechanics. Each kind's soil numbers (after Wong, "Theory of Ground Vehicles", and Bekker):
+##   n, kc (kN/m^(n+1)), kphi (kN/m^(n+2)): Bekker's pressure-sinkage law, p = (kc / b + kphi) z^n (b the tyre's width)
+##   c (kPa), phi (deg): Mohr-Coulomb shear strength, tau = c + p tan(phi): what the ground can push back on the tread
+##   K (m): shear deformation modulus (Janosi-Hanamoto): how much the soil has to shear (slip) before it bites fully
+##   bulk: how much of what a tyre presses out of its way goes to the sides (the rest packs down)
+##   repose (deg): how steep a heap or a rut's wall stands before it slumps
+## Wet clay (river mud) is the nasty one: c high enough to load the tread up, phi so low it lets a 4x4 walk sideways
+## on a side slope.
+const SOIL := {
+	"soft_sand": {"n": 1.1, "kc": 0.99, "kphi": 1528.0, "c": 1.04, "phi": 28.0, "K": 0.025, "bulk": 0.75, "repose": 32.0},
+	"packed_sand": {"n": 0.7, "kc": 5.3, "kphi": 1515.0, "c": 1.7, "phi": 29.0, "K": 0.025, "bulk": 0.55, "repose": 36.0},
+	"wet_sand": {"n": 0.5, "kc": 8.0, "kphi": 2600.0, "c": 3.0, "phi": 31.0, "K": 0.02, "bulk": 0.5, "repose": 45.0},
+	"mud": {"n": 0.5, "kc": 2.0, "kphi": 160.0, "c": 4.1, "phi": 13.0, "K": 0.01, "bulk": 0.85, "repose": 50.0},
+}
+
+## Bekker: how far a tyre of width b (m), at psi, with N (newtons) on it, settles into this kind of ground (m, before
+## the hard pan stops it). The contact pressure's about the inflation pressure plus what the carcass carries; a
+## heavier wheel spreads a longer patch, which reaches a little deeper.
+static func sink_eq(k: String, N: float, psi: float, b: float) -> float:
+	var t: Dictionary = TYPES[k]
+	var s: Dictionary = SOIL[k]
+	var p := psi * 6.895 + 30.0
+	var kk := float(s.kc) / maxf(b, 0.08) + float(s.kphi)
+	var z := pow(p / kk, 1.0 / float(s.n)) * pow(clampf(N / 3000.0, 0.2, 4.0), 0.25)
+	return minf(float(t.base) + z, float(t.max))
+
+## Mohr-Coulomb: the most the ground can push on a tyre (as a share of its load): (A c + N tan phi) / N, A the patch
+## (b by the chord of the arc it's down in). And the rolling drag of making the rut (compaction resistance, Bekker):
+## b (kc/b + kphi) z^(n+1) / (n+1), over the load.
+static func soil_grip(k: String, N: float, sink: float, r: float, b: float, defl: float) -> Vector2:
+	var s: Dictionary = SOIL[k]
+	var Nk := maxf(N, 200.0) / 1000.0                                  # kN
+	var l := clampf(2.0 * sqrt(2.0 * r * maxf(sink + defl, 0.004)), 0.08, r * 1.6)
+	var A := b * l
+	var mu := (A * float(s.c) + Nk * tan(deg_to_rad(float(s.phi)))) / Nk
+	var kk := float(s.kc) / maxf(b, 0.08) + float(s.kphi)
+	var n := float(s.n)
+	var rc := b * kk * pow(maxf(sink, 0.0), n + 1.0) / (n + 1.0)
+	# (that's for a rigid wheel; a tyre bags round the rut and rolls out of it with a good deal less)
+	return Vector2(mu, rc * 0.15 / Nk)
+
+## How much of that the tread gets at this much slip (Janosi-Hanamoto): 1 - K/(i l) (1 - e^(-i l / K))
+static func shear_k(k: String, slip_ratio: float, l: float) -> float:
+	var K := float(SOIL[k].K)
+	var j := maxf(absf(slip_ratio) * l, 1e-4)
+	return 1.0 - K / j * (1.0 - exp(-j / K))
+
 var kind := "mud"
 var length := 100.0
 var width := 5.0
@@ -220,28 +267,29 @@ func depth_at(p: Vector3) -> float:
 ## 0.2.74: the same give on plain terrain (cane ground, river mud, beach sand), with no ruts kept: where a tyre settles
 ## (from its pressure and load), deeper while it spins on the spot, climbing back out over half a metre of rolling.
 ## `now` is how deep it sits; returns the new depth.
-static func settle(k: String, now: float, N: float, psi: float, slip: float, roll: float, dt: float) -> float:
+static func settle(k: String, now: float, N: float, psi: float, slip: float, roll: float, dt: float, b := 0.25) -> float:
 	var t: Dictionary = TYPES[k]
-	var p_kpa := psi * 6.895 + 30.0
-	var load := pow(clampf(N / 3000.0, 0.2, 4.0), 0.3)
-	var eq := minf((float(t.base) + float(t.eq) * maxf(p_kpa - float(t.p0), 0.0)) * load, float(t.max))
+	var eq := sink_eq(k, N, psi, b)
 	var d := maxf(now, eq)
 	d += float(t.dig) * absf(slip) * dt * clampf(N / 3000.0, 0.3, 2.0)
 	d -= (d - eq) * minf(1.0, absf(roll) * dt / 0.5)
 	return clampf(d, 0.0, float(t.max) + 0.05)
 
-static func surface_of(k: String, tread: float, sink: float, r: float) -> Array:
+static func surface_of(k: String, tread: float, sink: float, r: float, N := 3000.0, b := 0.25, defl := 0.02) -> Array:
 	var t: Dictionary = TYPES[k]
-	var mu := lerpf(float(t.mu[0]), float(t.mu[1]), clampf(tread, 0.0, 1.0))
-	var crr := float(t.crr) + float(t.bull) * sink / maxf(r, 0.2)
+	# 0.2.120: the grip's the soil's shear strength over the patch (Mohr-Coulomb); in mud the lugs bite through the
+	# slick top into the stiffer stuff (a road tyre's tread packs up and skates); the drag's making the rut (Bekker)
+	# plus pushing the bow wave of it in front (bulldozing)
+	var g := soil_grip(k, N, sink, r, b, defl)
+	var tr := clampf(tread, 0.0, 1.0)
+	var mu := g.x * (lerpf(0.65, 1.1, tr) if k == "mud" else lerpf(0.92, 1.02, tr))
+	mu = clampf(mu, 0.15, 1.05)
+	var crr := float(t.crr) * 0.5 + g.y + float(t.bull) * 0.35 * sink / maxf(r, 0.2)
 	return [mu, float(t.slide), crr, "mud" if k == "mud" else "sand"]
 
 ## The grip, slide and rolling drag this ground gives a tyre ([mu, slide, crr, kind])
-func surface(tread: float, sink: float, r: float) -> Array:
-	var t: Dictionary = TYPES[kind]
-	var mu := lerpf(float(t.mu[0]), float(t.mu[1]), clampf(tread, 0.0, 1.0))
-	var crr := float(t.crr) + float(t.bull) * sink / maxf(r, 0.2)
-	return [mu, float(t.slide), crr, "mud" if kind == "mud" else "sand"]
+func surface(tread: float, sink: float, r: float, N := 3000.0, b := 0.25, defl := 0.02) -> Array:
+	return surface_of(kind, tread, sink, r, N, b, defl)
 
 ## A tyre pressing on it: N load (N), psi, r radius, b width, slip speed (m/s), dt. Presses the ground down to where
 ## this tyre settles (and deeper while it spins) and returns how deep it now is under the tyre.
@@ -251,11 +299,8 @@ func press(p: Vector3, N: float, psi: float, r: float, b: float, slip: float, dt
 	var t: Dictionary = TYPES[kind]
 	# contact pressure ~ inflation pressure plus what the carcass carries (kPa); a heavier wheel loads a bigger patch,
 	# which reaches deeper
-	var p_kpa := psi * 6.895 + 30.0
-	var load := pow(clampf(N / 3000.0, 0.2, 4.0), 0.3)
-	var eq := (float(t.base) + float(t.eq) * maxf(p_kpa - float(t.p0), 0.0)) * load
+	var eq := sink_eq(kind, N, psi, b)
 	var hard := float(t.max)
-	eq = minf(eq, hard)
 	var here := depth[c.y * nx + c.x]
 	var want := maxf(here, eq)
 	# wheelspin digs (the tyre throws it out behind)

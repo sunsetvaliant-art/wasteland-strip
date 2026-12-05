@@ -128,7 +128,11 @@ void vertex() {
 		n = normalize(vec3(-gsum.x, 1.0, -gsum.y));
 		foam = clamp(sf.z * near + smoothstep(0.32, 0.55, crest) * open * 0.6, 0.0, 1.0);
 		// the swash at the very edge: a slow heave up and back the sand
-		disp.y += 0.06 * sin(t * 0.78 + q.y * 0.0021) * (1.0 - smoothstep(0.0, 25.0, d));
+		// 0.2.120: and the run-up behind each broken wave, washing up the sand and draining back (it moves the
+		// water's edge a metre or two up and down the beach, so it doesn't sit along the ground's 5 m facets)
+		float sw = 0.07 * sin(t * 0.78 + q.y * 0.0021) + 0.05 * sin(t * 0.41 + q.x * 0.0017 + 1.3);
+		sw += 0.10 * swell * smoothstep(0.2, 0.9, sin(t * 0.7 + 0.5 * sqrt(max(d, 0.0)) * 6.2831 / 9.0 + q.x * 0.001));
+		disp.y += sw * (1.0 - smoothstep(0.0, 25.0, d));
 	}
 	VERTEX += disp;
 	wpos += disp;
@@ -181,12 +185,14 @@ void fragment() {
 	float lace = smoothstep(0.38, 0.8, fn2) * (0.4 + 0.6 * fn);
 	float surfzone = smoothstep(0.0, 2.0, sd_d) * (1.0 - smoothstep(30.0, 160.0, sd_d)) * smoothstep(0.2, 1.2, 2.5 - sd_dep);
 	float white = clamp(v_foam * 1.3 + surfzone * 0.45 * lace * swell, 0.0, 1.0);
-	float edge = smoothstep(0.004, 0.03, vdep) * (1.0 - smoothstep(0.05, 0.16, vdep)) * fade;
+	// 0.2.120: a wider soft edge (the 5 m facets of the ground used to show as a hard zig-zag where the water met it)
+	// with a band of thin foam and wet glaze along it
+	float edge = smoothstep(0.004, 0.05, vdep) * (1.0 - smoothstep(0.1, 0.32, vdep)) * fade;
 	float foam = clamp(white * (0.55 + 0.6 * lace) + edge * (0.55 + 0.6 * fn), 0.0, 1.0);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	col = mix(col, sky_tint, fres * 0.55);
 	ALBEDO = mix(col, vec3(0.93, 0.96, 0.96), foam * 0.9);
 	ROUGHNESS = 0.08 + foam * 0.55;
 	SPECULAR = 0.15;
-	ALPHA = mix(1.0, smoothstep(0.0, 0.06, vdep), fade);
+	ALPHA = mix(1.0, smoothstep(0.0, 0.18, vdep + fn * 0.04), fade);
 }

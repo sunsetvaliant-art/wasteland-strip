@@ -4,7 +4,7 @@ extends CharacterBody3D
 ##   Zombie: slow, tanky, arms out, shambling. Wanders until it sees you or hears something (gunfire, engines,
 ##           running), then comes for you and swings. Headshots drop it; anything less and it keeps coming, minus bits.
 ##   Scav:   armed and wary. Patrols its camp. Seeing you fills a suspicion meter (crouching, distance and cover slow it):
-##           "?" it stops and stares, then comes to look; "!" it blows the whistle, every scav in earshot comes running,
+##           "?" it stops and stares, then comes to look; "!" it shouts to the others close by (0.2.120: the whistle's gone),
 ##           and they fight: keep their distance, shoot in bursts, close in with shotguns, hunt where you were last seen.
 ## Both ragdoll when they die, lose limbs to big hits, and turn to paste under a car.
 
@@ -50,6 +50,16 @@ var last_seen := Vector3.ZERO
 var lost_t := 0.0
 var suspicion := 0.0
 var vis := 0.0
+# 0.2.120 (stealth and aim): how dark it is where you are, to these eyes (0 seen plain .. 1 a shape in the black);
+# how settled its aim is on you (1 just spotted you, shaky .. 0.15 settled in); where its aim's wandered to; the
+# muzzle flash of your last shot (it gives you away in the dark); its share of the work in a fight
+var dark_k := 0.0
+var aim_err := 1.0
+var _aim_off := Vector3.ZERO
+var _flash_t := 0.0
+var hp_max := 0.0
+var flanker := false
+var _flank_side := 1.0
 var see_t := 0.0
 var react_t := 0.0
 var attack_t := 0.0
@@ -310,6 +320,7 @@ func _ride_tick(dt: float) -> void:
 	if see_t <= 0.0 and player:
 		_perceive(0.15)
 		see_t = 0.2
+	_settle_aim(dt)
 	if vis > 0.0:
 		suspicion = min(suspicion + vis * 1.0 * dt, 1.2)
 		last_seen = _target_pos()
@@ -339,6 +350,13 @@ func _perceive(dt: float) -> void:
 	var d := to.length()
 	var rng := 32.0 if kind == "zombie" else (130.0 if ride_car else 75.0)
 	if in_car: rng *= 2.0
+	# 0.2.120: the dark. Past dusk you're a shape at best, seen only close, unless something lights you up: a car's
+	# lights, the torch on your gun, the flash of your shots
+	_flash_t = maxf(_flash_t - 0.15, 0.0)
+	dark_k = 0.0
+	if SkyCycle.inst:
+		dark_k = clampf((SkyCycle.inst.night - 0.15) / 0.7, 0.0, 1.0) * (1.0 - _lit(p, in_car))
+	rng *= lerpf(1.0, 0.28, dark_k)
 	if d > rng:
 		return
 	var fwd := face_dir.normalized()
@@ -362,12 +380,39 @@ func _perceive(dt: float) -> void:
 	if not in_car and main and main.get("veg") and main.veg.has_method("cover_at"):
 		var cv: float = main.veg.cover_at(p.global_position.x, p.global_position.z)
 		stance *= lerpf(1.0, 0.18 if p.crouching else 0.55, cv)
-	if SkyCycle.inst and SkyCycle.inst.night > 0.3:
-		var lit: bool = in_car and p.vehicle.get("lights") != null and not (p.vehicle.lights as Array).is_empty() and (p.vehicle.lights[0] as Node3D).visible
-		if not lit: stance *= lerpf(1.0, 0.3, SkyCycle.inst.night)
-	var periph: float = 1.0 if ang < fov * 0.3 else 0.55
+	stance *= lerpf(1.0, 0.35, dark_k)
+	var periph: float = 1.0 if ang < fov * 0.3 else (0.55 if dark_k < 0.5 else 0.3)      # (the corner of the eye's no good in the dark)
 	vis = clamp(pow(1.0 - d / rng, 0.6) * stance * periph, 0.0, 1.0)
-	if close: vis = max(vis, 0.8)
+	if close: vis = max(vis, lerpf(0.8, 0.35, dark_k))
+
+## How lit up you are (0 nothing .. 1 plain to see in the dark)
+func _lit(p, in_car: bool) -> float:
+	if in_car:
+		var v = p.vehicle
+		return 1.0 if v.get("lights") != null and not (v.lights as Array).is_empty() and (v.lights[0] as Node3D).visible else 0.15
+	if _flash_t > 0.0: return 1.0
+	var g = p.gun() if p.has_method("gun") else null
+	if g and is_instance_valid(g) and g.light and g.light.visible and not p.holstered: return 0.9
+	return 0.0
+
+## 0.2.120: its aim on you: settles in while it can see you (quicker the better it sees you), goes back to shaky
+## when it loses you
+func _settle_aim(dt: float) -> void:
+	if vis > 0.0:
+		aim_err = move_toward(aim_err, 0.15, dt * (0.2 + vis * 0.35))
+	else:
+		aim_err = move_toward(aim_err, 1.0, dt * 0.25)
+	if player and player.velocity.length() > 4.5: aim_err = maxf(aim_err, 0.35)       # running: hard to stay on
+
+## How much wider than its best it shoots right now (bandit gunners use it too)
+func spread_k() -> float:
+	return (1.0 + aim_err * 2.5) * (1.0 + dark_k * 1.6) * lerpf(1.8, 1.0, clampf(vis * 1.6, 0.0, 1.0))
+
+## Where its aim's wandered to, off the point it means to hit: a near miss more often than not until it settles
+func aim_wander(d: float) -> Vector3:
+	var r := Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1))
+	_aim_off = _aim_off * 0.55 + r * (aim_err * 0.9 + dark_k * 0.6 + 0.08)
+	return _aim_off * clampf(d / 20.0, 0.5, 2.2)
 
 func hear(pos: Vector3, loud: float, what: String, source: Node) -> void:
 	if dead:
@@ -378,6 +423,8 @@ func hear(pos: Vector3, loud: float, what: String, source: Node) -> void:
 			goal = pos + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
 			goal_t = 25.0
 	else:
+		if what == "gunshot" and source == player:
+			_flash_t = 1.4         # the flash: they can see where that came from for a moment
 		if what == "alarm" or (what == "gunshot" and source is NPC and source.kind == "scav"):
 			# a mate's in a fight: go help
 			if state != "combat":
@@ -573,33 +620,54 @@ func _think_scav(dt: float) -> void:
 
 func _alert() -> void:
 	state = "combat"
-	react_t = randf_range(0.5, 0.9)
+	react_t = randf_range(0.6, 1.2) + dark_k * 0.8
+	aim_err = 1.0
+	_aim_off = Vector3.ZERO
+	flanker = (get_instance_id() / 7) % 3 == 0
+	_flank_side = 1.0 if (get_instance_id() / 13) % 2 == 0 else -1.0
 	suspicion = 1.0
 	lost_t = 0.0
-	# blow the whistle: everyone in earshot comes
-	voice.stream = Gun.sfx("whistle")
-	voice.unit_size = 25.0
-	voice.max_distance = 300.0
-	voice.play()
-	Hearing.emit(get_tree(), global_position, 140.0, "alarm", self)
+	# 0.2.120: no whistle (the user: "about 6 million decibel"; it called every scav for 140 m): it calls out to the
+	# ones close by instead (in shouting distance), and the shooting brings the rest
+	Hearing.emit(get_tree(), global_position, 35.0, "alarm", self)
 
 func _combat(dt: float) -> void:
 	var tp := _target_pos()
 	var d := _flat_dist(tp)
 	var aim_pt: Vector3 = tp + Vector3(0, 1.25 if player and not player.crouching else 0.85, 0)
 	if player and player.vehicle: aim_pt = player.vehicle.global_position + Vector3(0, 1.1, 0)
+	_settle_aim(dt)
+	if hp_max <= 0.0: hp_max = maxf(hp, 1.0)
+	var want_lo := 8.0 if gun.def.pellets == 1 else 3.0
+	var want_hi: float = min(float(gun.def.range) * 0.6, 45.0)
+	# 0.2.120: badly hurt, it backs off out of it (and shoots if it gets the chance)
+	var hurt := hp < hp_max * 0.35
 	if vis > 0.0:
 		lost_t = 0.0
 		last_seen = tp
 		face_dir = (tp - global_position).normalized()
-		var want_lo := 8.0 if gun.def.pellets == 1 else 3.0
-		var want_hi: float = min(float(gun.def.range) * 0.6, 45.0)
-		if d > want_hi:
+		if hurt:
+			if goal_t <= 0.0 or _flat_dist(goal) < 1.5:
+				var away := (global_position - tp)
+				away.y = 0.0
+				goal = global_position + (away.normalized() if away.length() > 0.1 else -face_dir).rotated(Vector3.UP, randf_range(-0.8, 0.8)) * 14.0
+				goal_t = 5.0
+			move_speed = 2.6
+		elif d > want_hi:
 			goal = tp
 			move_speed = 2.4
 		elif d < want_lo:
 			goal = global_position + (global_position - tp).normalized() * 4.0
 			move_speed = 1.6
+		elif flanker:
+			# 0.2.120: one in three works round your side while the others keep you busy
+			if goal_t <= 0.0 or _flat_dist(goal) < 1.5:
+				var from := global_position - tp
+				from.y = 0.0
+				var r := clampf(d, want_lo + 4.0, want_hi)
+				goal = tp + from.normalized().rotated(Vector3.UP, 0.9 * _flank_side) * r
+				goal_t = randf_range(4.0, 7.0)
+			move_speed = 2.2
 		else:
 			# side-step every so often so it's not a shooting gallery
 			if goal_t <= 0.0:
@@ -612,9 +680,17 @@ func _combat(dt: float) -> void:
 			_shoot(aim_pt, d)
 	else:
 		lost_t += dt
-		goal = last_seen
-		move_speed = 2.2
-		if lost_t > 7.0:
+		# 0.2.120: lost you: a few rounds where you were (it knows roughly), then it goes to look, carefully
+		if lost_t < 2.5 and not hurt and _flat_dist(last_seen) < float(gun.def.range) * 0.8:
+			move_speed = 0.0
+			face_dir = (last_seen - global_position).normalized()
+			if lost_t > 0.4:
+				aim_err = maxf(aim_err, 0.6)
+				_shoot(last_seen + Vector3(0, 1.0, 0), _flat_dist(last_seen))
+		else:
+			goal = last_seen
+			move_speed = 1.6 if not hurt else 0.0
+		if lost_t > 9.0:
 			state = "search"
 			goal_t = 18.0
 			suspicion = 0.8
@@ -627,9 +703,10 @@ func _shoot(aim_pt: Vector3, d: float) -> void:
 		return
 	var semi: bool = gun.def.action in ["semi", "revolver"]
 	var pspeed: float = player.velocity.length() if player else 0.0
-	var spread := 0.014 + d * 0.00035 + pspeed * 0.004
+	var spread := (0.014 + d * 0.0004 + pspeed * 0.005) * spread_k()
 	if player and player.crouching: spread *= 1.2
 	var o: Vector3 = gun.muzzle.global_position
+	aim_pt += aim_wander(d)
 	if gun.fire(o, (aim_pt - o).normalized(), spread):
 		burst += 1
 		if semi and burst < randi_range(2, 4):
@@ -696,6 +773,7 @@ func _move(dt: float) -> void:
 	var to := g - global_position
 	to.y = 0.0
 	var spd := move_speed
+	if broken.has("Lleg") or broken.has("Rleg"): spd *= 0.5      # 0.2.120: a broken leg: it drags itself along
 	if stagger > 0.0 or swing_t >= 0.0: spd = 0.0
 	knock_t = maxf(knock_t - dt, 0.0)
 	balance = move_toward(balance, BALANCE, dt * 0.9)
@@ -835,6 +913,7 @@ func _say(n: String) -> void:
 
 # ---------------------------------------------------------------- getting hurt
 var wear := {}                 # 0.2.119: part -> damage it's taken so far (see take_hit)
+var broken := {}               # 0.2.120: "Larm"/"Rarm"/"Lleg"/"Rleg" -> true
 var hit_kind := ""             # set just before a take_hit by what's hitting ("blunt"): one hit only
 const SEVER_AT := {"head": 95.0, "l_upperarm": 42.0, "r_upperarm": 42.0, "l_forearm": 32.0, "r_forearm": 32.0,
 	"l_thigh": 55.0, "r_thigh": 55.0, "l_shin": 42.0, "r_shin": 42.0}
@@ -868,7 +947,8 @@ const BALANCE := 2.2
 var balance := BALANCE
 
 func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, attacker: Node, impulse := -1.0) -> void:
-	var blunt := hit_kind == "blunt"
+	var blunt := hit_kind == "blunt" or hit_kind == "spiked"
+	var spiked := hit_kind == "spiked"
 	hit_kind = ""
 	if dead:
 		return
@@ -888,9 +968,11 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		if kind == "zombie" and part == "head": need = 70.0
 		# 0.2.119: limbs wear through: every blow to the same part counts toward taking it off (a blade all of it, a
 		# blunt thing a third: it breaks before it comes away), so three or four machete hits on one arm have it off
-		wear[part] = float(wear.get(part, 0.0)) + dmg * (0.35 if blunt else 1.0)
+		wear[part] = float(wear.get(part, 0.0)) + dmg * ((0.5 if spiked else 0.35) if blunt else 1.0)
 		var worn: bool = part != "head" and float(wear[part]) >= need
-		if (dmg >= need or worn) and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
+		# (0.2.120: one blow from a blunt thing breaks a limb rather than taking it off, unless it's a sledge-sized one)
+		var one := need * (2.5 if blunt and part != "head" else 1.0)
+		if (dmg >= one or worn) and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
 			cuts.append(part)
 		if part == "head" and dmg >= (60.0 if kind == "zombie" else 40.0):
 			killing = true
@@ -902,6 +984,11 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 	var biggest := main_part
 	for pp in parts:
 		if float(parts[pp]) > float(parts[biggest]): biggest = pp
+	# 0.2.120: what it sounds like when something gives: a head going, a limb coming away
+	if cuts.has("head") or (killing and parts.has("head") and float(parts["head"]) >= 60.0):
+		Melee.play_at(self, rig.bone_pos(Rig.HIT_BONES["head"]), "head_burst", 2.0)
+	elif not cuts.is_empty():
+		Melee.play_at(self, point, "limb_off", 0.0)
 	if hp <= 0.0 or killing:
 		die(dir * maxf(J, force * 12.0), point, biggest, cuts)
 		return
@@ -911,6 +998,23 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 			Gore.sever_live(rig, c, dir * force * 3.0 + Vector3.UP * 2.0, get_parent())
 			if rig.mods.ik.has("L") and c.begins_with("l_"): rig.mods.ik["L"].w = 0.0
 			if rig.mods.ik.has("R") and c.begins_with("r_"): rig.mods.ik["R"].w = 0.0
+	# 0.2.120: arms and legs that took it: a hard blow knocks an arm loose for a moment (it hangs and swings); worn
+	# past half way by a blunt thing it's broken (it dangles for good, and stops reaching for you); a broken leg makes
+	# it limp
+	for pp in parts:
+		var arm: bool = pp.ends_with("arm")
+		var leg: bool = pp.ends_with("thigh") or pp.ends_with("shin")
+		if not (arm or leg) or cuts.has(pp) or rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[pp])): continue
+		var side := "L" if pp.begins_with("l_") else "R"
+		var broke: bool = float(wear.get(pp, 0.0)) >= float(SEVER_AT.get(pp, 1e9)) * 0.5
+		if broke and blunt and not broken.has(side + ("arm" if arm else "leg")):
+			Melee.play_at(self, point, "bone_break", 0.0)
+		if arm and (J / MASS >= 0.35 or broke):
+			rig.mods.hit_arm(side, dir * clampf(J / MASS, 0.3, 2.0), broke)
+			if broke and rig.mods.ik.has(side): rig.mods.ik[side].w = 0.0
+			if broke: broken[side + "arm"] = true
+		elif leg and broke:
+			broken[side + "leg"] = true
 	_react(biggest, dir, point, J / MASS)
 	if kind == "scav":
 		suspicion = 1.0

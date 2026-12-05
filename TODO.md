@@ -2,7 +2,77 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0119, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0120, 2026-12-06.
+
+## Melee weapons in hand slots, charge-ups, sand that moves, tyres to size, stealth in the dark 2026-12-05 (0120)
+User (23:40-23:53, going to bed, all in one update): the road surface, trees off bridges and the driveline; bug
+225422 "replace this untexture sea wall with a nicer HD texture of pavement"; "make it so the H key just makes it
+hands/fists"; "Melee weapons need to go in primary or secondary slots to be equipped only"; more Sketchfab melee models;
+"Cricket bat with nails should be craftable anywhere with a cricket bat and nails and hammer"; craftable melee
+weapons; impact sounds per weapon and for a part exploding or going limp; "Did you add that part of the physics limbs
+too for the zombies?" (no: floppy limbs weren't in 0119); a long press to charge a heavy swing; animations per weapon;
+swings slower or faster by weapon; check 0119 actually works; "The enemy radio sound is about 6 million decibel. Can you
+get rid of that sound and its trigger"; replace the cockatoo screech; AI: "In the dark, you are hidden. Currently
+enemies can see good night or day and basically have aimbot", the driving scavs too. Then (23:40): "a spintires style
+terramechanics sand and mud driving system ... matter shifted to the side of tyres"; beach ruts you could see through;
+tyre sliders in real units with bulge and deflection "how beamng does it"; waves and beaches ("Are there any projects
+that emulate beaches or waves realistically?"); beach edges on the 5 m grid; a creek mouth not at the sea's height.
+- [x] 0120 H goes to fists (never a random melee weapon). Melee weapons only come up from the primary / secondary
+      slots: right click one in the bag puts it in a free hand slot, then 1 / 2 takes it up like a gun
+- [x] 0120 Swing speed by weapon: knife 0.32 s, fists 0.38, machete 0.5, tyre iron 0.6, crowbar 0.7, bat 0.78,
+      hatchet 0.95, sledge 1.6 (the clip's played to the weapon's timing)
+- [x] 0120 Charge-up: hold the button with a heavy weapon (bat, nail bat, hatchet, shovel, sledge): it winds up and
+      holds; let go for up to 1.8 times the blow (damage, push, hit-stop), more stamina. A click is a normal swing
+- [x] 0120 A step in toward the zombie under the crosshair at the start of a swing, so the weapon's seen to reach it
+- [x] 0120 Floppy limbs (missing from 0119, sorry): a hard blow to an arm knocks it loose and it swings like a
+      pendulum off the body's movement for a second; worn past half way by a blunt weapon it's broken and dangles for
+      good (and stops reaching for you); a broken leg makes them limp at half speed. One blunt blow breaks a limb rather
+      than taking it off (unless it's sledge-sized); blades still cut. Nails tear (wear half way between blunt and blade)
+- [x] 0120 Sounds per weapon (fist, wood, metal, blade, stab), whooshes light and heavy, a head bursting, a limb
+      coming off, a bone breaking (OpenGameArt CC0 packs, credits in assets/audio/melee/CREDITS.txt)
+- [x] 0120 New weapons: nail bat (bat + nails + hammer, anywhere), spiked plank, spear (knife + stick + tape), lead
+      pipe and cane knife (mechanic's bench), shovel and pitchfork (farm bench); found in sheds, hardware and sports
+      shops. Sketchfab models (CC-BY: shovel, golf club, lead pipe, pitchfork; credits in assets/sf/melee/CREDITS.txt),
+      the cricket bat and the made-up ones built in code. Icons for all of them
+- [x] 0120 Checked 0119 here: every weapon's swing lands (84 swings, none missed); wear, breaks and severs per weapon
+- [x] 0120 The scav whistle's gone; a scav that spots you calls out to the ones within 35 m, and gunfire does the rest
+- [x] 0120 Cockatoos: a real recording (xeno-canto XC517536, Kuranda, CC BY-NC-SA) instead of the screech, quieter
+- [x] 0120 Stealth: after dusk you're a shape seen only close (a scav's sight drops from 75 m to about 20, and what it
+      makes of you to a third), unless you're lit: a car's lights, the torch on your gun, the flash of your own shots.
+      Crouched in the dark at 15 m: almost nothing. Its aim's shaky when it first sees you and settles over a couple of
+      seconds; worse in the dark, at range, when you only half show, and when you run; it wanders off you, so it's
+      near misses more than hits until it's settled. Lost you: a few rounds where you were, then it comes looking. One
+      in three works round your side; badly hurt, they back off. The bandit gunners on the utes use the same eyes and aim
+- [x] 0120 Sea wall promenade at Port Kinsale paved (Poly Haven square concrete pavers, CC0)
+- [x] 0120 Trees and bushes kept off bridges
+- [x] 0120 Terramechanics: Bekker sinkage (each soil's n, kc, kphi against the tyre's width and pressure),
+      Mohr-Coulomb grip (c + p tan phi over the patch), Janosi-Hanamoto shear (sand bites as it slips, never lets go
+      past a peak like rubber, it digs instead), Bekker compaction drag. Soft sand at 32 psi sinks 20 cm and bogs;
+      aired down to 12-15 it floats on 10. Wet clay (river mud) has grip from cohesion but almost none from friction:
+      it walks you sideways on a slope
+- [x] 0120 Sand moves: what a tyre presses out goes up into berms either side of the rut (most of it in loose sand
+      and mud); the walls and heaps slump to the soil's angle of repose; a tyre rides up on a berm. Wheelspin throws
+      most of what it digs clear as spray
+- [x] 0120 Ruts you could see into: the rut layer had no depth test of its own, so you saw its floor and far wall
+      through its near wall. It now writes its own depth
+- [x] 0120 Tyre sliders: height is the rolling diameter in inches, width in mm shoulder to shoulder, and the model's
+      put to exactly that size. Deflection from pressure (the air carries load over the patch's width, the carcass the
+      rest), the tread flat on the ground and the sidewalls bulged, drawn in the tyre's own shader (the old squash
+      scaled the whole wheel, rim and all)
+- [x] 0120 Creeks run into rivers at the river's level (eased over the last 200 m); at the sea the river's water fades
+      out over its mouth and the sea runs up the channel (a flat sheet sat over a moving sea)
+- [x] 0120 Beach edges: a wider soft edge with thin foam, and run-up that washes up and drains back down the sand,
+      so the waterline doesn't trace the ground's 5 m facets
+- [ ] Roads on steep side slopes (the level ribbon): NOT done this time. It changes how every road is built and
+      collided, too big to push untested overnight. Next, on its own
+- [ ] Car physics: the driveline onto plain arrays: NOT done this time (0.17 ms a tick here, about a third of the
+      car). Next with the roads
+- [ ] Waves: what's there is six Gerstner swells plus a surf model that shoals, peaks and breaks on the bars. For
+      bigger: GodotOceanWaves (2Retr0, MIT, FFT on the GPU: Forward+ only) for the open sea; true curling breakers
+      need a mesh of their own along the beach (Crest, Unity, does this). Asked: pick
+- [ ] Per-weapon animations (Mixamo): not this time: the clips need Blender to retarget and there's none here.
+      Weapons do have their own speed, wind-up and swing class (fists, knife, one-handed, two-handed)
+- [ ] Ruts: a tile is 16 m and only near the camera; a clay soil of its own (the cane fields and river mud are "mud")
 
 ## Melee that hits what it touches 2026-12-05 (0119)
 User (22:35-22:49): "When I click and the animation plays of my player swinging whatever they have, the melee weapon
@@ -28,7 +98,7 @@ steps 1-4.
       knife takes an arm in two or three, a bat breaks a leg off in four or five
 - [x] 0119 F6 the swing view: each swing's edge drawn, the blow marked and the part named. Field guide updated
 - [ ] Next for melee (from the list): combos and cancelling out of a swing; a stagger/get-up animation set (Quaternius
-      CC0); a light lunge toward the zombie on a swing so the weapon visibly reaches it
+      CC0). (The lunge toward the zombie: done in 0120)
 
 ## Car physics cost, roads on steep ground 2026-12-05 (0118)
 User (22:00): bug report 211257 "Caught it mid stutter, whats killing us here?" (donuts in Turtle Bay: "car physics"
@@ -42,10 +112,10 @@ animations and physics (own copy, personal use only): not lifting its files; bui
       "zombie spawns" on your laptop that doesn't show here
 - [ ] Roads on steep side slopes: the island's ground is 5 m triangles and the road's painted onto them, so across a
       hillside the seal leans with the facets. Fix: a level road surface of its own (a ribbon at the road's graded
-      level, with collision) over ground cut a little below it. Waiting on the go-ahead
+      level, with collision) over ground cut a little below it. Go-ahead given 2026-12-05; moved to the next patch
 - [ ] Car physics: the driveline (eight sub-steps a tick) is the other half: move it off dictionaries onto plain arrays
-- [ ] Dead Island-style zombies, our own way: limbs that go floppy where they're hit (partial ragdoll blended over the
-      animation). Hit zones, poise and wear-through done in 0119
+- [x] 0120 Dead Island-style zombies, our own way: limbs that go floppy where they're hit (arms swing loose, broken
+      ones dangle, broken legs limp). Hit zones, poise and wear-through done in 0119
 
 ## Frame rate flying the Forge and driving: more hitches found 2026-12-05 (0117)
 User (19:34, bug reports 184610 "What about now? fps?" 8 fps, and 184637 "FPS here, im flying at 25m/s" 9 fps, both

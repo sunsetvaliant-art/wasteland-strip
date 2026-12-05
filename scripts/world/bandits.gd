@@ -378,12 +378,14 @@ func _gunner(pt: Patrol, n, dt: float) -> void:
 		# lead a moving target a little
 		var pv: Vector3 = (p.vehicle as RigidBody3D).linear_velocity if p.vehicle else p.velocity
 		var tof := o.distance_to(tgt) / 850.0
-		m.aim((tgt + pv * tof) - o, dt)
-		var on: bool = (-m.gun.muzzle.global_basis.z).angle_to((tgt - o).normalized()) < 0.08
+		# 0.2.120: as shaky as the gunner's eyes: just spotted you, in the dark, half seen
+		m.aim((tgt + pv * tof + n._aim_off * clampf(o.distance_to(tgt) / 20.0, 0.5, 2.2) * 0.7) - o, dt)
+		var on: bool = (-m.gun.muzzle.global_basis.z).angle_to((tgt - o).normalized()) < 0.12
 		n.burst_t -= dt
 		if on and n.burst_t <= 0.0:
-			if m.trigger(0.012 + o.distance_to(tgt) * 0.00012):
+			if m.trigger((0.012 + o.distance_to(tgt) * 0.00012) * n.spread_k()):
 				n.burst += 1
+				if n.burst % 3 == 0: n.aim_wander(o.distance_to(tgt))
 				if n.burst > _rng.randi_range(5, 12):
 					n.burst = 0
 					n.burst_t = _rng.randf_range(0.8, 1.8)

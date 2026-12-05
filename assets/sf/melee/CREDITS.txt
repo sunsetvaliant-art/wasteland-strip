@@ -1,0 +1,13 @@
+Melee weapon models (Sketchfab, CC Attribution 4.0 - https://creativecommons.org/licenses/by/4.0/)
+Textures shrunk to 512 px for the game; otherwise unchanged.
+
+shovel.glb    "Old Shovel" by OliverTriplett
+              https://sketchfab.com/3d-models/5ea945cb4d9a4bd387fb9d6ed74527f1
+golf.glb      "Golf Club" by liphttam1
+              https://sketchfab.com/3d-models/9c103546bb744f68ab615fd628bc29fb
+leadpipe.glb  "Lead Pipe | Old Rusty and Bloody" by DaniAzIgazi1
+              https://sketchfab.com/3d-models/ef2ecfc113874dad8deaf01d830855d4
+farmtools.glb "Rusted Farm Tools" by FrodoUndead (the pitchfork is its Object_8)
+              https://sketchfab.com/3d-models/b234926bc6c54347ad7f44f03e820d86
+
+The cricket bat, nail bat, spiked plank, spear and cane knife are built in code (scripts/combat/melee.gd _proc_model).
