@@ -92,6 +92,13 @@ func _part_lod() -> void:
 		if not (gi is MeshInstance3D) or (gi as MeshInstance3D).mesh == null: continue
 		var mi := gi as MeshInstance3D
 		if mi.visibility_range_end > 0.0: continue           # (something already chose its range)
+		# 0.2.116: the chassis under it (frame rails, springs, shocks, arms, tailshaft, the axle): seen from close in only,
+		# and its shadow's inside the body's anyway (54 parts a car, drawn to 110 m with shadows)
+		if parts and parts.is_ancestor_of(mi) and not _is_wheel(mi):
+			mi.visibility_range_end = 40.0
+			mi.visibility_range_end_margin = 5.0
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		var sz := mi.mesh.get_aabb().size * mi.global_basis.get_scale()
 		var big := maxf(sz.x, maxf(sz.y, sz.z))
 		if big < 0.5:
@@ -101,6 +108,11 @@ func _part_lod() -> void:
 		elif big < 1.2:
 			mi.visibility_range_end = 110.0
 			mi.visibility_range_end_margin = 10.0
+
+func _is_wheel(n: Node) -> bool:
+	for w in (parts as VehicleRig).wheel_nodes:
+		if (w.pivot as Node).is_ancestor_of(n): return true
+	return false
 
 func _ready() -> void:
 	call_deferred("_part_lod")
@@ -922,6 +934,9 @@ func _active_near(r: float, ahead := 0.0) -> bool:
 	elif m and m.get("player") and m.player: who = [m.player]
 	for pl in who:
 		if not is_instance_valid(pl): continue
+		# 0.2.116: someone on foot doesn't wake a parked car (walking round a town full of them had every one within
+		# 20 m running its tyres: 7 ms a frame on a laptop). Getting in, a strap, or a car driving up still does.
+		if pl.get("vehicle") == null: continue
 		var v: Vector3 = (pl.vehicle as RigidBody3D).linear_velocity if pl.get("vehicle") != null else Vector3.ZERO
 		if (pl as Node3D).global_position.distance_to(global_position) - v.length() * ahead < r: return true
 	if m and m.get("forge") and m.forge and m.forge.active and m.forge.cam.global_position.distance_to(global_position) < maxf(r, 25.0):

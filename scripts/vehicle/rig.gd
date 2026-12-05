@@ -588,9 +588,16 @@ func _shock(top_fn: Callable, bot_fn: Callable) -> void:
 		return null
 	beams.append({"mi": body, "fn": fn, "w": 0, "h": 0, "cyl": true})
 
+var _still := false
 func _process(_dt: float) -> void:
 	if car == null:
 		return
+	# 0.2.116: a parked car (frozen out of the physics) doesn't move: set it once and leave it
+	if car.freeze and _fit_pending <= 0:
+		if _still: return
+		_still = true
+	else:
+		_still = false
 	if car.def.has("forks") and engine_node: engine_node.visible = false
 	if _fit_pending > 0 and engine_node != null:
 		_fit_pending -= 1

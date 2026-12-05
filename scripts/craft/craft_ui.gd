@@ -299,7 +299,7 @@ func _card(id: String) -> Control:
 	v.add_child(ic)
 	var l := Label.new()
 	var n := int(rc.get("n", 1))
-	l.text = "%s%s" % [Items.def(rc.out).name, ("  x%d" % n) if n > 1 else ""]
+	l.text = "%s%s" % [_title(rc), ("  x%d" % n) if n > 1 else ""]
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.add_theme_font_size_override("font_size", 13)
@@ -332,8 +332,11 @@ func _select(id: String) -> void:
 	var rc: Dictionary = Items.RECIPES[id]
 	var n := int(rc.get("n", 1))
 	d_icon.texture = _icon(str(rc.out))
-	d_name.text = str(Items.def(rc.out).name)
+	d_name.text = _title(rc)
 	d_sub.text = ("makes %d" % n) if n > 1 else "makes one"
+	if rc.has("apply"):
+		var g = _target(rc)
+		d_sub.text = ("goes on your %s" % g.def.get("name", g.key)) if g else "needs a gun without a torch on it"
 	d_note.text = str(rc.get("note", ""))
 	d_note.visible = d_note.text != ""
 	_section("TAKES")
@@ -395,7 +398,17 @@ func _row(id: String, right: String, ok: bool) -> void:
 	d_body.add_child(h)
 
 # ------------------------------------------------------------------------------------------------ making
+func _title(rc: Dictionary) -> String:
+	return str(rc.get("name", Items.def(rc.out).name))
+
+## A recipe that changes something you've got instead of making an item: which one it would go on
+func _target(rc: Dictionary):
+	match str(rc.get("apply", "")):
+		"gun_torch": return player.torch_target()
+	return null
+
 func _can(rc: Dictionary) -> bool:
+	if rc.has("apply") and _target(rc) == null: return false
 	if Settings.creative(): return true
 	for k in rc.needs:
 		if player.inv.count(k) < int(rc.needs[k]): return false
@@ -413,13 +426,20 @@ func _make(times: int) -> void:
 		if not Settings.creative():
 			for k in rc.needs:
 				player.inv.take(k, int(rc.needs[k]))
+		if rc.has("apply"):
+			match str(rc.apply):
+				"gun_torch": player.tape_torch(_target(rc))
+			made += 1
+			continue
 		var s := Items.fresh(rc.out, int(rc.get("n", 1)))
 		var left: int = player.inv.add(s)
 		if left > 0 and main.inv_ui:
 			main.inv_ui._drop_world([Items.fresh(rc.out, left)])
 			player._toast("No room: the rest is at your feet")
 		made += 1
-	if made > 0 and player.has_method("_toast"):
+	if made > 0 and rc.has("apply"):
+		pass
+	elif made > 0 and player.has_method("_toast"):
 		player._toast("Made %s%s" % [Items.def(rc.out).name, (" x%d" % (made * int(rc.get("n", 1)))) if made * int(rc.get("n", 1)) > 1 else ""])
 	var keep := sel_id
 	_tab(tab)

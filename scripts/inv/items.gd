@@ -165,6 +165,9 @@ const RECIPES := {
 	"plank": {"out": "plank", "n": 2, "needs": {"scrap": 1, "rope": 1}, "note": "Lashed together from offcuts. A carpenter's bench does it properly."},
 	"campfire_kit": {"out": "rock", "n": 6, "needs": {"brick": 3}, "tools": ["hammer"], "note": "Broken bricks make fire-ring stones."},
 	"pack_small": {"out": "pack_small", "needs": {"cloth": 6, "rope": 1}},
+	# 0.2.116: not a new item: the torch is taped along the barrel of a gun you're carrying (the one in your hands first)
+	"gun_torch": {"out": "torch", "apply": "gun_torch", "name": "Torch taped to a gun", "needs": {"torch": 1, "tape": 1},
+		"note": "Taped along the barrel of the gun in your hands (or the next one you're carrying without one). T switches it on and off."},
 	"molotov": {"out": "molotov", "needs": {"bottle": 1, "cloth": 1}, "tools": ["jerry_fuel"], "note": "Filled from a jerry can of fuel (the can isn't used up)."},
 	# --- the campfire
 	"cook_meat": {"out": "meat_cooked", "needs": {"meat_raw": 1}, "station": "fire"},

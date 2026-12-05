@@ -129,7 +129,7 @@ func _pick(p) -> Array:
 				if c.has_seat(1) and c.passenger == null: oo.append(_o("Ride in the passenger's seat", func(): p._ride_in(c, 1)))
 				if c.has_seat(2) and c.gunner == null: oo.append(_o("Get on the gun", func(): p._ride_in(c, 2)))
 				return [c if not oo.is_empty() else null, oo]
-			var o := [_o("Drive", func(): p._try_get_in(c))]
+			var o := [_o("Drive", func(): p._try_get_in(c, true))]
 			if c.has_seat(1): o.append(_o("Ride in the passenger's seat", func(): p._ride_in(c, 1)))
 			if c.has_seat(2): o.append(_o("Get on the gun", func(): p._ride_in(c, 2)))
 			o.append(_o("Repair", _repair.bind(c)))
@@ -300,7 +300,7 @@ func _pick(p) -> Array:
 		if n is Boat:
 			var bt := n as Boat
 			if bt.driver != null: return [null, []]
-			return [n, [_o("Take the helm", func(): p._try_get_in(bt))]]
+			return [n, [_o("Take the helm", func(): p._try_get_in(bt, true))]]
 		if n is BoatTrailer:
 			var tr := n as BoatTrailer
 			var o := []

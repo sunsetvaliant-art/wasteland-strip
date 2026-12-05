@@ -1223,8 +1223,8 @@ func _flat_col(key: String) -> Color:
 ## in draw distance is checked and queued on the processor each frame, walls or no walls, and a street of houses had
 ## ~2000 of them out to 110 m (266 of them stoves). Furniture now 40 m, the small things 25 m, and none of it casts
 ## the sun's shadow (it's under a roof).
-const INSIDE_R := 40.0
-const INSIDE_SMALL_R := 25.0
+const INSIDE_R := 30.0          # 0.2.116: was 40 (a laptop in town: 650 interior parts within reach)
+const INSIDE_SMALL_R := 20.0
 static func _cull_tune(root: Node) -> void:
 	for nd in root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := nd as GeometryInstance3D

@@ -2,7 +2,26 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0115, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0116, 2026-12-05.
+
+## Taped torch in the craft menu, Drive, frame rate in town and the forest 2026-12-05 (0116)
+User (18:12, bug reports 172258 "framerate here" in town and 172409 "Forest framerate here dawg" at 100 km/h): "Need
+to add the torch and duct tape thing in the new craft menu, and be able to turn the flash on and off with t with the
+gun that has it taped to. When I select Drive on a car from the right click menu that shows up, it puts me in the
+closest seat instead of the drivers."
+- [x] 0116 "Torch taped to a gun" in the craft menu (Anywhere tab): a torch and duct tape, goes on the gun in your
+      hands (or the next one you carry without one), comes on lit. T switches it on and off; it stays on or off
+      through swapping guns and reloading the save
+- [x] 0116 Drive (and Take the helm, the garage's and the Forge's Drive it) puts you behind the wheel, not in the
+      nearest seat. F still takes the nearest free seat
+- [x] 0116 Forest at speed: the plants were built a whole cell at a time (a 256 m cell of trees 40 ms here, a grass
+      cell more; your report: plants 50-57 ms in a frame). They're built a slice at a time now, 1.6 ms a frame between
+      them, and the real grass clumps right round you aren't built when you're driving fast (the cards come in
+      instead). Worst 1% frame driving through the forest here: 49 ms -> 17 ms
+- [x] 0116 Town: parked cars stay asleep when you walk round them (every car within 20 m of you was running its
+      tyres: "car physics" 7 ms a frame in your report); the chassis under a car (54 parts: springs, shocks, arms,
+      the frame) drawn to 40 m with no shadow (was 110 m); the tyre smoke and dirt spray hidden when they're not
+      throwing anything (8 draw calls a car); furniture inside buildings to 30 m (was 40), small things 20 m
 
 ## Tyres, zombie speed 2026-12-05 (0115)
 User (16:58): "also the tyres still screech, and I strongly believe that zombies move too fast for you to be able to

@@ -110,12 +110,34 @@ static func _puff_tex() -> Texture2D:
 			img.set_pixel(x, y, Color(1, 1, 1, a * a))
 	return ImageTexture.create_from_image(img)
 
+var _off_t := {}
+var _all_hidden := false
+func _hide_spent(dt: float) -> void:
+	_all_hidden = true
+	for p in smoke + spray:
+		var cp := p as CPUParticles3D
+		if cp.emitting:
+			_off_t[cp] = 0.0
+			cp.visible = true
+		else:
+			_off_t[cp] = float(_off_t.get(cp, 99.0)) + dt
+			cp.visible = float(_off_t[cp]) < cp.lifetime + 0.3
+		if cp.visible: _all_hidden = false
+
 func _physics_process(dt: float) -> void:
 	if car == null:
 		return
 	if marks == null or not is_instance_valid(marks):
 		marks = SkidMarks.new()
 		get_tree().current_scene.add_child(marks)
+	# 0.2.116: parked (frozen out of the physics) there's nothing to throw: and particles that aren't emitting are
+	# hidden once the last puff's gone (each one was a draw call, eight a car, for every car in sight)
+	if car.freeze:
+		if not _all_hidden:
+			for p in smoke + spray: (p as CPUParticles3D).emitting = false
+			_hide_spent(dt)
+		return
+	_hide_spent(dt)
 	var hard_slip := 0.0
 	var loose_slip := 0.0
 	var spd: float = car.linear_velocity.length()

@@ -796,28 +796,38 @@ func _board_up() -> void:
 	Hearing.emit(get_tree(), global_position, 25.0, "hammering", self)
 
 # ---------------------------------------------------------------- torch on the gun (T)
-## T: the gun in your hands has a torch taped on? switch it. Not yet, and you've got a torch and tape? tape it on.
+## T: the gun in your hands has a torch taped on? switch it. Taping one on is a recipe in the craft menu (0.2.116).
 func _torch_key() -> void:
 	var g := gun()
-	if g == null or holstered:
+	if g == null or holstered or g.def.has("tool"):
 		return
-	if g.light and not g.def.has("tool"):
+	if g.light:
 		g.toggle_light()
 		var st = g.get_meta("stack") if g.has_meta("stack") else null
 		if st: st.data["torch_on"] = g.light.visible
 		return
-	if g.def.has("tool"):
-		return
-	if inv.count("torch") < 1 or inv.count("tape") < 1:
-		_toast("Tape a torch to it: you need a torch and duct tape")
-		return
-	inv.take("torch", 1)
-	inv.take("tape", 1)
+	_toast("No torch on this gun: tape one on in the craft menu (N)")
+
+## Which gun a taped torch would go on: the one in your hands, else the first one you're carrying without one
+func torch_target() -> Gun:
+	var g := gun()
+	if g and not g.def.has("tool") and g.taped == null:
+		return g
+	for o in guns:
+		var q := o as Gun
+		if q and is_instance_valid(q) and not q.def.has("tool") and q.taped == null:
+			return q
+	return null
+
+func tape_torch(g: Gun) -> void:
+	if g == null: return
 	var st = g.get_meta("stack") if g.has_meta("stack") else null
-	if st: st.data["torch"] = true
+	if st:
+		st.data["torch"] = true
+		st.data["torch_on"] = true
 	g.add_taped_torch()
 	g.toggle_light()
-	_toast("Torch taped on. T switches it.")
+	_toast("Torch taped to the %s. T switches it." % g.def.get("name", g.key))
 
 var _toast_t := 0.0
 var toast_text := ""
@@ -983,9 +993,11 @@ func _ride_in(c, i: int) -> void:
 	vehicle_changed.emit(c)
 	_toast("In the passenger's seat" if i == 1 else "On the gun: aim, hold fire, R feeds a belt")
 
-func _try_get_in(only: Node = null) -> void:
-	# 0.2.90: the free seat nearest you (the driver's door, the passenger's, or up behind the mounted gun)
+func _try_get_in(only: Node = null, driver_only := false) -> void:
+	# 0.2.90: the free seat nearest you (the driver's door, the passenger's, or up behind the mounted gun).
+	# 0.2.116: the menu's "Drive" skips this and goes straight to the wheel.
 	for c in get_tree().get_nodes_in_group("vehicles"):
+		if driver_only: break
 		if only != null and c != only: continue
 		if c.global_position.distance_to(global_position) >= (5.5 if only else 4.5): continue
 		if not c.has_method("occupant"): continue

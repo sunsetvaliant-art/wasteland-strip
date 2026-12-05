@@ -785,4 +785,15 @@ From the user's lists and the docs:
   BuildWindow._wake (toggle, _smash) shows its own and re-merges the rest. tyre_dirt.wav regenerated (low-passed noise
   and gravel knocks, ~450 Hz). Zombie speeds: Rig.SETS zombie_a close_speed 1.6, zombie_c chase 2.5; NPC runners 8%,
   brutes 6%, night x1.1; _react stumble knock_t 0.35-1.4 s.
+- 0116: Items.RECIPES "gun_torch" has "apply": "gun_torch" (no item made: CraftUI._target / player.torch_target(),
+  player.tape_torch(g) sets stack data torch / torch_on); recipes may carry "name". player._torch_key only switches.
+  player._try_get_in(car, driver_only): the look-at menu's Drive / Take the helm, garage and Forge pass true.
+  Veg: cells are built by _build_async (a coroutine): _build yields (_over / _slice) once the frame's PLANT_US (1600 us)
+  is spent; `budget` is cells on the go per layer; _rush (the cell you're in missing, not driving fast) lifts it to
+  12 ms; _gen drops builds from before a density change / refresh_area. Driving fast (budget 1) the scan layer isn't
+  built and the cards' near_hide is 0 until the clumps round you are all up. Prof jobs "plants <layer>".
+  Car._active_near ignores players on foot (parked cars stay frozen); Car._part_lod: everything under the VehicleRig
+  but the wheels 40 m, no shadow; VehicleRig._process sets a frozen car once; TyreFX hides spent particles and
+  returns early on a frozen car. Buildings.INSIDE_R 30, INSIDE_SMALL_R 20. Tests: tools/_vegdrive.gd (100 km/h
+  through the forest, plant time per layer), tools/_carmesh.gd, tools/_torchtest.gd.
 

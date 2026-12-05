@@ -195,6 +195,8 @@ func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 	_apply_hand_over()
 	if abs(dens - density) > 0.01:
 		density = dens
+		_gen += 1
+		_pending.clear()
 		for n in ["small", "grass", "scan"]:
 			if not layers.has(n): continue          # no scanned plants loaded: no scan layer
 			for k in layers[n].cells:
@@ -551,8 +553,62 @@ func _pick(rng: RandomNumberGenerator, g: String) -> String:
 		if r <= 0: return e[0]
 	return L[0][0]
 
+## 0.2.116: cells are built a slice at a time: each frame the plants get PLANT_US microseconds between them and a
+## cell that runs over carries on next frame (a 256 m cell of trees was 40 ms in one go here, a grass cell more; on a
+## laptop driving at 100 km/h that was frames of 50-80 ms). `budget` is how many cells a layer may have on the go.
+const PLANT_US := 1600
+var _sf := -1
+var _su := 0
+var _gen := 0                   # bumped when every cell's thrown away (density change): builds from before are dropped
+var _pending := {}              # layer -> {key: true} being built
+var _scan_full := true
+
+var _rush := false              # the trees or scrub you're standing in aren't there (loading in, a teleport): go faster
+
+func _left_us() -> int:
+	var f := Engine.get_process_frames()
+	if f != _sf:
+		_sf = f
+		_su = 0
+	return (12000 if _rush else PLANT_US) - _su
+
+func _use(us: int) -> void:
+	_left_us()
+	_su += us
+
+## Out of this frame's time? Then wait for the next one with time left. (call: if _over(t): t = await _slice(layer, t))
+func _over(t_run: int) -> bool:
+	return Time.get_ticks_usec() - t_run > _left_us()
+
+func _slice(layer: String, t_run: int) -> int:
+	_use(Time.get_ticks_usec() - t_run)
+	Prof.add("plants " + layer, t_run)
+	await get_tree().process_frame
+	while _left_us() <= 0:
+		await get_tree().process_frame
+	return Time.get_ticks_usec()
+
+func _cell_wanted(L: Dictionary, key: Vector2i) -> bool:
+	var cs: float = L.cell
+	var ox: float = key.x * cs + cs * 0.5
+	var oz: float = key.y * cs + cs * 0.5
+	return Vector2(ox - cam_last.x, oz - cam_last.z).length() - cs * 0.71 <= float(L.r) + cs
+
+func _build_async(name: String, key: Vector2i, cs: float) -> void:
+	var gen := _gen
+	var node: Node3D = await _build(name, key, cs)
+	if _pending.has(name): (_pending[name] as Dictionary).erase(key)
+	var L: Dictionary = layers.get(name, {})
+	if gen != _gen or L.is_empty() or L.cells.has(key) or not _cell_wanted(L, key):
+		if node: node.queue_free()
+		return
+	L.cells[key] = node
+
 func update(cam_pos: Vector3, budget := 3) -> void:
 	cam_last = cam_pos
+	var fast := budget <= 1
+	var scan_missing := false
+	var rush := false
 	for name in layers:
 		if name == "grass" and not cards_ready: continue
 		var L: Dictionary = layers[name]
@@ -561,6 +617,8 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 		var cx := floori(cam_pos.x / cs)
 		var cz := floori(cam_pos.z / cs)
 		var n := ceili(r / cs) + 1
+		if not _pending.has(name): _pending[name] = {}
+		var pend: Dictionary = _pending[name]
 		var want := []
 		for i in range(-n, n + 1):
 			for j in range(-n, n + 1):
@@ -569,11 +627,19 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 				var d := Vector2(ox - cam_pos.x, oz - cam_pos.z).length() - cs * 0.71
 				if d < r:
 					var key := Vector2i(cx + i, cz + j)
-					if not L.cells.has(key):
+					if not L.cells.has(key) and not pend.has(key):
 						want.append([d, key])
+					if d < 0.0 and (name == "tree" or name == "small") and not L.cells.has(key): rush = true
+		# 0.2.116: driving fast, the real grass clumps round you (out to SCAN_R) aren't built: the cards come right in
+		# instead (a new 12 m cell of clumps every few frames at 100 km/h was half the plants' time)
+		if name == "scan":
+			scan_missing = not want.is_empty() or not pend.is_empty()
+			if fast: want.clear()
 		want.sort_custom(func(a, b): return a[0] < b[0])
-		for w in want.slice(0, budget):
-			L.cells[w[1]] = _build(name, w[1], cs)
+		for w in want:
+			if pend.size() >= budget: break
+			pend[w[1]] = true
+			_build_async(name, w[1], cs)
 		if name == "tree": _rebucket_some(L, cam_pos)
 		for key in L.cells.keys():
 			var ox: float = key.x * cs + cs * 0.5
@@ -582,6 +648,13 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 				var node: Node3D = L.cells[key]
 				if node: node.queue_free()
 				L.cells.erase(key)
+	_rush = rush and not fast
+	# the cards hide inside SCAN_R only once the clumps there are all up
+	var full := layers.has("scan") and not scan_missing and not fast
+	if full != _scan_full:
+		_scan_full = full
+		if card_mat and OS.get_environment("GRASS_NOHIDE") == "":
+			card_mat.set_shader_parameter("near_hide", SCAN_R if full else 0.0)
 
 func _height(x: float, z: float) -> float:
 	var h := terrain.data.get_height(Vector3(x, 0, z))
@@ -614,7 +687,9 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 	var per := {}     # key -> Array[Transform3D]
 	var step: float = {"tree": 8.0, "small": 2.6, "grass": 0.42, "scan": 0.34, "cane": 1.55}[layer]
 	var nn := int(cs / step)
+	var t_run := Time.get_ticks_usec()
 	for i in nn:
+		if _over(t_run): t_run = await _slice(layer, t_run)
 		for j in nn:
 			var x: float = x0 + (i + rng.randf()) * step
 			var z: float = z0 + (j + rng.randf()) * step
@@ -844,11 +919,13 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				var ch := _height(cx, cz)
 				if is_nan(ch) or ch < 0.4: continue
 				per[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc * rng.randf_range(0.7, 1.15)), Vector3(cx, ch - 0.05, cz)))
+	if _over(t_run): t_run = await _slice(layer, t_run)
 	var node := Node3D.new()
 	if layer == "tree":
 		_tree_bands(node, per)
 	for kind in per:
 		if layer == "tree": continue          # (0.2.98: _tree_bands made them)
+		if _over(t_run): t_run = await _slice(layer, t_run)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		if kind.begins_with("_scan"):
@@ -886,6 +963,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 		for kind in per:
 			if kind == "liana0" or kind == "climber0": continue          # (vines: no trunk of their own)
 			for ki in (per[kind] as Array).size():
+				if ki % 64 == 63 and _over(t_run): t_run = await _slice(layer, t_run)
 				var xf: Transform3D = per[kind][ki]
 				var cs2 := CollisionShape3D.new()
 				cs2.set_meta("tree", [kind, ki, xf])
@@ -897,6 +975,8 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				body.add_child(cs2)
 		node.add_child(body)
 	add_child(node)
+	_use(Time.get_ticks_usec() - t_run)
+	Prof.add("plants " + layer, t_run)
 	return node
 
 ## 0.2.93: trees standing near p (for the birds to perch in): [[top of the crown, height, kind], ...], up to `most`
@@ -1233,6 +1313,8 @@ func _make_cards() -> void:
 
 ## After a terrain edit: drop the cells over that ground so they regrow on the new heights
 func refresh_area(c: Vector3, r: float) -> void:
+	_gen += 1                     # (builds under way were on the old heights)
+	_pending.clear()
 	for name in layers:
 		var L: Dictionary = layers[name]
 		var cs: float = L.cell

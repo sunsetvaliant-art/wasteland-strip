@@ -835,7 +835,7 @@ func _inspect() -> void:
 			inspector.visible = false
 			toggle()
 			main.player.global_position = car.global_position + Vector3(0, 2, 0)
-			main.player._try_get_in())
+			main.player._try_get_in(car, true))
 		v.add_child(drive)
 	var flip := Button.new()
 	flip.text = "Set upright"

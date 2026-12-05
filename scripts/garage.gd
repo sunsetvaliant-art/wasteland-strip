@@ -109,7 +109,7 @@ func drive() -> void:
 	p.global_position = Vector3(side.x, main.height_at(side.x, side.z) + 1.0, side.z)
 	# 0.2.56: into THIS car (the old one is still in the world this frame, waiting to be freed: getting into that one
 	# left you with no collision when it went, and you fell through the ground)
-	p._try_get_in(c)
+	p._try_get_in(c, true)
 
 # ---------------------------------------------------------------- preview
 func _rebuild() -> void:

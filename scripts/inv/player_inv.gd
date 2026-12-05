@@ -98,6 +98,7 @@ func sync_guns() -> void:
 		g.set_meta("stack", s)
 		if s.data.get("torch", false):
 			g.add_taped_torch()
+			if s.data.get("torch_on", false): g.toggle_light()
 		var aid: String = Items.GUN_AMMO.get(g.key, "")
 		g.on_take = func(n): take(aid, n)
 		g.visible = false
