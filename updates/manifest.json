@@ -818,6 +818,13 @@
    "date": "2026-12-05",
    "size": 241628,
    "notes": "Movement: inertia blending between animations, feet that sit on slopes and steps, shoulders no longer shrugged up, a new jump (no more knee tuck or running in the air) and landings that give. Zombies: hits carry each weapon's real momentum, so the body reacts where it's hit, stumbles back, or goes down (a .303 to the leg, a sledgehammer, or when it's lost its balance)."
+  },
+  {
+   "file": "patch_0.2.0_0114.pck",
+   "version": "0.2.114",
+   "date": "2026-12-05",
+   "size": 284364,
+   "notes": "Frame rate in town: the processor was handling every piece of furniture, door and window within 110-140 m every frame, walls or not. Interiors are now only drawn up close (40 m), doors and windows to 90 m, shop fit-outs are a draw call or three each and glass shop doors one mesh. On Port Kinsale's main street that's 44% fewer meshes for the processor to deal with."
   }
  ],
  "full": {
