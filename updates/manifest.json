@@ -832,6 +832,13 @@
    "date": "2026-12-05",
    "size": 242028,
    "notes": "Windows merged: each building's closed windows are drawn as one mesh (a window you open or smash takes its own back), 60% fewer meshes on Port Kinsale's main street than before 0.2.114. The last tyre screech (the dirt slide sound) is now a low gravel rumble. Zombies slower: walkers lurch rather than sprint the last few metres, runners are slower and rarer, nights only a little quicker, and a hit holds them up long enough to see it."
+  },
+  {
+   "file": "patch_0.2.0_0116.pck",
+   "version": "0.2.116",
+   "date": "2026-12-05",
+   "size": 418420,
+   "notes": "Taped torch in the craft menu (T switches it), Drive takes the wheel, smoother forest driving and town frame rate"
   }
  ],
  "full": {
