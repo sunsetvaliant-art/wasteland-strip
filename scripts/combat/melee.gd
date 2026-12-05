@@ -1,5 +1,8 @@
 class_name Melee
 extends Node3D
+## 0.2.113: "p" on each weapon is its swing's momentum (N s): the head's effective mass (the arm behind it counts)
+## times how fast it's moving when it lands. MELEE_K scales it the same way Gun.GUN_K does bullets.
+const MELEE_K := 3.0
 ## Fighting hand to hand, and the body doing it. With no gun up (H puts it away) the left button swings whatever's best
 ## in your pockets: fists, a knife, a bat, a crowbar, a machete, an axe, a sledgehammer. Q kicks them off you (a
 ## flying kick off a sprint sends them sprawling), Alt hops out of the way, crouching at a sprint slides, and holding
@@ -7,21 +10,21 @@ extends Node3D
 ## All of it runs on stamina, and stamina runs on food and water.
 
 const WEAPONS := {
-	"fists": {"name": "Fists", "dmg": 12.0, "reach": 1.5, "time": 0.42, "stam": 6.0, "force": 3.0, "blunt": true, "wide": 1},
-	"knife": {"name": "Knife", "dmg": 34.0, "reach": 1.5, "time": 0.4, "stam": 6.0, "force": 2.0, "blunt": false, "wide": 1},
-	"tyre_iron": {"name": "Tyre iron", "dmg": 42.0, "reach": 1.8, "time": 0.6, "stam": 10.0, "force": 6.0, "blunt": true, "wide": 1},
-	"pipe_wrench": {"name": "Pipe wrench", "dmg": 48.0, "reach": 1.8, "time": 0.7, "stam": 12.0, "force": 7.0, "blunt": true, "wide": 1},
-	"bat": {"name": "Cricket bat", "dmg": 46.0, "reach": 2.0, "time": 0.65, "stam": 11.0, "force": 9.0, "blunt": true, "wide": 2},
-	"crowbar": {"name": "Crowbar", "dmg": 55.0, "reach": 1.9, "time": 0.7, "stam": 12.0, "force": 7.0, "blunt": true, "wide": 1},
-	"machete": {"name": "Machete", "dmg": 72.0, "reach": 1.9, "time": 0.55, "stam": 10.0, "force": 4.0, "blunt": false, "wide": 2},
-	"hatchet": {"name": "Axe", "dmg": 80.0, "reach": 1.9, "time": 0.8, "stam": 15.0, "force": 7.0, "blunt": false, "wide": 1},
-	"sledge": {"name": "Sledgehammer", "dmg": 130.0, "reach": 2.2, "time": 1.25, "stam": 26.0, "force": 16.0, "blunt": true, "wide": 2},
+	"fists": {"name": "Fists", "dmg": 12.0, "reach": 1.5, "time": 0.42, "stam": 6.0, "p": 6.0, "force": 3.0, "blunt": true, "wide": 1},
+	"knife": {"name": "Knife", "dmg": 34.0, "reach": 1.5, "time": 0.4, "stam": 6.0, "p": 4.0, "force": 2.0, "blunt": false, "wide": 1},
+	"tyre_iron": {"name": "Tyre iron", "dmg": 42.0, "reach": 1.8, "time": 0.6, "stam": 10.0, "p": 18.0, "force": 6.0, "blunt": true, "wide": 1},
+	"pipe_wrench": {"name": "Pipe wrench", "dmg": 48.0, "reach": 1.8, "time": 0.7, "stam": 12.0, "p": 22.0, "force": 7.0, "blunt": true, "wide": 1},
+	"bat": {"name": "Cricket bat", "dmg": 46.0, "reach": 2.0, "time": 0.65, "stam": 11.0, "p": 30.0, "force": 9.0, "blunt": true, "wide": 2},
+	"crowbar": {"name": "Crowbar", "dmg": 55.0, "reach": 1.9, "time": 0.7, "stam": 12.0, "p": 24.0, "force": 7.0, "blunt": true, "wide": 1},
+	"machete": {"name": "Machete", "dmg": 72.0, "reach": 1.9, "time": 0.55, "stam": 10.0, "p": 14.0, "force": 4.0, "blunt": false, "wide": 2},
+	"hatchet": {"name": "Axe", "dmg": 80.0, "reach": 1.9, "time": 0.8, "stam": 15.0, "p": 26.0, "force": 7.0, "blunt": false, "wide": 1},
+	"sledge": {"name": "Sledgehammer", "dmg": 130.0, "reach": 2.2, "time": 1.25, "stam": 26.0, "p": 75.0, "force": 16.0, "blunt": true, "wide": 2},
 	# 0.2.74: hand tools you take in hand from the inventory (right-click > Hold). They swing like anything else, and
 	# right-click opens the tool's own menu (TOOL_MENUS). Never picked on their own: only when you're holding one.
-	"hammer": {"name": "Hammer", "dmg": 30.0, "reach": 1.6, "time": 0.5, "stam": 8.0, "force": 4.0, "blunt": true, "wide": 1, "tool": true},
-	"wrench": {"name": "Shifter", "dmg": 22.0, "reach": 1.5, "time": 0.5, "stam": 7.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
-	"spanner": {"name": "Ring spanner", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
-	"ratchet": {"name": "Socket ratchet", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
+	"hammer": {"name": "Hammer", "dmg": 30.0, "reach": 1.6, "time": 0.5, "stam": 8.0, "p": 12.0, "force": 4.0, "blunt": true, "wide": 1, "tool": true},
+	"wrench": {"name": "Shifter", "dmg": 22.0, "reach": 1.5, "time": 0.5, "stam": 7.0, "p": 9.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
+	"spanner": {"name": "Ring spanner", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "p": 7.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
+	"ratchet": {"name": "Socket ratchet", "dmg": 18.0, "reach": 1.5, "time": 0.45, "stam": 6.0, "p": 7.0, "force": 3.0, "blunt": true, "wide": 1, "tool": true},
 }
 ## What right-click does with a hand tool held: "build" = the building menu (M), "car" = work on the car you face (K)
 const TOOL_MENUS := {"hammer": "build", "wrench": "car", "spanner": "car", "ratchet": "car", "pipe_wrench": "car", "tyre_iron": "car"}
@@ -235,10 +238,8 @@ func _strike(w: Dictionary) -> void:
 		else:
 			parts[part] = dmg * (1.6 if part == "head" else 1.0)
 		var push := Vector3(dir.x, 0.0, dir.z).normalized()
-		n.take_hit(parts, push, pt, float(w.force), player)
-		if is_instance_valid(n) and not n.dead:
-			n.stagger = maxf(n.stagger, 0.35 + float(w.force) * 0.06)
-			n.velocity += push * float(w.force) * 0.45
+		n.take_hit(parts, push, pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K)
+		# (0.2.113: the stagger and the shove come from the impulse in take_hit now)
 		hit += 1
 		if hit >= int(w.wide): break
 	if hit > 0:

@@ -2,7 +2,34 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0112, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0113, 2026-12-05.
+
+## Movement that sits on the ground, a real jump, zombies that stumble 2026-12-05 (0113)
+User (12:46): "Yeah let's do those then [inertia blending, stride matching, foot placement], can you also look into
+why the shoulders of your player are pulled awkwardly up. Also there was a jump animation that lifts the feet, that's
+gotta go. The legs also run mid air which isn't right. A new jump anim would be good timing right now with this
+update. I think zombies physics stumbling like dead island would be awesome. Different weapons have a different
+amount of force because f=ma. How far off are our zombies from the dead island zombies?"
+- [x] 0113 Inertia blending: close to the camera a new clip takes over at once and the old pose carries its own motion
+      into it and dies away (dead blending), instead of the half-and-half crossfade; stops and turns have weight
+- [x] 0113 Feet on the ground: each foot set on the ground under it on slopes and steps, the hips dropping for the
+      lower one, the knees bending to suit, the foot tilted to the slope (player and everyone near you; eased off at a
+      run). Stride matching was already in (the clips play at the speed you're really moving)
+- [x] 0113 Shoulders: the clips came over with the collarbones lifted; they're brought back down to the skeleton's
+      relaxed rest while the arms are down or holding a gun, so the shoulders sit and the arms hang in at the sides
+      (zombies keep their own hunch)
+- [x] 0113 Jump: the knee-tuck pose is gone and the legs no longer run in the air. Leaving the ground the legs drive
+      straight and the arms swing up; going up the lead leg comes through and the other trails; coming down both
+      reach for the ground; landing the knees give by how far you fell
+- [ ] A Mixamo "Jump" clip (and "Falling Idle", "Hard Landing") on the Drive would replace the posed one
+- [x] 0113 Hits carry momentum (J = m v): every gun by its bullet (mass x muzzle speed, a shotgun's load shared over
+      the pellets that hit), every melee weapon by its swing; a zombie's change of speed is J over its 72 kg. The body
+      gives where it's hit (head snaps back, a shoulder hit spins the chest round, a leg kicks out), then: a rock
+      (punch, 9 mm), a stumble back with the stumble clip (bat, crowbar, .303, buckshot), or off its feet (a .303 to
+      the leg, a sledgehammer, or when its balance is gone from the hits before; it comes back over a few seconds).
+      A hit knocks a zombie out of its swing and takes the run out of a charge
+- [ ] Dead Island's FLESH-style wounds still to come: layered damage you can see (cuts through to muscle and bone),
+      arms that break and hang, crawlers when the legs go
 
 ## The workshop: a better crafting window and the trade benches 2026-12-05 (0112)
 User (12:18): "Can you also improve the crafting menu so it is more easthetically pleasing? And I think we need the

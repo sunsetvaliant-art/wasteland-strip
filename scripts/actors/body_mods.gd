@@ -16,8 +16,17 @@ var hunch := 0.0                     # zombie stoop, radians
 var head_tilt := Vector2.ZERO        # zombie head loll (roll, yaw)
 var kick := 0.0                      # 0..1: the right leg thrown out in front, the body leaning back off it
 var strike := 0.0                    # 0..1 through a swing of the right arm: wound up over the shoulder, then down across
-var air := 0.0                       # 0 on the ground .. 1 in the air: knees come up, feet tuck, arms out a little
+var air := 0.0                       # 0 on the ground .. 1 in the air (0.2.113: the jump pose below, not the old tuck)
 const AIR_SIGN := 1.0
+# 0.2.113: grounded movement
+var near := false                    # close enough to the camera for the finer layers (inertia, feet, shoulders)
+var on_ground := true                # standing on something (the feet are put on it)
+var vy := 0.0                        # how fast we're going up (+) or down, for the jump pose
+var air_t := 0.0                     # seconds off the ground
+var land := 0.0                      # 0..1: the knees giving under a landing, decays
+var feet_w := 1.0                    # how much the feet follow the ground (eased off when running)
+var body: CollisionObject3D          # our own body, left out of the ground checks
+var relax_shoulders := true
 var ik := {}                         # "L"/"R" -> {"target": Node3D, "pole": Vector3 (world dir), "w": float, "rot": Basis (hand basis offset) or null}
 var severed := {}                    # bone index -> true (root of a removed chain)
 var crushed := {}                    # every bone index inside a removed chain
@@ -35,8 +44,15 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	if ragdoll:
 		ragdoll.drive(sk, crushed)
+		_blend_t = -1.0
+		_last_rot = []
 	else:
+		_inertia(sk)
 		_lean(sk)
+		if not _hits.is_empty(): _recoil(sk)
+		if near:
+			_feet(sk)
+			if relax_shoulders: _shoulders(sk)
 		for side in ik:
 			_arm_ik(sk, side, ik[side])
 	for b in severed:
@@ -101,21 +117,258 @@ func _lean(sk: Skeleton3D) -> void:
 			q = q * Basis(Vector3(0, 0, 1), head_tilt.x) * Basis(up, head_tilt.y)
 		_rotate_global(sk, b, q)
 
-## In the air: thighs come forward, knees bend so the feet tuck up behind, one leg a bit more than the other
-## (a jump / falling pose instead of walking on nothing). Body faces +Z, so the hinge axis is X.
+## 0.2.113: the jump (the old pose tucked the knees up under you, and the legs ran on in the air). Off the ground the
+## locomotion plays its idle (Rig.locomote), and on top of it: leaving the ground the legs drive straight with the
+## toes pointed and the arms swing up; going up, the lead leg comes forward and the trailing one folds; coming down
+## both reach for the ground under you, the arms out for balance. The landing itself (the knees giving) is in _feet.
 func _air_pose(sk: Skeleton3D) -> void:
-	var hinge := Vector3(1, 0, 0)
-	for e in [["Left", 1.0], ["Right", 0.65]]:
+	var hinge := Vector3(1, 0, 0)          # body faces +Z: a - angle swings a thigh forward
+	var push := (1.0 - smoothstep(0.0, 0.16, air_t)) * air
+	var rise := smoothstep(-1.5, 2.5, vy) * air * (1.0 - push)
+	var fall := (1.0 - smoothstep(-1.5, 2.5, vy)) * air * (1.0 - push)
+	for e in [["Left", 1.0], ["Right", -1.0]]:
+		var lead: bool = e[0] == "Left"
 		var th := _bone(e[0] + "UpLeg")
 		var sh := _bone(e[0] + "Leg")
 		var ft := _bone(e[0] + "Foot")
-		var k: float = air * float(e[1])
-		if th >= 0: _rotate_global(sk, th, Basis(hinge, -1.0 * k * AIR_SIGN))
-		if sh >= 0: _rotate_global(sk, sh, Basis(hinge, 1.55 * k * AIR_SIGN))
-		if ft >= 0: _rotate_global(sk, ft, Basis(hinge, -0.35 * k * AIR_SIGN))
-	for e in [["Left", 1.0], ["Right", -1.0]]:
+		var thigh := (-0.28 if lead else 0.1) * rise + (-0.18 if lead else -0.1) * fall
+		var knee := (0.5 if lead else 0.75) * rise + (0.3 if lead else 0.4) * fall + 0.05 * push
+		var foot := 0.45 * push + (0.25 if not lead else 0.1) * rise - 0.12 * fall
+		if th >= 0: _rotate_global(sk, th, Basis(hinge, thigh * AIR_SIGN))
+		if sh >= 0: _rotate_global(sk, sh, Basis(hinge, knee * AIR_SIGN))
+		if ft >= 0: _rotate_global(sk, ft, Basis(hinge, foot * AIR_SIGN))
 		var ua := _bone(e[0] + "Arm")
-		if ua >= 0: _rotate_global(sk, ua, Basis(Vector3(0, 0, 1), 0.35 * air * float(e[1])))
+		if ua >= 0 and not ik.has("L" if lead else "R"):
+			_rotate_global(sk, ua, Basis(hinge, -0.5 * push - 0.25 * rise) * Basis(Vector3(0, 0, 1), (0.15 * rise + 0.5 * fall) * float(e[1])))
+	var sp := _bone("Spine")
+	if sp >= 0: _rotate_global(sk, sp, Basis(hinge, (0.12 * rise + 0.08 * fall - 0.05 * push) * AIR_SIGN))
+
+# ------------------------------------------------------------------------------------------------ 0.2.113: inertia
+## Switching clips: instead of the old crossfade (half of one pose mixed with half of the next, so stops and turns
+## went mushy) the new clip takes over at once and the pose we had carries on with the speed it was moving at, the
+## difference dying away over the blend time ("dead blending"): an arm still swinging finishes its swing, the body
+## carries into a stop.
+var _last_rot: Array = []            # each bone's rotation last frame (what was shown, before the lean and the rest)
+var _prev_rot: Array = []
+var _last_hips := Vector3.ZERO
+var _prev_hips := Vector3.ZERO
+var _last_dt := 0.016
+var _old_rot: Array = []
+var _old_vel: Array = []             # axis * radians a second, in the bone's parent space
+var _old_hips := Vector3.ZERO
+var _old_hips_v := Vector3.ZERO
+var _blend_t := -1.0
+var _blend_T := 0.25
+var _t_us := 0
+
+## Rig calls this as it switches clips; t: seconds the old pose takes to hand over
+func begin_blend(t: float) -> void:
+	if _last_rot.is_empty() or _prev_rot.size() != _last_rot.size() or t <= 0.0:
+		return
+	_old_rot = _last_rot.duplicate()
+	_old_vel.resize(_old_rot.size())
+	for i in _old_rot.size():
+		var dq: Quaternion = (_last_rot[i] as Quaternion) * (_prev_rot[i] as Quaternion).inverse()
+		if dq.w < 0.0: dq = -dq
+		var ang := 2.0 * acos(clampf(dq.w, -1.0, 1.0))
+		var ax := Vector3(dq.x, dq.y, dq.z)
+		_old_vel[i] = (ax.normalized() * (ang / maxf(_last_dt, 0.001))) if ax.length() > 1e-6 else Vector3.ZERO
+	_old_hips = _last_hips
+	_old_hips_v = (_last_hips - _prev_hips) / maxf(_last_dt, 0.001)
+	_blend_T = clampf(t * 0.9, 0.12, 0.4)
+	_blend_t = 0.0
+
+func _inertia(sk: Skeleton3D) -> void:
+	var now := Time.get_ticks_usec()
+	var dt := clampf((now - _t_us) / 1e6, 0.0, 0.1) if _t_us > 0 else 0.016
+	_t_us = now
+	if not near:
+		_blend_t = -1.0
+		_last_rot = []
+		return
+	var n := sk.get_bone_count()
+	var hb := _bone("Hips")
+	if _blend_t >= 0.0 and _old_rot.size() == n:
+		_blend_t += dt
+		var k := clampf(_blend_t / _blend_T, 0.0, 1.0)
+		var w := k * k * k * (k * (k * 6.0 - 15.0) + 10.0)          # quintic: no jolt at either end
+		var tau := _blend_T * 0.45
+		var travel := tau * (1.0 - exp(-_blend_t / tau))               # how far the old motion has carried, slowing
+		for i in n:
+			var v: Vector3 = _old_vel[i]
+			var q_old: Quaternion = _old_rot[i]
+			var sp := v.length()
+			if sp > 1e-4:
+				q_old = Quaternion(v / sp, minf(sp * travel, 1.2)) * q_old
+			sk.set_bone_pose_rotation(i, q_old.slerp(sk.get_bone_pose_rotation(i), w))
+		if hb >= 0:
+			var p_old := _old_hips + _old_hips_v * travel
+			sk.set_bone_pose_position(hb, p_old.lerp(sk.get_bone_pose_position(hb), w))
+		if k >= 1.0: _blend_t = -1.0
+	# remember what's shown now, for the next switch
+	_prev_rot = _last_rot
+	_last_rot = []
+	_last_rot.resize(n)
+	for i in n: _last_rot[i] = sk.get_bone_pose_rotation(i)
+	_prev_hips = _last_hips
+	if hb >= 0: _last_hips = sk.get_bone_pose_position(hb)
+	_last_dt = maxf(dt, 0.001)
+
+# ------------------------------------------------------------------------------------------------ 0.2.113: hits
+## Where a hit lands, the body gives: the bones around it are knocked the way the blow was going and swing back, a
+## quick rise and a slower settle with a little overshoot, harder the bigger the change in speed (dv, m/s). A blow
+## off the body's centre line also turns the chest (the torque of it: r x F). Several can stack.
+const REACT := {"head": [["Head", 1.0], ["Neck", 0.6], ["UpperChest", 0.25]],
+	"chest": [["UpperChest", 0.8], ["Chest", 0.6], ["Spine", 0.35], ["Neck", -0.3]],
+	"pelvis": [["Spine", 0.5], ["Hips", 0.25], ["Chest", 0.2]],
+	"l_upperarm": [["LeftShoulder", 0.6], ["LeftArm", 1.0], ["UpperChest", 0.2]], "r_upperarm": [["RightShoulder", 0.6], ["RightArm", 1.0], ["UpperChest", 0.2]],
+	"l_forearm": [["LeftArm", 0.5], ["LeftForeArm", 1.0]], "r_forearm": [["RightArm", 0.5], ["RightForeArm", 1.0]],
+	"l_thigh": [["LeftUpLeg", 0.9], ["Spine", 0.2]], "r_thigh": [["RightUpLeg", 0.9], ["Spine", 0.2]],
+	"l_shin": [["LeftLeg", 0.8], ["LeftUpLeg", 0.4]], "r_shin": [["RightLeg", 0.8], ["RightUpLeg", 0.4]]}
+var _hits: Array = []                # [[bone index, axis (skeleton space), peak radians], ...], t, tau
+
+func react(part: String, dir_w: Vector3, point_w: Vector3, dv: float) -> void:
+	var sk := get_skeleton()
+	if sk == null or ragdoll or dv < 0.03: return
+	var inv := sk.global_transform.affine_inverse()
+	var up := Vector3.UP
+	var d: Vector3 = (inv.basis * dir_w).normalized()
+	var ax := up.cross(d)
+	if ax.length() < 0.01: ax = Vector3(1, 0, 0)
+	ax = ax.normalized()
+	var peak := clampf(0.18 + dv * 0.32, 0.0, 0.95)
+	var bones := []
+	for e in REACT.get(part, REACT.chest):
+		var b := _bone(str(e[0])) if str(e[0]) != "LeftShoulder" and str(e[0]) != "RightShoulder" else sk.find_bone(str(e[0]))
+		if b >= 0: bones.append([b, ax, peak * float(e[1])])
+	# off-centre: the chest turns with it
+	var sb := _bone("Spine1")
+	if sb >= 0:
+		var r: Vector3 = inv * point_w - sk.get_bone_global_pose(sb).origin
+		var tw := clampf(r.cross(d).y * 3.0, -1.0, 1.0)
+		if absf(tw) > 0.05: bones.append([sb, Vector3.UP, peak * 0.55 * tw])
+	_hits.append([bones, 0.0, clampf(0.07 + dv * 0.02, 0.07, 0.13)])
+	if _hits.size() > 6: _hits.pop_front()
+
+func _recoil(sk: Skeleton3D) -> void:
+	var dt := clampf(_last_dt, 0.0, 0.05) if near else 0.033
+	var i := 0
+	while i < _hits.size():
+		var h: Array = _hits[i]
+		h[1] = float(h[1]) + dt
+		var t: float = h[1]
+		var tau: float = h[2]
+		# up to the peak at tau, then back down with a small swing past
+		var x := t / tau
+		var k := x * exp(1.0 - x) - 0.12 * sin(clampf((t - tau * 2.0) / (tau * 4.0), 0.0, 1.0) * PI) * exp(-maxf(t - tau * 2.0, 0.0) / (tau * 3.0))
+		if t > tau * 9.0:
+			_hits.remove_at(i)
+			continue
+		for e in h[0]:
+			_rotate_global(sk, int(e[0]), Basis(e[1] as Vector3, float(e[2]) * k))
+		i += 1
+
+# ------------------------------------------------------------------------------------------------ 0.2.113: the feet
+## Each foot put on the ground under it: the clips were made on the flat, so each foot is raised or lowered by how
+## far the ground under it is from the ground under us, the hips drop for the lower one (a leg can't stretch), and
+## the knees bend to suit (two-bone IK); the foot turned to lie on the slope. A landing drops the hips the same way,
+## the feet held where they were, so the knees give. Eased off while running (the feet are mostly in the air).
+func _feet(sk: Skeleton3D) -> void:
+	var w := feet_w * (1.0 if on_ground else 0.0)
+	var lw := land
+	if w <= 0.01 and lw <= 0.01: return
+	var xf := sk.global_transform
+	var inv := xf.affine_inverse()
+	var up_s := (inv.basis * Vector3.UP).normalized()
+	var sc := xf.basis.get_scale().y
+	var base_y: float = rig.global_position.y
+	var space := sk.get_world_3d().direct_space_state if sk.is_inside_tree() else null
+	var legs := []
+	var drop := 0.0
+	for pre in ["Left", "Right"]:
+		var th := _bone(pre + "UpLeg")
+		var kn := _bone(pre + "Leg")
+		var ft := _bone(pre + "Foot")
+		if th < 0 or kn < 0 or ft < 0: return
+		var F := xf * sk.get_bone_global_pose(ft).origin
+		var delta := 0.0
+		var nrm := Vector3.UP
+		if space and w > 0.01:
+			var q := PhysicsRayQueryParameters3D.create(F + Vector3.UP * 0.55, F + Vector3.DOWN * 0.7, 1)
+			if body: q.exclude = [body.get_rid()]
+			var h := space.intersect_ray(q)
+			if not h.is_empty():
+				delta = clampf(float(h.position.y) - base_y, -0.4, 0.4) * w
+				nrm = h.normal
+				if nrm.y < 0.6: nrm = Vector3.UP
+		legs.append([th, kn, ft, F, delta, nrm])
+		drop = minf(drop, delta)
+	drop -= 0.2 * lw          # the landing
+	var hb := _bone("Hips")
+	if hb >= 0 and drop < -0.001:
+		var g := sk.get_bone_global_pose(hb)
+		sk.set_bone_global_pose(hb, Transform3D(g.basis, g.origin + up_s * (drop / maxf(sc, 0.0001))))
+	for L in legs:
+		var target: Vector3 = L[3] + Vector3.UP * float(L[4])
+		_leg_ik(sk, L[0], L[1], L[2], inv * target)
+		if w > 0.01 and (L[5] as Vector3).y < 0.999:
+			var n_s: Vector3 = (inv.basis * (L[5] as Vector3)).normalized()
+			var fg := sk.get_bone_global_pose(L[2])
+			var tilt := _swing(up_s, n_s).slerp(Basis(), 1.0 - w * 0.8)
+			sk.set_bone_global_pose(L[2], Transform3D(tilt * fg.basis, fg.origin))
+
+## Two-bone IK for a leg (thigh, knee, foot) to a target in skeleton space, the knee bending the way it already is
+func _leg_ik(sk: Skeleton3D, a: int, e: int, h: int, T: Vector3) -> void:
+	var S := sk.get_bone_global_pose(a).origin
+	var E := sk.get_bone_global_pose(e).origin
+	var H := sk.get_bone_global_pose(h).origin
+	if H.distance_to(T) < 0.0005: return
+	var la := S.distance_to(E)
+	var lb := E.distance_to(H)
+	var d: float = clamp(S.distance_to(T), abs(la - lb) + 0.001, la + lb - 0.001)
+	var dir := (T - S).normalized()
+	var bend := E - (S + H) * 0.5
+	var perp := (bend - dir * bend.dot(dir))
+	if perp.length() < 0.001: perp = Vector3(0, 0, 1)            # straight leg: the knee goes forward (body faces +Z)
+	perp = perp.normalized()
+	var cos_a: float = clamp((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0)
+	var E2 := S + dir * la * cos_a + perp * la * sqrt(1.0 - cos_a * cos_a)
+	var fb := sk.get_bone_global_pose(h).basis
+	_rotate_global(sk, a, _swing(E - S, E2 - S))
+	var E_now := sk.get_bone_global_pose(e).origin
+	var H_now := sk.get_bone_global_pose(h).origin
+	_rotate_global(sk, e, _swing(H_now - E_now, T - E_now))
+	# the foot keeps the way it was pointing (not swung round with the shin)
+	var hg := sk.get_bone_global_pose(h)
+	sk.set_bone_global_pose(h, Transform3D(fb, hg.origin))
+
+# ------------------------------------------------------------------------------------------------ 0.2.113: shoulders
+## The clips came over with the collarbones lifted, so everyone stood with their shoulders shrugged up round their
+## ears and the arms hanging out from the sides. Each collarbone is brought back down to sit no higher than the
+## skeleton's own relaxed rest, while the arm's down or forward (raising an arm over the head still lifts it).
+var _clav_rest := {}
+func _shoulders(sk: Skeleton3D) -> void:
+	for pre in ["Left", "Right"]:
+		var c := sk.find_bone(pre + "Shoulder")
+		var u := _bone(pre + "Arm")
+		var f := _bone(pre + "ForeArm")
+		if c < 0 or u < 0 or f < 0: continue
+		if not _clav_rest.has(c):
+			var d0 := sk.get_bone_global_rest(u).origin - sk.get_bone_global_rest(c).origin
+			_clav_rest[c] = asin(clampf(d0.normalized().y, -1.0, 1.0)) - 0.09   # a touch below the T-pose: arms down
+		var C := sk.get_bone_global_pose(c).origin
+		var U := sk.get_bone_global_pose(u).origin
+		var F := sk.get_bone_global_pose(f).origin
+		if (F - U).normalized().y > 0.45: continue          # the arm's up: the shoulder goes with it
+		var d := U - C
+		var el := asin(clampf(d.normalized().y, -1.0, 1.0))
+		var over: float = el - float(_clav_rest[c])
+		if over <= 0.01: continue
+		var ax := d.cross(Vector3.UP)
+		if ax.length() < 1e-4: continue
+		_rotate_global(sk, c, Basis(ax.normalized(), over * 0.9))
+		# the upper arm turned back half as much: the arm comes in to the side instead of hanging out from it
+		_rotate_global(sk, u, Basis(ax.normalized(), -over * 0.45))
 
 ## Two-bone IK in skeleton space: shoulder (Arm) - elbow (ForeArm) - wrist (Hand). Elbow bends towards the pole.
 func _arm_ik(sk: Skeleton3D, side: String, s: Dictionary) -> void:

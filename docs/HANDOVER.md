@@ -764,4 +764,13 @@ From the user's lists and the docs:
   look-at menu calls CraftUI.open_at(kind). CraftUI (scripts/craft/craft_ui.gd): tabs, recipe cards with ItemIcons,
   detail panel, Make / Make 5. tools/make_icons.gd now renders modelless items from ToolModels.make or its stand-ins
   (ONLY=id,id). Shots: tools/_benchshot.gd (autoload X; benches.png, craft_mech.png, craft_gun.png).
+- 0113: BodyMods order: ragdoll | _inertia (dead blending: Rig._switch plays the new clip with no crossfade and calls
+  begin_blend; per-bone rotations and the hips carry their last velocity, quintic blend; only when mods.near, i.e.
+  within 30 m of the camera) -> _lean (incl. _air_pose, the jump: air, vy, air_t from Player) -> _recoil (react():
+  per-part bone kicks, REACT table, a bump curve) -> _feet (ray per foot, mask 1, own body excluded; hips drop for the
+  lower foot and for `land`; _leg_ik) -> _shoulders (collarbone elevation clamped to rest - 0.09 rad while the arm's
+  below 0.45 up; off for zombies) -> arm IK. Rig.airborne makes locomote play the idle. Hits: take_hit(..., impulse);
+  Gun.momentum() = BULLET_P[calibre] * GUN_K (12) / pellets, per pellet that hit; Melee WEAPONS "p" * MELEE_K (3);
+  NPC._react: dv = J / MASS (72), balance (2.2, back at 0.9/s, legs count 1.8x) -> knock_down below 0 or dv >= 2.4,
+  stumble (knock_t, push, mx_z_stumble / mx_z_flinch) from 0.3. Tests: tools/_poseshot.gd, tools/_zhittest.gd.
 

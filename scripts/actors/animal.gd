@@ -362,7 +362,7 @@ func _gore(p: Node3D) -> void:
 	_play("attack", 1.0)
 
 # ---------------------------------------------------------------- hurt and dead
-func take_hit(parts: Dictionary, dir: Vector3, _point: Vector3, force: float, attacker: Node) -> void:
+func take_hit(parts: Dictionary, dir: Vector3, _point: Vector3, force: float, attacker: Node, _impulse := -1.0) -> void:
 	if dead: return
 	var total := 0.0
 	for k in parts: total += float(parts[k])

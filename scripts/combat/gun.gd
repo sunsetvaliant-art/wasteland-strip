@@ -127,6 +127,17 @@ static func sfx(n: String) -> AudioStream:
 		_streams[n] = load("res://assets/audio/sfx/%s.wav" % n)
 	return _streams[n]
 
+## 0.2.113: what a hit carries (an impulse, N s): the bullet's mass times its speed (p = m v), real figures, times
+## GUN_K, because a real bullet barely moves a body (that's films) and a zombie game wants them to rock back. A
+## shotgun's load is shared out over its pellets (Gun passes one pellet's worth for each that hit).
+const GUN_K := 12.0
+const BULLET_P := {"ammo_12g": 12.8, "ammo_303": 8.4, "ammo_762": 8.1, "ammo_357": 4.4, "ammo_45": 3.9, "ammo_22": 0.86,
+	"ammo_9mm": 2.9, "ammo_44": 7.0, "ammo_762x39": 5.6, "ammo_556": 3.7, "ammo_3006": 9.9, "ammo_762x54": 7.9, "ammo_4440": 4.3}
+func momentum() -> float:
+	var am: String = str(def.get("ammo", Items.GUN_AMMO.get(key, "")))
+	var p: float = float(BULLET_P.get(am, float(def.get("force", 5.0)) * 0.8))
+	return p * GUN_K / maxf(float(def.get("pellets", 1)), 1.0)
+
 func setup(k: String, who: Node) -> void:
 	key = k
 	def = DEFS[k]
@@ -496,7 +507,7 @@ func fire(origin: Vector3, dir: Vector3, extra_spread := 0.0) -> bool:
 	for t in hits:
 		var h: Dictionary = hits[t]
 		if is_instance_valid(t):
-			t.take_hit(h.parts, h.dir, h.point, float(def.force) * float(def.pellets) * 0.5 + 4.0, shooter)
+			t.take_hit(h.parts, h.dir, h.point, float(def.force) * float(def.pellets) * 0.5 + 4.0, shooter, momentum() * float(h.get("n", 1)))
 	Hearing.emit(get_tree(), global_position, float(def.loud), "gunshot", shooter)
 	# work the action
 	match def.action:
@@ -540,7 +551,8 @@ func _resolve(hit: Dictionary, d: Vector3, hits: Dictionary) -> void:
 	if c and c.has_method("take_hit"):
 		var part: String = c.rig.part_at(p, d) if "rig" in c and c.rig else "chest"
 		if not hits.has(c):
-			hits[c] = {"parts": {}, "point": p, "dir": d}
+			hits[c] = {"parts": {}, "point": p, "dir": d, "n": 0}
+		hits[c].n = int(hits[c].n) + 1
 		var parts: Dictionary = hits[c].parts
 		parts[part] = float(parts.get(part, 0.0)) + dmg * float(BODY_MULT.get(part, 1.0))
 		Gore.spray(c.get_parent(), p, d + Vector3.UP * 0.2, 0.7 if int(def.pellets) > 1 else 1.0)

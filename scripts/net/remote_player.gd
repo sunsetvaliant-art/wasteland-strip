@@ -197,7 +197,7 @@ func show_shot(origin: Vector3, dir: Vector3, gk: String) -> void:
 		get_tree().create_timer(0.06).timeout.connect(func(): if is_instance_valid(gun_node): gun_node.flash_mesh.visible = false)
 
 ## Hit by your bullets: nothing (LAN is co-op: no friendly fire)
-func take_hit(_parts: Dictionary, _dir: Vector3, _point: Vector3, _force: float, _attacker: Node) -> void:
+func take_hit(_parts: Dictionary, _dir: Vector3, _point: Vector3, _force: float, _attacker: Node, _impulse := -1.0) -> void:
 	pass
 
 ## Bitten or shot by an NPC that thinks on this machine (the host)

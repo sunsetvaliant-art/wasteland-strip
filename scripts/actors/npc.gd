@@ -691,6 +691,7 @@ func _move(dt: float) -> void:
 	var spd := move_speed
 	if stagger > 0.0 or swing_t >= 0.0: spd = 0.0
 	knock_t = maxf(knock_t - dt, 0.0)
+	balance = move_toward(balance, BALANCE, dt * 0.9)
 	if gun and gun.reloading > 0.0: spd = min(spd, 1.0)
 	var dir := Vector3.ZERO
 	# wanting to move but not getting anywhere (a chair, a bed, the corner of a wall): steer round it for a bit
@@ -785,7 +786,12 @@ func _animate(dt: float) -> void:
 	var lv := global_transform.basis.inverse() * hv
 	var ang := atan2(-lv.x, -lv.z)
 	var spd := hv.length()
+	# 0.2.113: feet on the ground under them (eased off at a run); a zombie shrugs its own way (its clips), so its
+	# shoulders are left as they are
+	rig.mods.on_ground = is_on_floor()
+	rig.mods.feet_w = 1.0 - smoothstep(2.2, 4.5, spd)
 	if kind == "zombie":
+		rig.mods.relax_shoulders = false
 		rig.locomote(anim_set, spd, false, ang * 0.3)
 		return
 	# scavs: rifle set when they've got a long gun, and the gun in their hands the same way you hold yours
@@ -844,9 +850,18 @@ func _puppet_step(dt: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-face_dir.x, -face_dir.z), clamp(dt * 8.0, 0.0, 1.0))
 	_animate(dt)
 
-func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, attacker: Node) -> void:
+## 0.2.113: a hit's push is an impulse J (N s, Gun.momentum / the melee swing's "p"); what it does to the body is
+## J over its mass (dv = J / m, Newton's second law over the instant of the hit): a twitch at the spot that was hit,
+## a stumble back a few steps, or (when it's big, it's taken in the legs, or the zombie's balance is already gone
+## from the hits before) off its feet. Balance comes back over a couple of seconds.
+const MASS := 72.0
+const BALANCE := 2.2
+var balance := BALANCE
+
+func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, attacker: Node, impulse := -1.0) -> void:
 	if dead:
 		return
+	var J := impulse if impulse > 0.0 else force * 10.0
 	if puppet:
 		# the host does the damage; here it just flinches
 		if main and main.net: main.net.hit_npc(self, parts, dir, point, force)
@@ -869,8 +884,11 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 	for c in cuts:
 		if c == "head" or c.ends_with("thigh") or c.ends_with("shin"):
 			killing = true
+	var biggest := main_part
+	for pp in parts:
+		if float(parts[pp]) > float(parts[biggest]): biggest = pp
 	if hp <= 0.0 or killing:
-		die(dir * force * 12.0, point, main_part, cuts)
+		die(dir * maxf(J, force * 12.0), point, biggest, cuts)
 		return
 	# still up: a zombie loses an arm and keeps walking
 	for c in cuts:
@@ -878,11 +896,7 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 			Gore.sever_live(rig, c, dir * force * 3.0 + Vector3.UP * 2.0, get_parent())
 			if rig.mods.ik.has("L") and c.begins_with("l_"): rig.mods.ik["L"].w = 0.0
 			if rig.mods.ik.has("R") and c.begins_with("r_"): rig.mods.ik["R"].w = 0.0
-	stagger = 0.25 if kind == "zombie" else 0.4
-	# a zombie that takes a solid one flinches (a clip on the body; a light graze just checks its stride)
-	if kind == "zombie" and total >= 10.0 and rig.action == "" and rig.has_clip("mx_z_flinch"):
-		rig.act_seg("mx_z_flinch", 0.3, 1.2, 1.6, 0.08)
-	velocity += dir * force * 0.08
+	_react(biggest, dir, point, J / MASS)
 	if kind == "scav":
 		suspicion = 1.0
 		if attacker:
@@ -892,6 +906,34 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 	elif state != "chase" and attacker:
 		state = "chase"
 		last_seen = (attacker as Node3D).global_position
+
+func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	flat = flat.normalized() if flat.length() > 0.01 else -global_transform.basis.z
+	var legs := part.ends_with("thigh") or part.ends_with("shin")
+	# the body gives where it was hit (BodyMods: the head snaps back, a shoulder spins the chest round, a leg kicks out)
+	rig.mods.react(part, dir, point, dv)
+	balance -= dv * (1.8 if legs else 1.0)
+	if kind == "zombie" and (balance <= 0.0 or dv >= 2.4):
+		balance = BALANCE * 0.6
+		knock_down(flat * clampf(dv * 1.5, 1.5, 6.0) + Vector3.UP * (0.6 if not legs else 0.2), 1.4 + randf() * 1.2)
+		return
+	if dv >= 0.3:
+		# a stumble: carried back a step or a few, its feet trying to catch up (the walk plays backwards off the speed)
+		knock_t = maxf(knock_t, clampf(dv * 0.55, 0.25, 1.1))
+		# the blow takes the run out of it before it shoves it back (a charging zombie doesn't skid on at you)
+		velocity *= clampf(1.0 - dv * 0.8, 0.0, 1.0)
+		velocity += flat * minf(dv * 1.7, 4.5)
+		stagger = maxf(stagger, knock_t * 0.85)          # it isn't walking at you while it's catching its feet
+		swing_t = -1.0                                     # and a hit knocks it out of a swing
+		if kind == "zombie" and rise_t <= 0.0:
+			if dv >= 1.1 and rig.has_clip("mx_z_stumble"):
+				rig.act_seg("mx_z_stumble", 0.15, 1.6, 1.35, 0.06)
+			elif dv >= 0.55 and rig.has_clip("mx_z_flinch"):
+				rig.act_seg("mx_z_flinch", 0.3, 1.2, 1.6, 0.06)
+	else:
+		stagger = maxf(stagger, 0.12 if kind == "zombie" else 0.3)
+		velocity += flat * dv
 
 var down_t := 0.0              # knocked off its feet: a ragdoll for this long, then it gets up
 var rise_t := 0.0

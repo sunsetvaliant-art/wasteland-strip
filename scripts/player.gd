@@ -407,9 +407,21 @@ func _physics_process(dt: float) -> void:
 	var set_name := "unarmed"
 	if armed() and not gun().def.get("pistol", false): set_name = "rifle"
 	rig.locomote(set_name, spd, crouching, ang)
-	# off the ground for more than a moment (a jump, a drop): legs up instead of walking on air
+	# off the ground for more than a moment (a jump, a drop): the jump pose (BodyMods._air_pose), no running legs;
+	# 0.2.113: the knees give on landing by how hard it was, the feet are put on the ground (eased off running)
+	var was_air := air_t
 	air_t = 0.0 if is_on_floor() else air_t + dt
-	rig.mods.air = move_toward(rig.mods.air, 1.0 if air_t > 0.12 else 0.0, dt * (5.0 if air_t > 0.12 else 9.0))
+	if air_t > 0.0: _fall_v = minf(_fall_v, velocity.y)
+	if air_t == 0.0 and was_air > 0.2:
+		rig.mods.land = clampf(-_fall_v / 9.0, 0.25, 1.0)
+	if air_t == 0.0: _fall_v = 0.0
+	rig.airborne = air_t > 0.08 and not swimming
+	rig.mods.air = move_toward(rig.mods.air, 1.0 if rig.airborne else 0.0, dt * (8.0 if rig.airborne else 12.0))
+	rig.mods.vy = velocity.y
+	rig.mods.air_t = air_t
+	rig.mods.on_ground = is_on_floor() and not swimming
+	rig.mods.land = move_toward(rig.mods.land, 0.0, dt * 2.6)
+	rig.mods.feet_w = 1.0 - smoothstep(2.2, 4.5, spd)
 	if global_position.y < -50:
 		global_position.y = 50
 
@@ -517,6 +529,7 @@ var _wet_t := 0.0
 var _wet_h := -INF
 var turning := 0.0
 var air_t := 0.0
+var _fall_v := 0.0
 func _process(dt: float) -> void:
 	if first_person and vehicle == null and rig and not dead:
 		# eyes: just in front of the head bone, so looking down shows your own body
@@ -861,7 +874,7 @@ func _carry_tick(dt: float) -> void:
 
 # ---------------------------------------------------------------- getting hurt
 ## Bullets (Gun) call this with damage per body part
-func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, attacker: Node) -> void:
+func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, attacker: Node, _impulse := -1.0) -> void:
 	var total := 0.0
 	for k in parts:
 		total += float(parts[k]) * (0.55 if k != "head" else 0.8)

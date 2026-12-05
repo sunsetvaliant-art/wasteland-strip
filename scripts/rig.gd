@@ -236,6 +236,9 @@ func _process(dt: float) -> void:
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		if cam:
 			var d2 := cam.global_position.distance_squared_to(global_position)
+			if mods:
+				mods.near = d2 < 900.0
+				if mods.body == null and get_parent() is CollisionObject3D: mods.body = get_parent()
 			var every := 1 if d2 < 1225.0 else (2 if d2 < 6400.0 else 4)
 			if every > 1 and (Engine.get_process_frames() + _anim_ph) % every != 0: return
 		anim.advance(_anim_acc)
@@ -353,15 +356,25 @@ func play(n: String, blend := 0.25, speed_scale := 1.0) -> void:
 	if not has_clip(n):
 		return
 	if _cur != n:
-		anim.play("pool/" + n, blend, 1.0)
+		_switch(n, blend, 1.0)
 		_cur = n
 	anim.speed_scale = speed_scale
+
+## 0.2.113: close to the camera a new clip takes over at once and BodyMods carries the old pose's motion into it
+## (inertia blending); further off the plain crossfade (cheaper)
+func _switch(n: String, blend: float, speed: float) -> void:
+	if mods and mods.near and not frozen:
+		anim.play("pool/" + n, 0.0, speed)
+		mods.begin_blend(blend)
+	else:
+		anim.play("pool/" + n, blend, speed)
 
 ## speed in m/s: 0 idle, ~1.6 walk, ~5.8 run (old callers; uses the unarmed set)
 func set_motion(speed: float) -> void:
 	locomote("unarmed", speed, false, 0.0)
 
 var action := ""                     # a one-shot playing over the locomotion (attack, reload, scream)
+var airborne := false                # 0.2.113: off the ground: the legs stand (the jump pose goes on top), no running on air
 var _action_t := 0.0
 ## Pick the right clip from a set for how fast and which way we're going (move_angle: radians from the body's
 ## facing, + = to the left). Sideways the hips swing round toward the direction of travel and the chest stays
@@ -379,6 +392,9 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 		hip = clamp(hip, -1.2, 1.2)
 	mods.hip_yaw = lerpf(mods.hip_yaw, hip, 0.15)
 	var dir := -1.0 if back else 1.0
+	if airborne:
+		play(st.idle, 0.15)
+		return
 	if crouch:
 		if speed < 0.2: play(st.get("crouch_idle", st.idle), 0.3)
 		else: play(st.get("crouch_walk", st.walk), 0.3, dir * clamp(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6))
@@ -397,7 +413,7 @@ func act(clip: String, speed := 1.0, blend := 0.2) -> float:
 		return 0.0
 	action = clip
 	_cur = ""
-	anim.play("pool/" + clip, blend, speed)
+	_switch(clip, blend, speed)
 	_action_t = anim.current_animation_length / max(speed, 0.01)
 	return _action_t
 
@@ -407,7 +423,7 @@ func act_seg(clip: String, t0: float, t1: float, speed := 1.0, blend := 0.1) -> 
 		return 0.0
 	action = clip
 	_cur = ""
-	anim.play("pool/" + clip, blend, speed)
+	_switch(clip, blend, speed)
 	anim.seek(t0, true)
 	_action_t = (minf(t1, anim.current_animation_length) - t0) / max(speed, 0.01) + 0.15
 	return _action_t - 0.15
