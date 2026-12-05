@@ -2,7 +2,16 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0114, 2026-12-05.
+Newest requests at the top of each section. Last updated: patch 0115, 2026-12-05.
+
+## Tyres, zombie speed 2026-12-05 (0115)
+User (16:58): "also the tyres still screech, and I strongly believe that zombies move too fast for you to be able to
+observe the effects of individual knocks"
+- [x] 0115 The "screech" left was the dirt scrub: a hissy sample (centred ~2.5 kHz) played sliding on grass and dirt.
+      Replaced with a low gravel-and-dirt rumble (~450 Hz)
+- [x] 0115 Zombies slower: walkers' last few metres are a lurch (1.6 m/s, was a 3 m/s run), runners charge at 2.5 m/s
+      (was 3.2) and are rarer (8%, was 14%), night makes them 10% quicker (was 30%); a stumble holds them up longer
+      (to 1.4 s) and a small knock checks them properly
 
 ## Frame rate in town (the processor) 2026-12-05 (0114)
 User (16:06 and 16:11, bug reports from Port Kinsale's main street): "Lag on pretty mch lowest setting and 60% render
@@ -13,8 +22,9 @@ scale", "frames stuck tanked" (27 fps, then 10; graphics card 11-24 ms of 39-71 
       a building is drawn within 40 m (small things 25 m) and casts no sun shadow, inside doors 40 m, outside doors and
       windows 90 m, a shop's glass door is one mesh (was six), and a shop fit-out's colours ride in its vertices so the
       lot is a draw call or three (was one per colour of stock). Same spot: 1,464 (-44%), 893 in buildings (-57%)
-- [ ] The windows are most of what's left in town (two sashes each, ~380 meshes on the main street): fold them into
-      the building's mesh until one's opened or boarded
+- [x] 0115 The windows (user: "Do the windows"): every closed, whole window in a building is drawn as one mesh for
+      the building; one that's opened or smashed takes its own sashes back. Main street: 1,464 -> 1,055 meshes in
+      draw distance (2,619 before 0114: -60%)
 
 ## Movement that sits on the ground, a real jump, zombies that stumble 2026-12-05 (0113)
 User (12:46): "Yeah let's do those then [inertia blending, stride matching, foot placement], can you also look into

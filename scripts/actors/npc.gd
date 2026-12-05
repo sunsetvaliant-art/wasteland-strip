@@ -143,13 +143,13 @@ func _setup_zombie() -> void:
 	gait = randf_range(0.8, 1.15)
 	limp = randf_range(0.0, 0.4)
 	var roll := randf()
-	if roll < 0.14:
+	if roll < 0.08:
 		breed = "runner"
 		anim_set = "zombie_c"
 		hp *= 0.6
-		gait = randf_range(1.15, 1.35)
+		gait = randf_range(1.0, 1.15)
 		limp = 0.0
-	elif roll < 0.2:
+	elif roll < 0.14:
 		breed = "brute"
 		anim_set = "zombie_a"
 		hp *= 2.6
@@ -469,7 +469,7 @@ func _think_zombie(dt: float) -> void:
 					move_speed = float(zs.close_speed) * gait      # the last few metres at a run
 				# after dark they're quicker and they don't give up
 				if SkyCycle.inst and SkyCycle.inst.night > 0.5:
-					move_speed *= 1.3
+					move_speed *= 1.1
 				if lost_t > (40.0 if inside else 12.0):
 					state = "wander"
 					goal_t = 15.0
@@ -920,7 +920,7 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		return
 	if dv >= 0.3:
 		# a stumble: carried back a step or a few, its feet trying to catch up (the walk plays backwards off the speed)
-		knock_t = maxf(knock_t, clampf(dv * 0.55, 0.25, 1.1))
+		knock_t = maxf(knock_t, clampf(dv * 0.7, 0.35, 1.4))
 		# the blow takes the run out of it before it shoves it back (a charging zombie doesn't skid on at you)
 		velocity *= clampf(1.0 - dv * 0.8, 0.0, 1.0)
 		velocity += flat * minf(dv * 1.7, 4.5)
@@ -932,7 +932,8 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 			elif dv >= 0.55 and rig.has_clip("mx_z_flinch"):
 				rig.act_seg("mx_z_flinch", 0.3, 1.2, 1.6, 0.06)
 	else:
-		stagger = maxf(stagger, 0.12 if kind == "zombie" else 0.3)
+		stagger = maxf(stagger, 0.3)
+		velocity *= 0.5
 		velocity += flat * dv
 
 var down_t := 0.0              # knocked off its feet: a ragdoll for this long, then it gets up

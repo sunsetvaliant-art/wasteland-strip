@@ -27,15 +27,18 @@ const SETS := {
 	# walker: walks with purpose, breaks into a run when it's close
 	# 0.2.92: the walkers and shamblers shamble (UAL's zombie walk: dragging feet, lolling, arms hanging), not walk
 	"zombie_a": {"idle": "hollow__Head_Hold_in_Pain", "walk": "Zombie_Walk_Fwd", "run": "hollow__Running", "attack": "Zombie_Scratch",
-		"spot": "hollow__Zombie_Scream", "walk_speed": 0.72, "run_speed": 4.2, "wander_speed": 0.55, "chase_speed": 1.05, "close_speed": 3.0},
+		"spot": "hollow__Zombie_Scream", "walk_speed": 0.72, "run_speed": 4.2, "wander_speed": 0.55, "chase_speed": 1.0, "close_speed": 1.6},
 	# shambler: an unsteady drag when it's wandering, a lurching walk when it's after you
 	"zombie_b": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Zombie_Walk_Fwd", "attack": "Zombie_Scratch",
 		"spot": "hollow__Zombie_Scream", "walk_speed": 0.62, "run_speed": 0.62, "wander_speed": 0.38, "chase_speed": 0.85},
 	# lurcher: a dragging zombie walk (0.2.74: was the elderly shaky walk), then a head-down charge
 	"zombie_c": {"idle": "zombie_runner__FEMALE_ZOMBIE_IDLE", "walk": "zombie_mx__walk", "run": "hollow__Male_Head_Down_Charge",
 		"attack": "zombie_soldier__zombie_02_Attack", "spot": "hollow__Zombie_Scream", "walk_speed": 0.34, "run_speed": 4.8, "wander_speed": 0.3,
-		"chase_speed": 3.2},
+		"chase_speed": 2.5},
 }
+# 0.2.115 (the user: "zombies move too fast for you to be able to observe the effects of individual knocks"): the
+# walkers' last few metres are a lurch (1.6 m/s, was a 3.0 run), runners charge at 2.5 (was 3.2) and are rarer,
+# night only makes them keener, not much quicker (NPC)
 ## Mixamo names (what the rest of the code asks for) -> Godot humanoid profile names (what the bones are now called)
 const PROFILE := {"Spine1": "Chest", "Spine2": "UpperChest", "LeftArm": "LeftUpperArm", "LeftForeArm": "LeftLowerArm",
 	"RightArm": "RightUpperArm", "RightForeArm": "RightLowerArm", "LeftUpLeg": "LeftUpperLeg", "LeftLeg": "LeftLowerLeg",

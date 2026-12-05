@@ -780,4 +780,9 @@ From the user's lists and the docs:
   plain / metal / unshaded materials, Geo.col sets the colour, BuildGen.flat(key) maps a plain finish to one (ShopFit
   and BenchLook use it). tools/_cpuprobe.gd (PROBE_AT=x,z): frame times, ticking nodes (PROBE_SPLIT=1 times them),
   meshes within draw distance and who owns them.
+- 0115: BuildWindow.merge_all(building) (called at the end of Buildings._build_full): closed, unbroken windows' sash
+  and pane meshes appended into one "WindowsMerged" MeshInstance3D (frame + glass surfaces, 90 m), their own hidden;
+  BuildWindow._wake (toggle, _smash) shows its own and re-merges the rest. tyre_dirt.wav regenerated (low-passed noise
+  and gravel knocks, ~450 Hz). Zombie speeds: Rig.SETS zombie_a close_speed 1.6, zombie_c chase 2.5; NPC runners 8%,
+  brutes 6%, night x1.1; _react stumble knock_t 0.35-1.4 s.
 

@@ -1271,6 +1271,7 @@ func _build_full(i: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(lots[i][6])
 	var boxes := BuildProps.furnish(p, b, rng)
+	BuildWindow.merge_all(b)          # 0.2.115: its closed windows as one mesh
 	var now := Time.get_unix_time_from_system()
 	for bi in boxes.size():
 		var box: Node3D = boxes[bi]

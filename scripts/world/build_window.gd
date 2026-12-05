@@ -14,6 +14,7 @@ var _upper: Node3D
 var _shape: CollisionShape3D
 var _box: BoxShape3D
 var fixed := false               # a shop window: one big pane that doesn't open (but breaks)
+var awake := false               # 0.2.115: drawn by itself (opened, or broken); till then its building's merged mesh draws it
 
 func setup(width: float, height: float, broken := false, fixed_pane := false) -> void:
 	fixed = fixed_pane
@@ -86,6 +87,7 @@ func hint() -> String:
 func toggle() -> void:
 	if boards or state == "broken" or fixed:
 		return
+	_wake()
 	state = "open" if state == "closed" else "closed"
 	var tw := create_tween()
 	tw.tween_property(_lower, "position:y", (h * 0.25 - 0.03) if state == "open" else -h * 0.25, 0.35)
@@ -102,6 +104,7 @@ func glass_hit(_p: Vector3, _d: Vector3) -> void:
 		_smash(true)
 
 func _smash(fx: bool, remember := true) -> void:
+	_wake()
 	state = "broken"
 	for s in [_lower, _upper]:
 		for c in s.get_children():
@@ -135,6 +138,66 @@ func _smash(fx: bool, remember := true) -> void:
 		add_child(pt)
 		pt.emitting = true
 		get_tree().create_timer(2.0).timeout.connect(pt.queue_free)
+
+# ------------------------------------------------------------------------------------------------ 0.2.115: merged
+## Every closed, whole window in a building drawn as one mesh (a frame surface and a glass one): a town's windows were
+## two meshes a window, ~380 on Port Kinsale's main street, each checked and queued on the processor every frame.
+## A window that's opened or broken takes its own sashes back (_wake) and the building's mesh is made again without it.
+static func merge_all(root: Node3D) -> void:
+	if root == null or not root.is_inside_tree(): return
+	var old := root.get_node_or_null("WindowsMerged")
+	if old:
+		root.remove_child(old)
+		old.queue_free()
+	var inv := root.global_transform.affine_inverse()
+	var sts := {}
+	var n := 0
+	for wn in root.find_children("*", "BuildWindow", true, false):
+		var win := wn as BuildWindow
+		if win.awake or win.state != "closed": continue
+		for sh in [win._upper, win._lower]:
+			if sh == null: continue
+			for mn in (sh as Node).find_children("*", "MeshInstance3D", true, false):
+				var mi := mn as MeshInstance3D
+				if mi.mesh == null: continue
+				var xf := inv * mi.global_transform
+				for si in mi.mesh.get_surface_count():
+					var mk := "glass"
+					if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_name(si) == "frame": mk = "frame"
+					if not sts.has(mk):
+						var st := SurfaceTool.new()
+						st.begin(Mesh.PRIMITIVE_TRIANGLES)
+						sts[mk] = st
+					(sts[mk] as SurfaceTool).append_from(mi.mesh, si, xf)
+				mi.visible = false
+		n += 1
+	if n == 0: return
+	var am := ArrayMesh.new()
+	for mk in sts:
+		(sts[mk] as SurfaceTool).commit(am)
+		am.surface_set_material(am.get_surface_count() - 1, BuildGen.mat("glass") if mk == "glass" else BuildGen.mat("trim"))
+	var out := MeshInstance3D.new()
+	out.name = "WindowsMerged"
+	out.mesh = am
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.visibility_range_end = 90.0
+	out.visibility_range_end_margin = 8.0
+	out.set_meta("cull_tuned", true)
+	root.add_child(out)
+
+func _wake() -> void:
+	if awake: return
+	awake = true
+	for sh in [_upper, _lower]:
+		if sh == null: continue
+		for mn in (sh as Node).find_children("*", "MeshInstance3D", true, false):
+			(mn as MeshInstance3D).visible = true
+	# the building's merged windows again, without this one
+	var b: Node = get_parent()
+	while b and b.get_parent() and not (b.get_parent() is Buildings):
+		b = b.get_parent()
+	if b and b.get_parent() is Buildings:
+		merge_all(b as Node3D)
 
 ## Through the window to the other side of it from `who`, landing on whatever floor or ground is there
 func climb(who: CharacterBody3D) -> void:
