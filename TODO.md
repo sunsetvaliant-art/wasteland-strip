@@ -2,7 +2,44 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0121, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0122, 2026-12-06.
+
+## Bigger FFT waves, corpses at rest, textured coded structures 2026-12-06 (0122)
+User: bug 101711 "Can't really see the waves FFT"; bug 095623 "Can we freeze the corpses after they have come to rest
+so we aren't using physics on them all?"; bug 101137 "Can we please sort out all texture on coded models such as this
+board walk? Theres a metal pole there with a light on it too"; "download those anims for me on browser".
+- [x] 0122 FFT waves: it was running on the 1650 Ti (its foam was the blotchy white in the shallows) but the swell
+      was damped away near the coast. Heights up 1.7 times, the bottom only damps a cascade in water shallower than
+      a fifth of its tile (was a third), a stronger wind for the swell; its foam only where waves really fold
+- [x] 0122 Corpses: once every part's been still for a second and a bit, the ragdoll's put to sleep and its
+      skeleton posed once and left (no physics, no bone updates). A kick, shot, cut or car wakes it
+- [x] 0122 Coded structures (jetties and boardwalks, sea walls, lamp poles, outposts, road furniture): timber,
+      concrete or rusty metal by their colour, laid in world space and tinted by it (shaders/kit.gdshader)
+- [x] 0122 Tyres: no normal map on wheel meshes without tangents (the log filled with warnings); no tyre pose for a
+      car not yet in the world (get_global_transform errors)
+- [x] 0122 Mixamo: 15 clips downloaded in your Chrome and baked from Drive (mx2_*). Five were the ones the game
+      already had (the old set came from the same clips); new swings in use: axe 360 (high), torch 01 (high), torch 02
+      (low), sword-and-shield power slash, great sword combo (body) and low slash (legs), torch stab (knife class).
+      Each strike timed off the hand's peak speed (tools/_mxtime.gd). Zombie Crawl is baked, not used yet
+User (11:34): "find a zombie walk anim that present them upright, with maybe just their head on a tilt, so when you
+have a melee weapon that swings with a horizontal sweep, you can accurately place a hit ... the players camera tilt
+angle deciphers where the hit lands ... Predictability is fun. Some of the new melee weapons are just a tiny box when
+you spawn them from the forge menu. Also can you make the FFT waves work all the way up to the shore as a real set of
+waves???"; bug 103916 "Is this supposed to be water? its flying uphill slowly"
+- [x] 0122 Aim decides the hit: crosshair on a part, that part; otherwise the height you're looking at on them (above
+      the neck head, down to the hips body, below legs, the nearer leg, shin if lower than the knee). The swing's
+      own path only picks between parts at that height (an arm in the way of a body blow). And the swing's picked by
+      where you look: high swings at heads, body swings at bodies, low swings at legs (overheads at heads too)
+- [x] 0122 Zombies stand up: the clips' forward stoop is mostly taken out of the spine (done on top of the walk, so
+      every zombie walk gets it), the head kept level and lolled over to one side. (Not a new Mixamo walk: this works
+      on all nine zombie bodies and every walk they have)
+- [x] 0122 Melee weapons dropped or spawned from the Forge show their real model at real length (the made-in-code
+      ones were a small box; the Sketchfab ones were shrunk to 30 cm)
+- [x] 0122 FFT waves carried in to the beach: they shoal (smaller in the shallows but they keep coming) and run on in
+      under our breaking surf instead of stopping 30 m out
+- [x] 0122 River rapids: broken white streaks instead of a solid white sheet on long steep reaches (bug 103916: that
+      was a river in the hills, running downhill: the solid white made it look like snow moving)
+- [ ] Zombie Crawl for zombies with both legs broken (baked, waiting on the crawl locomotion)
 
 ## FFT ocean, level roads, seven more melee weapons 2026-12-06 (0121)
 User (05:06): "Let's do manic yoj's fork for the ocean, and see if we can learn about the beach waves from crest.
@@ -15,8 +52,8 @@ specific mixamo animations and I'll put them in the drive folder."
       shallower than half its waves' length, so the long swell dies coming onto the shelf and the chop lasts into
       the shallows; and the surf's ours (Crest's own docs call shoreline waves an open problem and suggest Gerstner
       along the shore, which is what our surf model is)
-- [ ] FFT ocean NOT seen running here: the cloud machine's software Vulkan runs the compute shaders but they come out
-      flat. It checks itself: if the maps are still flat 4 s in, it prints "OCEAN fft: the wave maps stayed flat"
+- [x] 0122 FFT ocean confirmed running on the 1650 Ti (bug 101711). (Was: NOT seen running here: the cloud
+      machine's software Vulkan runs the compute shaders but they come out flat.) It checks itself: if the maps are still flat 4 s in, it prints "OCEAN fft: the wave maps stayed flat"
       and goes back to the old swells; "OCEAN fft running" in the log means it's working. Needs a look on the 1650 Ti
       (Forward+ only; Compatibility keeps the old swells)
 - [x] 0121 Level roads (island): the cut-and-fill bench widened to the seal plus 5.5 m each side, so every 5 m triangle

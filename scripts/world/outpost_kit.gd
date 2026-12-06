@@ -14,7 +14,7 @@ var nw := 0
 var shapes: Array = []               # [Transform3D, Shape3D]
 var labels: Array = []               # [Transform3D, text, colour, pixel]
 static var _bag_mesh: Mesh
-static var _vc: StandardMaterial3D
+static var _vc: Material
 static var _wire_mat: StandardMaterial3D
 
 const BAG_L := 0.62
@@ -227,10 +227,7 @@ func node() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Fortified"
 	if _vc == null:
-		_vc = StandardMaterial3D.new()
-		_vc.vertex_color_use_as_albedo = true
-		_vc.roughness = 0.85
-		_vc.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_vc = IslandFeatures.kit_material()
 		_wire_mat = StandardMaterial3D.new()
 		_wire_mat.albedo_color = Color(0.62, 0.63, 0.63)
 		_wire_mat.metallic = 0.6

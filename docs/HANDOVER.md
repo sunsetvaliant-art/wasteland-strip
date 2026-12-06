@@ -865,3 +865,11 @@ From the user's lists and the docs:
   buildings.json lots and features.json (kept). WorldDef.VER not bumped (Forge-saved island terrain still wins).
 - 0121 melee: post_axe, fire_axe, wrench_knife, scrap_knife, kukri, frying_pan, knuckles (WEAPONS, SWING_CLASS,
   MODELS with "#node" parts, LEN; Items defs, recipes, loot). tools/_meleetest.gd takes MT_W=id,id.
+- 0122: Ragdoll.resting (still 1.2 s -> bodies put to sleep, drive() poses once; wake() on push/sever or when the
+  physics wakes the pelvis). shaders/kit.gdshader via IslandFeatures.kit_material() for IslandFeatures/_vc,
+  OutpostKit._vc, MarineKit "vc", IslandRoadFurn._mat (timber/metal/concrete by vertex colour, triplanar, no normal
+  maps). Melee: SWINGS entries [clip, strike, wind-up, band h/m/l/d], aim_band() by camera pitch, _swing_opts();
+  _sweep_tick: crosshair part wins, else Melee.BAND of the look height. BodyMods.upright (zombies 0.8): straighten
+  the clip's hips->neck lean in _lean. WorldItem uses Melee._model for melee weapons (Melee.has_model).
+  Mixamo mx2_* baked into mx_clips.res (FBX in mx_src, git-ignored; ids in Drive WASTELAND/mixamo); tools/_mxtime.gd
+  (autoload) measures strike times. River shader: no solid white.

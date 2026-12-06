@@ -51,9 +51,7 @@ var rng := RandomNumberGenerator.new()
 
 static func mats(conc: Material) -> Dictionary:
 	if _mats.is_empty():
-		var vc := StandardMaterial3D.new()
-		vc.vertex_color_use_as_albedo = true
-		vc.roughness = 0.85
+		var vc: Material = IslandFeatures.kit_material()       # 0.2.122: timber, concrete, metal textures
 		var me := StandardMaterial3D.new()
 		me.vertex_color_use_as_albedo = true
 		me.metallic = 0.75

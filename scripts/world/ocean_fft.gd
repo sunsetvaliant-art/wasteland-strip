@@ -12,7 +12,7 @@ const UPDATES := 30.0             # wave sim steps a second
 const TILES := [330.0, 97.0, 23.0]
 const DISP := [1.0, 0.75, 0.45]
 const NORM := [1.0, 0.8, 0.6]
-const WIND := [11.0, 9.0, 7.0]
+const WIND := [13.0, 10.0, 7.0]
 
 var gen: WaveGenerator
 var params: Array[WaveCascadeParameters] = []
@@ -46,7 +46,7 @@ func _ready() -> void:
 		p.fetch_length = 300.0
 		p.swell = 0.85 if i == 0 else 0.5
 		p.spread = 0.35 if i == 0 else 0.55
-		p.whitecap = 0.6
+		p.whitecap = 0.95
 		p.foam_amount = 3.5
 		p.spectrum_seed = Vector2i(rng.randi_range(-10000, 10000), rng.randi_range(-10000, 10000))
 		p.time = 120.0 + PI * i

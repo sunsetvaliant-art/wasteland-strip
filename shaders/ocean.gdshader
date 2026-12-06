@@ -32,7 +32,7 @@ uniform bool fft_on = false;
 uniform sampler2DArray fft_disp : filter_linear, repeat_enable;
 uniform sampler2DArray fft_nrm : filter_linear_mipmap, repeat_enable;
 uniform vec4 fft_scales[3];
-uniform float fft_k = 0.75;
+uniform float fft_k = 1.3;
 varying float v_open;
 varying vec2 v_q;
 
@@ -118,11 +118,13 @@ void vertex() {
 			// Each cascade feels the bottom once the water's shallower than about half its waves' length (Crest's
 			// rule): the long swell goes first coming onto the shelf, the chop lasts into the shallows; inside ~30 m
 			// of the beach our surf model has it
-			float ofs = smoothstep(30.0, 200.0, d);
+			// (0.2.122: carried right in to the beach: the swell shoals and slows but keeps coming, and runs on in
+			// under the surf rather than stopping 30 m out)
+			float ofs = smoothstep(2.0, 30.0, d);
 			for (int i = 0; i < 3; i++) {
 				vec4 sc = fft_scales[i];
-				float L = 0.35 / sc.x;
-				float A = swell * expo * ofs * smoothstep(0.0, 1.0, dep / (0.5 * L)) * fft_k * sc.z * (1.0 - smoothstep(1.0 / sc.x * 3.0, 1.0 / sc.x * 9.0, camd));
+				float L = 0.2 / sc.x;
+				float A = swell * expo * ofs * mix(0.4, 1.0, smoothstep(0.0, 1.0, dep / (0.5 * L))) * fft_k * sc.z * (1.0 - smoothstep(1.0 / sc.x * 3.0, 1.0 / sc.x * 9.0, camd));
 				vec3 dv = textureLod(fft_disp, vec3(q * sc.xy, float(i)), 0.0).xyz;
 				disp += dv * A;
 				crest += max(dv.y, 0.0) * A * 0.3;
@@ -224,7 +226,8 @@ void fragment() {
 	// with a band of thin foam and wet glaze along it
 	float edge = smoothstep(0.004, 0.05, vdep) * (1.0 - smoothstep(0.1, 0.32, vdep)) * fade;
 	float foam = clamp(white * (0.55 + 0.6 * lace) + edge * (0.55 + 0.6 * fn), 0.0, 1.0);
-	foam = max(foam, smoothstep(0.0, 1.0, fg.z * 0.75) * (0.4 + 0.6 * lace) * 0.85);
+	// (0.2.122: the FFT's foam only where its waves really fold: it was a blotchy white sheet over the shallows)
+	foam = max(foam, smoothstep(0.45, 1.2, fg.z * 0.75) * lace * 0.55);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	col = mix(col, sky_tint, fres * 0.55);
 	ALBEDO = mix(col, vec3(0.93, 0.96, 0.96), foam * 0.9);

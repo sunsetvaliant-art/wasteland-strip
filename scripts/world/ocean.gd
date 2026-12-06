@@ -20,7 +20,7 @@ static var t := 0.0
 static var swell := 1.0
 var main
 var fft: OceanFFT                 # 0.2.121: null on Compatibility (the Gerstner swells instead)
-const FFT_K := 0.75               # the spectrum's heights, scaled for an island's coast
+const FFT_K := 1.3                # the spectrum's heights, scaled for an island's coast
 var mat: ShaderMaterial
 var far_mat: ShaderMaterial
 var grid: MeshInstance3D
@@ -160,11 +160,13 @@ func _height(x: float, z: float) -> float:
 	var sa := _sea(x, z)
 	var d := _out(x, z)
 	var open := smoothstep(4.0, 14.0, sa.x) * smoothstep(60.0, 260.0, d)
-	if open <= 0.0: return SEA
 	var expo := lerpf(0.25, 1.0, sa.y)
+	if fft == null or not fft.ok:
+		if open <= 0.0: return SEA
 	if fft != null and fft.ok:
 		# the swell cascade's height (the shorter ones are a few tens of cm: left out), a step back along its push
-		var A := swell * expo * open * FFT_K
+		# (in to the beach, as the shader carries it)
+		var A := swell * lerpf(0.25, 1.0, sa.y) * smoothstep(2.0, 30.0, d) * lerpf(0.4, 1.0, smoothstep(0.0, 1.0, sa.x / (0.1 * float(OceanFFT.TILES[0])))) * FFT_K
 		var d0 := fft.sample(x, z)
 		var d1 := fft.sample(x - d0.x * A, z - d0.z * A)
 		return SEA + d1.y * A

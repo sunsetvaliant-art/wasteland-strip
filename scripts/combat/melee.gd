@@ -53,11 +53,15 @@ var hand_tool := ""
 # The body's part in it: Mixamo clips (assets/characters/mx_clips.res). [clip, when in the clip the blow lands (s),
 # how much of the wind-up before that is played (s of clip)]; the clip's speed is set so the blow lands when the
 # weapon's own timing says it does (38% through its swing time), then it follows through and blends back out.
+## [clip, the moment it lands (s), how long its wind-up is (s), the height it swings at: h (head), m (body), l (legs),
+## d (down from above)]. 0.2.122: the mx2_ clips are new (Mixamo, the user's Drive); a swing's picked by where you're
+## looking: up at the head a high one, at the body a body one, down at the legs a low one
 const SWINGS := {
-	"fists": [["mx_cross", 1.1, 0.4], ["mx_hook", 1.02, 0.4]],
-	"knife": [["mx_cross", 1.1, 0.4], ["mx_swing_down", 0.88, 0.45]],          # a straight stab, then one down from above
-	"one": [["mx_swing_side", 0.94, 0.5], ["mx_swing_down", 0.88, 0.5], ["mx_swing_back", 1.04, 0.5]],
-	"two": [["mx_two_power", 0.75, 0.5], ["mx_two_down", 0.7, 0.45]],
+	"fists": [["mx_cross", 1.1, 0.4, "h"], ["mx_hook", 1.02, 0.4, "m"]],
+	"knife": [["mx_cross", 1.1, 0.4, "h"], ["mx_swing_down", 0.88, 0.45, "d"], ["mx2_torch_stab", 0.86, 0.45, "m"]],
+	"one": [["mx_swing_side", 0.94, 0.5, "m"], ["mx_swing_down", 0.88, 0.5, "d"], ["mx_swing_back", 1.04, 0.5, "m"],
+		["mx2_axe_360", 1.0, 0.5, "h"], ["mx2_torch_01", 0.83, 0.5, "h"], ["mx2_torch_02", 0.7, 0.45, "l"], ["mx2_sns_power", 1.4, 0.5, "m"]],
+	"two": [["mx_two_power", 0.75, 0.5, "h"], ["mx_two_down", 0.7, 0.45, "d"], ["mx2_great_combo", 0.76, 0.5, "m"], ["mx2_great_low", 0.83, 0.5, "l"]],
 }
 const SWING_CLASS := {"fists": "fists", "knife": "knife", "tyre_iron": "one", "pipe_wrench": "one", "crowbar": "one", "machete": "one",
 	"hammer": "one", "wrench": "one", "spanner": "one", "ratchet": "one",
@@ -143,6 +147,12 @@ func can_sprint() -> bool:
 
 ## The best thing to hit with that you're carrying
 ## 0.2.120: a weapon you can put in your hands (a slot): everything in WEAPONS but fists and the hand tools
+## Whether _model has a real model for it (not the plain stand-in bar)
+static func has_model(id: String) -> bool:
+	if PROC.has(id) or MODELS.has(id): return true
+	var mp := str(Items.def(id).get("model", ""))
+	return mp != "" and ResourceLoader.exists(mp)
+
 static func is_weapon(id: String) -> bool:
 	return WEAPONS.has(id) and id != "fists" and not WEAPONS[id].get("tool", false)
 
@@ -294,7 +304,7 @@ var _charge_k := 1.0             # this swing's wind-up: 1 .. 1.8 (damage and pu
 var _charge_hold := -1.0         # where in the clip the wound-up weapon's held
 ## Held: the swing's wind-up played slowly and held at the top
 func _charge_pose(w: Dictionary) -> void:
-	var opts: Array = SWINGS.get(SWING_CLASS.get(weapon, "one"), [])
+	var opts: Array = _swing_opts()
 	if opts.is_empty(): return
 	var c: Array = opts[_swing_n % opts.size()]
 	_charge_hold = -1.0
@@ -451,7 +461,7 @@ func _sweep_tick(w: Dictionary) -> void:
 			var dh := Vector2((n as Node3D).global_position.x - cam.x, (n as Node3D).global_position.z - cam.z).length()
 			look_y = cam.y + aim.y / aim_h * dh - player.global_position.y
 		var off := bf * clampf(front - float(arc[0]), 0.0, maxf(float(w.reach) - float(arc[0]) + 0.15, 0.0))
-		off.y = clampf(look_y - float(arc[1]), -0.65, 0.5)
+		off.y = clampf(look_y - float(arc[1]), -1.0, 0.7)
 		debug_off = [off, look_y, front, str(ah.get("part", "-"))]
 		var best := {}
 		var bi := -1
@@ -461,8 +471,26 @@ func _sweep_tick(w: Dictionary) -> void:
 				best = h
 				bi = i
 		if best.is_empty(): continue
-		if debug_edges.size() > 0: debug_edges[debug_edges.size() - cur.size() + bi][2] = str(best.part)
-		_land(w, n, str(best.part), best.point, cur[bi] - _edge_prev[bi])
+		# 0.2.122, predictable: the blow lands where you're looking. On a part with the crosshair, that part; else
+		# the height you're looking at on them (above the neck the head, down to the hips the body, below that the
+		# legs). The swing's own path only decides between parts at that height (an arm in the way of a body blow)
+		var part := str(best.part)
+		var want := ""
+		if not ah.is_empty(): want = str(ah.part)
+		else:
+			var r: Rig = n.rig
+			var ly := player.global_position.y + look_y
+			want = "head" if ly > r.bone_pos("Neck").y else ("chest" if ly > r.bone_pos("Hips").y else "leg")
+		if not ah.is_empty(): part = want
+		elif BAND.get(part, "m") != BAND.get(want if want != "leg" else "l_thigh", "m"):
+			if want == "leg":
+				var r2: Rig = n.rig
+				var lt := r2.bone_pos("LeftUpLeg").distance_to(best.point) < r2.bone_pos("RightUpLeg").distance_to(best.point)
+				var low := player.global_position.y + look_y < r2.bone_pos("LeftLeg").y
+				want = ("l_" if lt else "r_") + ("shin" if low else "thigh")
+			part = want
+		if debug_edges.size() > 0: debug_edges[debug_edges.size() - cur.size() + bi][2] = part
+		_land(w, n, part, best.point, cur[bi] - _edge_prev[bi])
 	_edge_prev = cur
 
 ## A blow lands on a part: the damage there, shoved the way the weapon was going (and a little the way you face)
@@ -498,6 +526,9 @@ var _frozen: Array = []
 ## and the part it hit named
 var _dbg_mesh: MeshInstance3D
 var _dbg_t := 0.0
+## which height each part's at, for aiming (h head, m body and arms, l legs)
+const BAND := {"head": "h", "chest": "m", "pelvis": "m", "l_upperarm": "m", "r_upperarm": "m", "l_forearm": "m", "r_forearm": "m",
+	"l_thigh": "l", "r_thigh": "l", "l_shin": "l", "r_shin": "l"}
 const PART_NAMES := {"head": "head", "chest": "chest", "pelvis": "hips", "l_upperarm": "left upper arm",
 	"r_upperarm": "right upper arm", "l_forearm": "left forearm", "r_forearm": "right forearm", "l_thigh": "left thigh",
 	"r_thigh": "right thigh", "l_shin": "left shin", "r_shin": "right shin"}
@@ -664,8 +695,24 @@ func _kick_land() -> void:
 			player.velocity = -dir * 2.5 + Vector3(0, 2.0, 0)
 
 ## Start the body's clip for this weapon's swing. False if there's none (then the old bent arm does it).
-func _play_swing(w: Dictionary) -> bool:
+## Where you're looking: h at a head, m at a body, l at the legs (by the camera's pitch)
+func aim_band() -> String:
+	var p := asin(clampf(_aim().y, -1.0, 1.0))
+	return "h" if p > -0.12 else ("m" if p > -0.45 else "l")
+
+func _swing_opts() -> Array:
 	var opts: Array = SWINGS.get(SWING_CLASS.get(weapon, "one"), [])
+	var b := aim_band()
+	var fit := []
+	for c in opts:
+		if player.rig.has_clip(c[0]) and (str(c[3]) == b or (b == "h" and str(c[3]) == "d")): fit.append(c)
+	if fit.is_empty():
+		for c in opts:
+			if player.rig.has_clip(c[0]): fit.append(c)
+	return fit
+
+func _play_swing(w: Dictionary) -> bool:
+	var opts: Array = _swing_opts()
 	if opts.is_empty(): return false
 	var c: Array = opts[_swing_n % opts.size()]
 	_swing_n += 1

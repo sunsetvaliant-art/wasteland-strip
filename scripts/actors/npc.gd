@@ -156,7 +156,11 @@ func _setup_zombie() -> void:
 	var strong: bool = not model_key.begins_with("zombie") and not Outfit.is_mh(model_key)
 	# (a MakeHuman person's dead skin is the shader's "pale"; the cast over the lot stays light)
 	rig.tint(Color(0.74, 0.82, 0.68) if strong else Color(0.92, 0.95, 0.9), 0.95)
-	rig.mods.head_tilt = Vector2(randf_range(-0.2, 0.2), randf_range(-0.12, 0.12))
+	# 0.2.122: upright, Dead Island style: the stoop taken out of the walk (the swing goes where you aim it), the head
+	# lolled over to one side instead
+	rig.mods.upright = 0.8
+	var side := -1.0 if randf() < 0.5 else 1.0
+	rig.mods.head_tilt = Vector2(side * randf_range(0.18, 0.38), randf_range(-0.12, 0.12))
 	gait = randf_range(0.8, 1.15)
 	limp = randf_range(0.0, 0.4)
 	var roll := randf()

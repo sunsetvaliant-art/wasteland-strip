@@ -8,8 +8,8 @@ class_name TyreDeform
 
 static var _sh := {}
 
-static func _shader(cull_off: bool) -> Shader:
-	var key := "off" if cull_off else "back"
+static func _shader(cull_off: bool, nrm := true) -> Shader:
+	var key := ("off" if cull_off else "back") + ("_n" if nrm else "")
 	if _sh.has(key): return _sh[key]
 	var s := Shader.new()
 	s.code = """
@@ -60,24 +60,21 @@ void fragment() {
 	ROUGHNESS = roughness * dot(texture(tex_rough, UV), rough_ch);
 	METALLIC = metallic * dot(texture(tex_metal, UV), metal_ch);
 	SPECULAR = specular;
-	if (use_normal) {
-		NORMAL_MAP = texture(tex_normal, UV).rgb;
-		NORMAL_MAP_DEPTH = normal_scale;
-	}
+	%s
 }
-""" % ("cull_disabled" if cull_off else "cull_back")
+""" % ["cull_disabled" if cull_off else "cull_back", "if (use_normal) { NORMAL_MAP = texture(tex_normal, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }" if nrm else ""]
 	_sh[key] = s
 	return s
 
 const CH := [Vector4(1, 0, 0, 0), Vector4(0, 1, 0, 0), Vector4(0, 0, 1, 0), Vector4(0, 0, 0, 1), Vector4(0.333, 0.333, 0.333, 0)]
 
 ## The shader's copy of a material (null if it's one we can't carry over: see-through ones, or shaders of its own)
-static func copy_of(src: Material) -> ShaderMaterial:
+static func copy_of(src: Material, nrm := true) -> ShaderMaterial:
 	if not (src is StandardMaterial3D) and not (src is ORMMaterial3D): return null
 	var b := src as BaseMaterial3D
 	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: return null
 	var m := ShaderMaterial.new()
-	m.shader = _shader(b.cull_mode == BaseMaterial3D.CULL_DISABLED)
+	m.shader = _shader(b.cull_mode == BaseMaterial3D.CULL_DISABLED, nrm)
 	m.set_shader_parameter("albedo", b.albedo_color)
 	if b.albedo_texture: m.set_shader_parameter("tex_albedo", b.albedo_texture)
 	if b.normal_enabled and b.normal_texture:
@@ -114,11 +111,14 @@ static func fit(model: Node) -> Array:
 		for i in mi.mesh.get_surface_count():
 			var src := mi.get_active_material(i)
 			if src == null: continue
-			var m: ShaderMaterial = seen.get(src.get_instance_id())
+			# (a mesh without tangents can't take a normal map: Godot warns every frame and it shades wrong)
+			var tan: bool = not (mi.mesh is ArrayMesh) or ((mi.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FORMAT_TANGENT) != 0
+			var key := "%d_%s" % [src.get_instance_id(), tan]
+			var m: ShaderMaterial = seen.get(key)
 			if m == null:
-				m = copy_of(src)
+				m = copy_of(src, tan)
 				if m == null: continue
-				seen[src.get_instance_id()] = m
+				seen[key] = m
 				mats.append(m)
 			mi.set_surface_override_material(i, m)
 	return mats

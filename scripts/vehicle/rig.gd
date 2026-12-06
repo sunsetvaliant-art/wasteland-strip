@@ -649,7 +649,7 @@ func _process(_dt: float) -> void:
 		# 0.2.120: the tread sat flat on the ground and the sidewalls bulged (TyreDeform); the old squash of the whole
 		# wheel, rim and all, is gone
 		var mats: Array = n.get("mats", [])
-		if not mats.is_empty():
+		if not mats.is_empty() and n.spin.is_inside_tree():
 			TyreDeform.pose(mats, n.spin.global_position, float(w.r), -(w.normal as Vector3) if w.contact else Vector3.DOWN, defl if w.contact else 0.0, n.pivot.global_basis.x.normalized())
 		elif not car.def.has("forks"):
 			n.pivot.basis = n.pivot.basis * Basis.from_scale(Vector3(1.0, 1.0 - defl / (float(w.r) * 2.0), 1.0))

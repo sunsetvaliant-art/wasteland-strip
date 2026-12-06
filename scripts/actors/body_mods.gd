@@ -14,6 +14,7 @@ var look_pitch := 0.0                # + = up
 var hip_yaw := 0.0                   # legs swung toward the direction of travel, chest stays put
 var hunch := 0.0                     # zombie stoop, radians
 var head_tilt := Vector2.ZERO        # zombie head loll (roll, yaw)
+var upright := 0.0                   # 0.2.122: 0..1, how much of the clip's forward stoop is taken out (zombies stand up)
 var kick := 0.0                      # 0..1: the right leg thrown out in front, the body leaning back off it
 var strike := 0.0                    # 0..1 through a swing of the right arm: wound up over the shoulder, then down across
 var air := 0.0                       # 0 on the ground .. 1 in the air (0.2.113: the jump pose below, not the old tuck)
@@ -154,10 +155,20 @@ func _lean(sk: Skeleton3D) -> void:
 		if fa >= 0: _rotate_global(sk, fa, Basis(hinge2, -0.5 * up2 * AIR_SIGN))
 		var sp2 := _bone("Spine1")
 		if sp2 >= 0: _rotate_global(sk, sp2, Basis(Vector3.UP, (0.5 - smoothstep(0.2, 0.7, strike)) * 0.7 * sin(strike * PI)))
-	if abs(look_yaw) < 0.0005 and abs(look_pitch) < 0.0005 and hunch == 0.0 and head_tilt == Vector2.ZERO:
+	if abs(look_yaw) < 0.0005 and abs(look_pitch) < 0.0005 and hunch == 0.0 and head_tilt == Vector2.ZERO and upright == 0.0:
 		return
 	if OS.get_environment("NOCHAIN") != "":
 		return
+	# 0.2.122: stand them up: how far the clip has the trunk leaning forward (hips to neck, in the skeleton's own
+	# space, the body facing +Z), that much taken back out of the spine and chest, the head kept level. A zombie that
+	# stands up straight puts its head, chest and legs where you'd expect, so a swing at a height lands there
+	var straight := 0.0
+	if upright > 0.0:
+		var hb := sk.find_bone("Hips")
+		var nb := sk.find_bone("Neck")
+		if hb >= 0 and nb >= 0:
+			var v := sk.get_bone_global_pose(nb).origin - sk.get_bone_global_pose(hb).origin
+			straight = clampf(atan2(v.z, v.y), -0.2, 1.2) * upright
 	var cum := 0.0
 	for e in LOOK_SPLIT:
 		var b: int = sk.find_bone(e[0])
@@ -166,8 +177,8 @@ func _lean(sk: Skeleton3D) -> void:
 		cum += look_yaw * float(e[1])
 		var right := Basis(up, cum) * Vector3(-1, 0, 0)     # the body faces +Z in skeleton space
 		var p: float = look_pitch * float(e[2])
-		if e[0] in ["Spine", "Chest"]: p -= hunch * 0.5
-		if e[0] == "Head": p += hunch * 0.6
+		if e[0] in ["Spine", "Chest"]: p -= hunch * 0.5 - straight * 0.5
+		if e[0] == "Head": p += hunch * 0.6 - straight * 0.85
 		var q := Basis(up, look_yaw * float(e[1])) * Basis(right, p)
 		if e[0] == "Head" and head_tilt != Vector2.ZERO:
 			q = q * Basis(Vector3(0, 0, 1), head_tilt.x) * Basis(up, head_tilt.y)

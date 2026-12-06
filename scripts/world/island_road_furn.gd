@@ -19,7 +19,7 @@ var rails: Array = []
 var by_tile := {}
 var tiles := {}
 var _meshes := {}
-var _mat: StandardMaterial3D
+var _mat: Material
 var _wire_mat: StandardMaterial3D
 var _rail_mat: StandardMaterial3D
 var _lamp_mat: StandardMaterial3D
@@ -293,10 +293,7 @@ func _finish(st: SurfaceTool, mat: Material) -> ArrayMesh:
 	return m
 
 func _make_meshes() -> void:
-	_mat = StandardMaterial3D.new()
-	_mat.vertex_color_use_as_albedo = true
-	_mat.roughness = 0.75
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat = IslandFeatures.kit_material()       # 0.2.122: textured by colour (timber, concrete, metal)
 	_wire_mat = StandardMaterial3D.new()
 	_wire_mat.albedo_color = Color(0.18, 0.18, 0.18)
 	_wire_mat.metallic = 0.6; _wire_mat.roughness = 0.5

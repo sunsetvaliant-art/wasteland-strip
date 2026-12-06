@@ -99,17 +99,55 @@ func build(r, vel: Vector3) -> void:
 		j.node_b = j.get_path_to(child)
 		joints[p[0]] = j
 
+## 0.2.122: come to rest (every part all but still for a second and a bit), it's put to sleep where it lies and the
+## skeleton posed once more and left alone. A hit, a kick or a car wakes it (push / wake, or the physics itself).
+var resting := false
+var _still := 0.0
+var _posed := false
+
 func _physics_process(dt: float) -> void:
 	age += dt
+	if not resting and age > 1.5:
+		var moving := false
+		for b in bodies.values():
+			if is_instance_valid(b) and not (b as RigidBody3D).freeze and ((b as RigidBody3D).linear_velocity.length() > 0.12 or (b as RigidBody3D).angular_velocity.length() > 0.5):
+				moving = true
+				break
+		_still = 0.0 if moving else _still + dt
+		if _still > 1.2:
+			resting = true
+			_posed = false
 	# far from the player there's no ground under it: put it to sleep where it lies
 	var main = get_tree().current_scene
+	var far := false
 	if main and "collision_centre" in main and bodies.has("pelvis"):
-		var far: bool = (bodies["pelvis"] as Node3D).global_position.distance_to(main.collision_centre) > 85.0
-		for b in bodies.values():
-			if is_instance_valid(b): b.freeze = far
+		far = (bodies["pelvis"] as Node3D).global_position.distance_to(main.collision_centre) > 85.0
+	for b in bodies.values():
+		if is_instance_valid(b) and (b as RigidBody3D).freeze != far: b.freeze = far
+	# at rest it's put to sleep (not frozen solid: a car running over it, a kick, a shot wakes it, and it's a body
+	# again); asleep it costs the physics next to nothing
+	if resting:
+		var pel = bodies.get("pelvis")
+		if not _posed or (pel != null and is_instance_valid(pel) and (pel as RigidBody3D).sleeping):
+			for b in bodies.values():
+				if is_instance_valid(b) and not (b as RigidBody3D).sleeping: (b as RigidBody3D).sleeping = true
+		elif pel != null and is_instance_valid(pel) and not (pel as RigidBody3D).sleeping:
+			wake()
+
+## Something's moved it: back to a live body
+func wake() -> void:
+	if not resting: return
+	resting = false
+	_still = 0.0
+	_posed = false
+	for b in bodies.values():
+		if is_instance_valid(b): (b as RigidBody3D).sleeping = false
 
 ## Pose the skeleton from the bodies. Bones inside a cut chain are left for the stump to crush.
 func drive(sk: Skeleton3D, skip: Dictionary) -> void:
+	if resting:
+		if _posed: return
+		_posed = true
 	var inv := sk.global_transform.affine_inverse()
 	for p in PARTS:
 		var n: String = p[0]
@@ -125,6 +163,7 @@ func part_of(body: Node) -> String:
 
 func push(part: String, impulse: Vector3, at: Vector3) -> void:
 	if bodies.has(part) and is_instance_valid(bodies[part]):
+		wake()
 		var rb: RigidBody3D = bodies[part]
 		rb.freeze = false
 		rb.apply_impulse(impulse, at - rb.global_position)
@@ -133,6 +172,7 @@ func push(part: String, impulse: Vector3, at: Vector3) -> void:
 func sever(part: String, impulse: Vector3) -> Node3D:
 	if not CHAIN.has(part) or cut.has(part) or not bodies.has(part):
 		return null
+	wake()
 	var chain: Array = CHAIN[part]
 	if joints.has(part) and is_instance_valid(joints[part]):
 		joints[part].queue_free()

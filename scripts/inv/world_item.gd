@@ -18,7 +18,7 @@ static func spawn(parent: Node, stacks: Array, pos: Vector3, vel := Vector3.ZERO
 	var vis: Node3D
 	var box := Vector3(0.3, 0.12, 0.3)
 	var tm: Node3D = null
-	if d.kind != "gun" and not (d.has("model") and ResourceLoader.exists(d.model)): tm = ToolModels.make(str(s.id))
+	if d.kind != "gun" and not (Melee.is_weapon(str(s.id)) and Melee.has_model(str(s.id))) and not (d.has("model") and ResourceLoader.exists(d.model)): tm = ToolModels.make(str(s.id))
 	if d.kind == "gun":
 		var g := Gun.new()
 		rb.add_child(g)
@@ -27,6 +27,14 @@ static func spawn(parent: Node, stacks: Array, pos: Vector3, vel := Vector3.ZERO
 		g.set_process(false)
 		vis = g
 		box = Vector3(0.1, 0.15, float(g.def.len))
+	elif Melee.is_weapon(str(s.id)) and Melee.has_model(str(s.id)):
+		# 0.2.122: a melee weapon as it's held, at its real length (the made-in-code ones were a little box)
+		vis = Node3D.new()
+		var mm := Melee._model(str(s.id))
+		vis.add_child(mm)
+		var bbm := _aabb(mm)
+		mm.position -= bbm.get_center()
+		box = bbm.size
 	elif d.has("model") and ResourceLoader.exists(d.model):
 		var raw: Node3D = (load(d.model) as PackedScene).instantiate()
 		vis = Node3D.new()

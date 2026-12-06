@@ -37,8 +37,8 @@ void fragment() {
 	// white water: the steep runs, broken up by the foam noise streaming down
 	float fn = texture(foam_tex, vec2(UV.x / 3.0, (UV.y - TIME * speed * 1.3) / 5.0)).r;
 	float fn2 = texture(foam_tex, vec2(UV.x / 1.3, (UV.y - TIME * speed * 1.8) / 2.2)).r;
-	float white = smoothstep(0.15, 0.6, steep) * smoothstep(0.35, 0.75, fn * 0.6 + fn2 * 0.6);
-	white = max(white, smoothstep(0.55, 0.9, steep) * 0.85);
+	// (0.2.122: broken white only, streaks and patches: a long steep reach used to go solid white, like snow)
+	float white = smoothstep(0.15, 0.7, steep) * smoothstep(0.45, 0.85, fn * 0.6 + fn2 * 0.6) * 0.85;
 	float edge = smoothstep(0.004, 0.03, vdep) * (1.0 - smoothstep(0.0, 0.25, thick)) * (0.5 + 0.5 * fn2) * near;
 	float foam = clamp(white + edge * 0.5, 0.0, 1.0);
 	ALBEDO = mix(col, vec3(0.88, 0.9, 0.88), foam);

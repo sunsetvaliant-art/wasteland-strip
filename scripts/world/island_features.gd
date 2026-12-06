@@ -20,7 +20,7 @@ extends Node3D
 ## pieces of ~300 m so the far ones are culled.
 
 var main
-var _vc: StandardMaterial3D
+var _vc: Material
 var _glow: StandardMaterial3D
 var _beam: Node3D
 var _beam_mat: StandardMaterial3D
@@ -115,10 +115,7 @@ func setup(m) -> void:
 		return
 	var list = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(list) != TYPE_ARRAY: return
-	_vc = StandardMaterial3D.new()
-	_vc.vertex_color_use_as_albedo = true
-	_vc.roughness = 0.8
-	_vc.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_vc = IslandFeatures.kit_material()
 	_glow = StandardMaterial3D.new()
 	_glow.vertex_color_use_as_albedo = true
 	_glow.emission_enabled = true
@@ -816,3 +813,15 @@ func _marine_roots() -> Array:
 	for st in d.get("structures", []):
 		out.append(Vector3(float(st.a[0]), 0, float(st.a[2])))
 	return out
+
+## 0.2.122: the textured material for built-in-code structures (shaders/kit.gdshader)
+static var _kit_mat: ShaderMaterial
+static func kit_material() -> ShaderMaterial:
+	if _kit_mat: return _kit_mat
+	_kit_mat = ShaderMaterial.new()
+	_kit_mat.shader = load("res://shaders/kit.gdshader")
+	var P := "res://assets/ph/tex/"
+	_kit_mat.set_shader_parameter("wood_alb", load(P + "wood_floor_deck/wood_floor_deck_diffuse.jpg"))
+	_kit_mat.set_shader_parameter("conc_alb", load(P + "concrete_floor_worn_001/concrete_floor_worn_001_diffuse.jpg"))
+	_kit_mat.set_shader_parameter("metal_alb", load(P + "rusty_metal_sheet/rusty_metal_sheet_diffuse.jpg"))
+	return _kit_mat
