@@ -80,8 +80,9 @@ def main():
     w["hill_earth"] = (shrub * 0.5 + trees * 0.25 * smoothstep(0.35, 0.8, slope) + bare * 0.4) * (1 - beach) + 0.04
     w["mossy_rock"] = steep * 1.2 + bare * 0.8 * smoothstep(0.3, 0.7, slope)
     w["paddock_soil"] = built * 0.6
-    w["sand"] = beach * smoothstep(0.6, 1.4, h) * 1.5
-    w["wet_sand"] = beach * (1 - smoothstep(0.6, 1.4, h)) * 1.5
+    # (0.2.127: the wet band only as high as the run-up reaches, ~0.5 m above the sea; dry sand above it)
+    w["sand"] = beach * smoothstep(0.35, 0.75, h) * 1.5
+    w["wet_sand"] = beach * (1 - smoothstep(0.35, 0.75, h)) * 1.5
     w["wet_mud"] = (mang + wetl) * 1.3
     w["river_mud"] = water * land * 1.2
     # the sea floor: sand, a little rock off the steep shores
@@ -103,7 +104,7 @@ def main():
     w["paddock_soil"] = w["paddock_soil"] + salt * 0.4
     # the features: dry sandy creek beds, the rocky shores and platforms, mangrove mud, reef flats, lawns in town
     cb = blur(F["creekbed"], 1.0) * land
-    rs = blur(F["rockshore"], 1.5); ms = blur(F["mudshore"], 1.5); rf = blur(F["reefflat"], 2.0) * sea
+    rs = blur(F["rockshore"], 1.5); ms = blur(F["mudshore"], 1.5); rf = blur(F["reefflat"], 4.0) * sea * 0.55
     tw = blur(F["built"], 2.0) * land
     w["sand"] = w["sand"] * (1 - rs * 0.8) * (1 - ms * 0.8) + cb * 1.6
     w["wet_sand"] = w["wet_sand"] * (1 - rs * 0.8) * (1 - ms * 0.8)
@@ -111,7 +112,12 @@ def main():
     w["wet_mud"] = w["wet_mud"] + ms * 1.6
     w["rough_grass"] = w["rough_grass"] + tw * 0.9
     w["forest_floor"] = w["forest_floor"] * (1 - tw * 0.7) * (1 - cb * 0.7)
-    for k in w: w[k] = np.clip(w[k] * (1 + 0.15 * nz), 0, None)
+    # 0.2.127: the beach is sand: nothing else (grass, town lawns, leaf litter) speckled over it
+    bz = blur(beachz & ~F["rockshore"], 1.2)
+    for k in w:
+        if k not in ("sand", "wet_sand"): w[k] = w[k] * (1 - bz * 0.95)
+    # (and the speckle noise on land only: under the water it made blotches)
+    for k in w: w[k] = np.clip(w[k] * (1 + 0.15 * nz * land), 0, None)
     names = list(w)
     stack = np.stack([w[k] for k in names])
     order = np.argsort(-stack, axis=0)

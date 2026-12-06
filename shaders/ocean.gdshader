@@ -68,6 +68,7 @@ float vnoise(vec2 p) {
 varying vec3 wpos;
 varying vec3 wnrm;
 varying float v_foam;
+varying float v_swash;     // 0.2.127: where this spot is in the run-up: 0 the bore just arrived ... 1 drained away
 varying float v_d;
 varying float v_dep;
 
@@ -106,6 +107,7 @@ void vertex() {
 	vec3 n = vec3(0.0, 1.0, 0.0);
 	float foam = 0.0;
 	v_open = 0.0;
+	v_swash = 1.0;
 	if (!is_far) {
 		// open ocean: Gerstner, fading as it comes into the shallows (the surf takes over) and with distance from
 		// the camera for the short ones (the grid gets coarse)
@@ -159,8 +161,17 @@ void vertex() {
 		// the swash at the very edge: a slow heave up and back the sand
 		// 0.2.120: and the run-up behind each broken wave, washing up the sand and draining back (it moves the
 		// water's edge a metre or two up and down the beach, so it doesn't sit along the ground's 5 m facets)
-		float sw = 0.07 * sin(t * 0.78 + q.y * 0.0021) + 0.05 * sin(t * 0.41 + q.x * 0.0017 + 1.3);
-		sw += 0.10 * swell * smoothstep(0.2, 0.9, sin(t * 0.7 + 0.5 * sqrt(max(d, 0.0)) * 6.2831 / 9.0 + q.x * 0.001));
+		// 0.2.127 (after Crest's shoreline: the foam is made where the wave breaks and runs up, then it thins and fades as
+		// the water drains): each broken wave's bore runs up the sand fast, hangs, and drains back slowly. Its height
+		// with the swell and the beach's exposure; the waves arrive later the further in, and not all along the
+		// beach at once
+		float per = 9.0;
+		float ph = fract(t / per - sqrt(max(d, 0.0)) / 9.0 + q.x * 0.0011 + q.y * 0.0007 + 0.15 * sin(q.x * 0.013 + q.y * 0.009));
+		float rise = smoothstep(0.0, 0.12, ph);
+		float drain = pow(1.0 - smoothstep(0.12, 1.0, ph), 1.6);
+		float runup = (0.18 + 0.34 * swell * expo) * rise * drain;
+		float sw = runup - 0.06 + 0.04 * sin(t * 0.41 + q.x * 0.0017 + 1.3);
+		v_swash = ph;
 		disp.y += sw * (1.0 - smoothstep(0.0, 25.0, d));
 	}
 	VERTEX += disp;
@@ -223,11 +234,16 @@ void fragment() {
 	float fn2 = texture(foam_tex, mod(q, 4096.0) / 11.0 - vec2(t * 0.01, t * 0.015)).r;
 	float lace = smoothstep(0.38, 0.8, fn2) * (0.4 + 0.6 * fn);
 	float surfzone = smoothstep(0.0, 2.0, sd_d) * (1.0 - smoothstep(30.0, 160.0, sd_d)) * smoothstep(0.2, 1.2, 2.5 - sd_dep);
-	float white = clamp(v_foam * 1.3 + surfzone * 0.45 * lace * swell, 0.0, 1.0);
+	// (0.2.127: the lace over the surf zone comes and goes with the broken waves instead of sitting there)
+	float white = clamp(v_foam * 1.3 + surfzone * 0.18 * lace * swell * (0.3 + 0.7 * smoothstep(0.05, 0.5, v_foam)), 0.0, 1.0);
 	// 0.2.120: a wider soft edge (the 5 m facets of the ground used to show as a hard zig-zag where the water met it)
 	// with a band of thin foam and wet glaze along it
 	float edge = smoothstep(0.004, 0.05, vdep) * (1.0 - smoothstep(0.1, 0.32, vdep)) * fade;
-	float foam = clamp(white * (0.55 + 0.6 * lace) + edge * (0.55 + 0.6 * fn), 0.0, 1.0);
+	// 0.2.127: the edge's foam is the run-up's: bright and thick as the bore arrives, breaking into lace as it drains,
+	// gone by the time the next one comes (it used to be a white line that never changed)
+	float age = v_swash;
+	float edge_foam = edge * (1.0 - smoothstep(0.35, 0.95, age)) * mix(1.0, lace * 1.6, smoothstep(0.08, 0.6, age));
+	float foam = clamp(white * (0.55 + 0.6 * lace) + edge_foam * (0.6 + 0.5 * fn), 0.0, 1.0);
 	// (0.2.122: the FFT's foam only where its waves really fold: it was a blotchy white sheet over the shallows)
 	foam = max(foam, smoothstep(0.45, 1.2, fg.z * 0.75) * lace * 0.55);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);

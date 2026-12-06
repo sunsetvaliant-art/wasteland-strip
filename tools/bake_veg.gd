@@ -35,10 +35,19 @@ const GEN := {"spottedgum0": ["spottedgum_0", 26.0], "spottedgum1": ["spottedgum
 	"greymangrove0": ["greymangrove_0", 6.5], "rivermangrove0": ["rivermangrove_0", 3.2], "redmangrove0": ["redmangrove_0", 7.0], "pneu0": ["pneu_0", 0.3],
 	# 0.2.102: the island
 	"fanpalm0": ["fanpalm_0", 7.5], "blackbean0": ["blackbean_0", 26.0], "beachalmond0": ["beachalmond_0", 13.0],
-	"ginger0": ["ginger_0", 2.0], "liana0": ["liana_0", 17.0], "climber0": ["climber_0", 12.0]}
+	"ginger0": ["ginger_0", 2.0], "liana0": ["liana_0", 17.0], "climber0": ["climber_0", 12.0],
+	# 0.2.127: Magnetic Island
+	"bloodwood0": ["bloodwood_0", 18.0], "moretonash0": ["moretonash_0", 22.0], "kapok0": ["kapok_0", 7.0],
+	"burdekinplum0": ["burdekinplum_0", 13.0], "cycad0": ["cycad_0", 2.4], "livistona0": ["livistona_0", 12.0],
+	"kangaroograss0": ["kangaroograss_0", 0.9], "speargrass0": ["speargrass_0", 1.0], "samphire0": ["samphire_0", 0.35],
+	"saltcouch0": ["saltcouch_0", 0.25]}
 
 # the generated trees' textures, shared by all of them (the glbs' own copies are dropped once baked)
-const GEN_TEX := {"fanpalm": ["bark_palm", "fan_frond"], "blackbean": ["bark_fig", "blackbean_leaf"], "beachalmond": ["bark_mango", "almond_leaf"],
+const GEN_TEX := {"bloodwood": ["bark_bloodwood", "bloodwood_leaf"], "moretonash": ["bark_moretonash", "eucalypt_leaf"],
+	"kapok": ["bark_kapok", "kapok_leaf"], "burdekinplum": ["bark_plum", "plum_leaf"], "cycad": ["bark_grasstree", "palm_frond"],
+	"livistona": ["bark_palm", "fan_frond"], "kangaroograss": ["bark_grasstree", "blade_kangaroo"], "speargrass": ["bark_grasstree", "blade_spear"],
+	"samphire": ["bark_grasstree", "blade_samphire"], "saltcouch": ["bark_grasstree", "blade_couch"],
+"fanpalm": ["bark_palm", "fan_frond"], "blackbean": ["bark_fig", "blackbean_leaf"], "beachalmond": ["bark_mango", "almond_leaf"],
 	"ginger": ["bark_banana", "banana_frond"], "liana": ["bark_vine", "vine_leaf"], "climber": ["bark_vine", "vine_leaf"],"spottedgum": ["bark_spotted", "eucalypt_leaf"], "ghostgum": ["bark_ghost", "eucalypt_leaf"],
 	"redgum": ["bark_redgum", "eucalypt_leaf"], "paperbark": ["bark_paper", "paperbark_leaf"],
 	"tallowwood": ["bark_tallow", "eucalypt_leaf"], "brushbox": ["bark_brushbox", "brushbox_leaf"], "camphor": ["bark_camphor", "camphor_leaf"],

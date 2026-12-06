@@ -73,6 +73,11 @@ KINDS = {
     "vine": dict(L=(0.12, 0.17), WR=(0.75, 0.9), hang="down", curve=0.05, n=14, tw=4, col=(0.17, 0.31, 0.11), seg=0.07, alt=((0.32, 0.46, 0.16), 0.15)),
     "almond": dict(L=(0.22, 0.3), WR=(0.48, 0.56), hang="out", curve=0.04, n=10, tw=4, col=(0.26, 0.42, 0.16), seg=0.07, alt=((0.74, 0.28, 0.12), 0.1)),
     "blackbean": dict(L=(0.11, 0.15), WR=(0.3, 0.36), hang="out", curve=0.08, n=22, tw=5, col=(0.11, 0.22, 0.08), seg=0.06),
+    # 0.2.127: Magnetic Island: the bloodwoods' long dull leaves; kapok's lobed leaves and big yellow flowers; the
+    # Burdekin plum's dark glossy leaflets and purple-black fruit
+    "bloodwood": dict(L=(0.13, 0.19), WR=(0.16, 0.22), hang="down", curve=0.18, n=20, tw=5, col=(0.27, 0.36, 0.2), seg=0.06, alt=((0.48, 0.34, 0.22), 0.05)),
+    "kapok": dict(L=(0.12, 0.17), WR=(0.75, 0.9), hang="out", curve=0.0, n=8, tw=4, col=(0.34, 0.46, 0.2), seg=0.07, fl=((0.97, 0.82, 0.12), 4, 0.045, "star", (0.9, 0.55, 0.1))),
+    "plum": dict(L=(0.09, 0.13), WR=(0.32, 0.4), hang="out", curve=0.06, n=24, tw=5, col=(0.12, 0.23, 0.08), seg=0.055, fl=((0.28, 0.12, 0.26), 5, 0.02, "cluster", None)),
 }
 
 
@@ -362,8 +367,20 @@ def _finish(name, col, hgt, W, H, seed):
     save(name, np.clip(rgb, 0, 1), al, normal_from_h(np.asarray(hgt).astype(np.float32) / 255.0, 5.0))
 
 
+BLADES = {     # 0.2.127: the dry tropics' grasses: (blade colour, tip colour, seed heads: colour or None)
+    "blade": ((0.34, 0.46, 0.2), None, None),
+    "blade_kangaroo": ((0.42, 0.44, 0.2), (0.62, 0.36, 0.18), (0.52, 0.26, 0.14)),     # Themeda: rusty red spikelets
+    "blade_spear": ((0.46, 0.48, 0.22), (0.7, 0.6, 0.32), (0.22, 0.15, 0.1)),           # black spear grass: dark twisted awns
+    "blade_samphire": ((0.42, 0.46, 0.22), (0.62, 0.3, 0.22), None),                    # samphire: fleshy, reddening
+    "blade_couch": ((0.38, 0.48, 0.3), (0.55, 0.58, 0.4), None),                        # salt couch: fine, grey-green
+}
+
+
 def frond(name, kind, seed):
     r = np.random.default_rng(seed)
+    blade = None
+    if kind.startswith("blade"):
+        blade = BLADES.get(kind, BLADES["blade"]); kind = "blade"
     if kind == "fan":
         W = H = 1024
     elif kind in ("strap", "blade"):
@@ -457,7 +474,7 @@ def frond(name, kind, seed):
         # a few long thin grass blades side by side (grass trees, tussocks, lomandra)
         for k in range(5):
             xx = Wp * (0.15 + 0.7 * k / 4) + r.uniform(-Wp * 0.04, Wp * 0.04)
-            base = np.array([0.34, 0.46, 0.2]) * r.uniform(0.8, 1.15)
+            base = np.array(blade[0]) * r.uniform(0.8, 1.15)
             ww = Wp * r.uniform(0.07, 0.11)
             pts_l, pts_r = [], []
             bend = r.uniform(-0.08, 0.08) * Wp
@@ -467,10 +484,19 @@ def frond(name, kind, seed):
                 y = Hp * (1 - t * r.uniform(0.92, 1.0))
                 x = xx + bend * t * t
                 pts_l.append((x - w, y)); pts_r.append((x + w, y))
-            tip = np.clip(base * np.array([1.4, 1.15, 0.8]), 0, 1)
+            tip = np.clip(base * np.array([1.4, 1.15, 0.8]), 0, 1) if blade[1] is None else np.array(blade[1]) * r.uniform(0.85, 1.1)
             c = tuple(int(v * 255) for v in base) + (255,)
             dc.polygon(pts_l + pts_r[::-1], fill=c); dh.polygon(pts_l + pts_r[::-1], fill=int(r.uniform(150, 230)))
-            dc.line([pts_l[22], pts_l[-1]], fill=tuple(int(v * 255) for v in tip) + (255,), width=max(1, int(ww * 0.3)))
+            dc.line([pts_l[22], pts_l[-1]], fill=tuple(int(np.clip(v, 0, 1) * 255) for v in tip) + (255,), width=max(1, int(ww * 0.3)))
+            if blade[2] is not None and k % 2 == 0:
+                # a seed head at the tip: spikelets (and their awns) off a thin stalk
+                hx, hy = pts_l[-1][0] + ww * 0.5, pts_l[-1][1]
+                hc = tuple(int(v * 255 * r.uniform(0.85, 1.1)) for v in blade[2]) + (255,)
+                for q in range(9):
+                    yy = hy + Hp * 0.012 * q
+                    sd = 1 if q % 2 else -1
+                    dc.line([(hx, yy), (hx + sd * Wp * 0.09, yy - Hp * 0.02)], fill=hc, width=max(2, int(Wp * 0.03)))
+                    dh.line([(hx, yy), (hx + sd * Wp * 0.09, yy - Hp * 0.02)], fill=200, width=max(2, int(Wp * 0.03)))
     elif kind == "fan":
         base = np.array([0.30, 0.44, 0.2])
         ox, oy = Wp / 2, Hp * 0.62
@@ -574,3 +600,15 @@ if __name__ == "__main__":
         leaf_atlas(nm, kd, sd)
     bark("bark_vine", 173, (0.33, 0.27, 0.20), [((0.25, 0.20, 0.15), 0.5), ((0.42, 0.36, 0.27), 0.62)], 6, 0.9, 0.5)
     print("0.2.102 textures done")
+    # 0.2.127: Magnetic Island's own
+    for nm, kd, sd in (("bloodwood_leaf", "bloodwood", 175), ("kapok_leaf", "kapok", 177), ("plum_leaf", "plum", 179)):
+        leaf_atlas(nm, kd, sd)
+    for nm, sd in (("blade_kangaroo", 181), ("blade_spear", 183), ("blade_samphire", 185), ("blade_couch", 187)):
+        frond(nm, nm, sd)
+    # bloodwood: brown tessellated (rough, plated) the whole way up; Moreton Bay ash: the same "stocking" low down,
+    # smooth white above (the plating is in the colour); kapok: smooth grey-brown; Burdekin plum: dark, flaky
+    bark("bark_bloodwood", 189, (0.42, 0.30, 0.22), [((0.30, 0.21, 0.15), 0.5), ((0.52, 0.38, 0.28), 0.62)], 2, 0.3, 0.9)
+    bark("bark_moretonash", 191, (0.86, 0.84, 0.78), [((0.70, 0.68, 0.64), 0.6), ((0.42, 0.36, 0.3), 0.74)], 8, 0.12, 0.12)
+    bark("bark_kapok", 193, (0.52, 0.48, 0.42), [((0.44, 0.41, 0.36), 0.55)], 8, 0.15, 0.1)
+    bark("bark_plum", 195, (0.30, 0.28, 0.25), [((0.22, 0.20, 0.18), 0.5), ((0.4, 0.37, 0.33), 0.62)], 3, 0.5, 0.6)
+    print("0.2.127 textures done")

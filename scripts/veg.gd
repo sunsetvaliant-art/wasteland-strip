@@ -63,6 +63,9 @@ const DEF := {
 	"greymangrove0": {}, "rivermangrove0": {}, "redmangrove0": {}, "pneu0": {},
 	# 0.2.102: the island's own: fan palms, black bean, beach almond, ginger; the vines go with their trees (VINE_HOST)
 	"fanpalm0": {"wet": 0.25}, "blackbean0": {}, "beachalmond0": {"beach": 0.35}, "ginger0": {"under": 0.15},
+	# 0.2.127: Magnetic Island's own (tools/trees/gen_trees.py; placed by the FOREST "m_*" tables only)
+	"bloodwood0": {}, "moretonash0": {}, "kapok0": {}, "burdekinplum0": {}, "cycad0": {}, "livistona0": {},
+	"kangaroograss0": {}, "speargrass0": {}, "samphire0": {}, "saltcouch0": {},
 	"liana0": {}, "climber0": {},
 	"bush1": {}, "shrub1": {}, "shrub4": {}, "weed": {},
 }
@@ -93,38 +96,40 @@ const FOREST := {
 	"littoral": {"beachalmond0": 0.5, "pandanus0": 0.5, "casuarina0": 0.45, "cottonwood0": 0.4, "coconut0": 0.35, "cabbagepalm0": 0.15, "fig0": 0.08,
 		"lillypilly0": 0.08, "banksia0": 0.1},
 	# 0.2.126: Magnetic Island (the dry tropics), from Queensland's regional ecosystem map: open woodland of grey
-	# ironbark, bloodwoods and Moreton Bay ash (spotted gum and ghost gum stand in) with she-oak and cabbage palms;
+	# ironbark, bloodwoods and Moreton Bay ash with she-oak, kapok and the weeping fan palm (0.2.127: their own models);
 	# low woodland and shrubland on the granite (brush box, acacia scrub); brush box closed forest; semi-evergreen vine
 	# thicket in the gullies (figs, kurrajongs, hoop pines over it); hoop pines among the boulders; poplar gum and red
 	# gum on the creek flats; Moreton Bay ash, she-oak, pandanus behind the beaches; tea-tree in the swamps
-	"m_ironbark": {"ironbark0": 0.45, "spottedgum0": 0.35, "spottedgum1": 0.3, "ghostgum0": 0.25, "ghostgum1": 0.15, "redgum1": 0.12,
-		"casuarina0": 0.12, "cabbagepalm0": 0.05},
-	"m_lowwood": {"brushbox0": 0.4, "ironbark0": 0.2, "spottedgum1": 0.15, "lillypilly0": 0.15, "casuarina0": 0.12, "ghostgum0": 0.1,
-		"fig0": 0.04, "hooppine0": 0.04},
+	"m_ironbark": {"ironbark0": 0.45, "bloodwood0": 0.4, "moretonash0": 0.3, "redgum1": 0.1, "casuarina0": 0.12, "livistona0": 0.05,
+		"kapok0": 0.04},
+	"m_lowwood": {"brushbox0": 0.35, "burdekinplum0": 0.2, "ironbark0": 0.15, "bloodwood0": 0.12, "kapok0": 0.12, "lillypilly0": 0.1,
+		"casuarina0": 0.1, "hooppine0": 0.04, "fig0": 0.03},
 	"m_brushbox": {"brushbox0": 0.85, "lillypilly0": 0.12, "casuarina0": 0.08, "ironbark0": 0.05},
-	"m_vine": {"fig0": 0.4, "lillypilly0": 0.45, "flametree0": 0.3, "hooppine0": 0.25, "cabbagepalm0": 0.12, "brushbox0": 0.1,
-		"cottonwood0": 0.05},
-	"m_hooppine": {"hooppine0": 0.8, "fig0": 0.15, "brushbox0": 0.12, "lillypilly0": 0.1, "flametree0": 0.06},
-	"m_alluvial": {"redgum0": 0.4, "redgum1": 0.35, "spottedgum0": 0.25, "ghostgum0": 0.25, "paperbark0": 0.15, "casuarina0": 0.15,
+	"m_vine": {"fig0": 0.35, "burdekinplum0": 0.35, "lillypilly0": 0.3, "flametree0": 0.25, "hooppine0": 0.25, "kapok0": 0.1,
+		"livistona0": 0.05, "cottonwood0": 0.04},
+	"m_hooppine": {"hooppine0": 0.8, "fig0": 0.15, "brushbox0": 0.12, "burdekinplum0": 0.08, "lillypilly0": 0.08, "flametree0": 0.06},
+	"m_alluvial": {"redgum0": 0.35, "redgum1": 0.3, "bloodwood0": 0.3, "moretonash0": 0.3, "paperbark0": 0.15, "casuarina0": 0.15,
 		"pandanus0": 0.08, "fig0": 0.04},
-	"m_beach": {"ghostgum0": 0.35, "casuarina0": 0.45, "pandanus0": 0.35, "beachalmond0": 0.25, "cottonwood0": 0.25, "paperbark1": 0.15,
+	"m_beach": {"moretonash0": 0.4, "casuarina0": 0.45, "pandanus0": 0.35, "beachalmond0": 0.25, "cottonwood0": 0.25, "paperbark1": 0.15,
 		"coconut0": 0.04},
 	"m_teatree": {"paperbark0": 0.6, "paperbark1": 0.55, "bottlebrush0": 0.25, "pandanus0": 0.2, "casuarina0": 0.1},
 	"m_saltmarsh": {"greymangrove0": 0.05},
-	"m_grass": {"ghostgum0": 0.3, "redgum1": 0.2, "ironbark0": 0.15, "mango0": 0.05},
-	"m_town": {"mango0": 0.3, "poinciana0": 0.3, "frangipani0": 0.25, "coconut0": 0.2, "fig0": 0.1, "ghostgum0": 0.15, "brushbox0": 0.1,
+	"m_grass": {"moretonash0": 0.3, "bloodwood0": 0.2, "ironbark0": 0.15, "mango0": 0.04},
+	"m_town": {"mango0": 0.3, "poinciana0": 0.3, "frangipani0": 0.25, "coconut0": 0.2, "fig0": 0.1, "moretonash0": 0.15, "brushbox0": 0.1,
 		"bottlebrush0": 0.1},
-	# their understoreys: kangaroo and black spear grass tussocks, grass trees, cycads, acacia shrubs, lantana
-	"under_m_ironbark": {"tussock0": 1.2, "bladygrass0": 0.5, "grasstree0": 0.4, "burrawang0": 0.3, "brushshrub0": 0.25, "lantana0": 0.15, "log0": 0.25},
-	"under_m_lowwood": {"brushshrub0": 1.0, "tussock0": 0.7, "grasstree0": 0.45, "burrawang0": 0.3, "lantana0": 0.2, "log0": 0.2},
+	# their understoreys: kangaroo and black spear grass tussocks, grass trees, the native cycad, acacia shrubs, lantana;
+	# samphire and salt couch on the salt flats
+	"under_m_ironbark": {"kangaroograss0": 1.0, "speargrass0": 0.9, "tussock0": 0.3, "grasstree0": 0.4, "cycad0": 0.3, "brushshrub0": 0.25,
+		"lantana0": 0.15, "log0": 0.25},
+	"under_m_lowwood": {"brushshrub0": 1.0, "speargrass0": 0.6, "kangaroograss0": 0.3, "grasstree0": 0.45, "cycad0": 0.3, "lantana0": 0.2, "log0": 0.2},
 	"under_m_brushbox": {"brushshrub0": 0.9, "grasstree0": 0.7, "lomandra0": 0.25, "log0": 0.35},
-	"under_m_vine": {"brushshrub0": 0.7, "lomandra0": 0.4, "groundfern0": 0.3, "log0": 0.5, "burrawang0": 0.2},
-	"under_m_hooppine": {"brushshrub0": 0.6, "grasstree0": 0.4, "tussock0": 0.4, "lomandra0": 0.2, "log0": 0.3},
-	"under_m_alluvial": {"tussock0": 1.2, "bladygrass0": 0.7, "lomandra0": 0.25, "lantana0": 0.2, "log0": 0.3},
+	"under_m_vine": {"brushshrub0": 0.7, "lomandra0": 0.4, "groundfern0": 0.3, "log0": 0.5, "cycad0": 0.2},
+	"under_m_hooppine": {"brushshrub0": 0.6, "grasstree0": 0.4, "speargrass0": 0.4, "cycad0": 0.25, "lomandra0": 0.2, "log0": 0.3},
+	"under_m_alluvial": {"speargrass0": 0.8, "kangaroograss0": 0.7, "bladygrass0": 0.6, "lomandra0": 0.25, "lantana0": 0.2, "log0": 0.3},
 	"under_m_beach": {"spinifex0": 0.8, "lomandra0": 0.5, "bladygrass0": 0.4, "brushshrub0": 0.3},
 	"under_m_teatree": {"lomandra0": 0.8, "tussock0": 0.6, "bladygrass0": 0.5},
-	"under_m_saltmarsh": {"tussock0": 0.3},
-	"under_m_grass": {"tussock0": 1.3, "bladygrass0": 0.8, "lantana0": 0.3},
+	"under_m_saltmarsh": {"samphire0": 1.0, "saltcouch0": 1.2},
+	"under_m_grass": {"speargrass0": 1.0, "kangaroograss0": 0.9, "bladygrass0": 0.6, "lantana0": 0.3},
 	"under_m_town": {"brushshrub0": 0.4, "lomandra0": 0.3},
 	# under the trees
 	"under_rain": {"groundfern0": 2.6, "elephantear0": 0.9, "brushshrub0": 0.35, "log0": 0.45, "lomandra0": 0.15},
@@ -143,14 +148,14 @@ const TREES := ["jungle", "island1", "rubberfig", "ghostgum", "tree2", "coconut"
 	"bangalow0", "cabbagepalm0", "coconut0", "treefern0", "pandanus0",
 	"scribblygum0", "ironbark0", "blackbutt0", "swampmahogany0", "hooppine0", "lillypilly0", "flametree0", "mango0",
 	"frangipani0", "bottlebrush0", "macadamia0", "banana0", "bamboo0", "greymangrove0", "rivermangrove0", "redmangrove0",
-	"fanpalm0", "blackbean0", "beachalmond0", "liana0", "climber0"]
+	"fanpalm0", "blackbean0", "beachalmond0", "liana0", "climber0", "bloodwood0", "moretonash0", "kapok0", "burdekinplum0", "livistona0"]
 const ISLAND_ONLY := ["fanpalm0", "blackbean0", "beachalmond0", "ginger0", "liana0", "climber0"]
 ## 0.2.102: trees the island's vines grow on: [trunk radius at the foot, height] of the generated tree (the climber is
 ## wound round a 0.5 m trunk; the liana's 17 m)
 const VINE_HOST := {"fig0": [1.05, 20.0], "lillypilly0": [0.3, 10.0], "flametree0": [0.36, 12.0], "brushbox0": [0.5, 22.0],
 	"blackbean0": [0.62, 26.0], "camphor0": [0.62, 16.0], "tallowwood0": [0.6, 30.0], "hooppine0": [0.5, 30.0],
 	"bangalow0": [0.0, 16.0], "cabbagepalm0": [0.0, 20.0], "fanpalm0": [0.0, 7.5]}
-const SMALL := ["ginger0", "groundfern0", "elephantear0", "brushshrub0", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
+const SMALL := ["cycad0", "kangaroograss0", "speargrass0", "samphire0", "saltcouch0", "ginger0", "groundfern0", "elephantear0", "brushshrub0", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
 
 var terrain: Terrain3D
 var mask: Image
@@ -296,9 +301,9 @@ func setup(t: Terrain3D) -> void:
 	if magnetic:
 		# 0.2.126: the trees out of the forest on Magnetic: no bananas and bamboo in its swamps, its own open and beach trees
 		var mg := {"wet": {"paperbark0": 0.6, "paperbark1": 0.55, "pandanus0": 0.3, "bottlebrush0": 0.2, "casuarina0": 0.2},
-			"open": {"ghostgum0": 0.4, "ghostgum1": 0.3, "redgum0": 0.2, "redgum1": 0.2, "ironbark0": 0.15, "spottedgum0": 0.15, "casuarina0": 0.06},
-			"beach": {"casuarina0": 0.5, "pandanus0": 0.45, "beachalmond0": 0.35, "cottonwood0": 0.3, "ghostgum0": 0.25, "paperbark0": 0.12, "coconut0": 0.06},
-			"town": {"mango0": 0.3, "poinciana0": 0.3, "frangipani0": 0.25, "coconut0": 0.2, "fig0": 0.1, "brushbox0": 0.15, "bottlebrush0": 0.12, "ghostgum0": 0.1}}
+			"open": {"moretonash0": 0.4, "bloodwood0": 0.3, "redgum0": 0.2, "redgum1": 0.2, "ironbark0": 0.15, "casuarina0": 0.06},
+			"beach": {"casuarina0": 0.5, "pandanus0": 0.45, "beachalmond0": 0.35, "cottonwood0": 0.3, "moretonash0": 0.25, "paperbark0": 0.12, "coconut0": 0.06},
+			"town": {"mango0": 0.3, "poinciana0": 0.3, "frangipani0": 0.25, "coconut0": 0.2, "fig0": 0.1, "brushbox0": 0.15, "bottlebrush0": 0.12, "moretonash0": 0.1}}
 		for g in mg:
 			groups[g] = []
 			for k in mg[g]:

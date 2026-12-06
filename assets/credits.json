@@ -702,5 +702,11 @@
   "author": "State of Queensland (Department of Environment; Queensland Herbarium)",
   "license": "CC BY 4.0",
   "url": "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Biota/RegionalEcosystemMapping/MapServer"
+ },
+ "ph_sand_03_damp_beach_sand_gravelly_sand": {
+  "title": "Sand 03, Damp Beach Sand, Gravelly Sand (beach sand, the wet band, Magnetic's decomposed granite tracks) (0.2.127)",
+  "author": "Poly Haven",
+  "license": "CC0",
+  "url": "https://polyhaven.com/textures"
  }
 }

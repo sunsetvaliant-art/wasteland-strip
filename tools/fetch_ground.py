@@ -20,8 +20,10 @@ PICK = {
     "pasture": ("acg", "Grass004", (0.9, 0.93, 0.82), 0.0),
     "rough_grass": ("acg", "Ground037", (0.78, 0.82, 0.66), 0.0),
     "forest_floor": ("ph", "forest_leaves_03", (1.05, 1.05, 1.0), 0.0),
-    "sand": ("ph", "coast_sand_01", (1.22, 1.17, 1.08), 0.0),
-    "wet_sand": ("ph", "damp_beach_sand_02", (1.0, 0.96, 0.88), -0.15),
+    # 0.2.127: fine pale beach sand (the aerial scan read as gravel close up) and damp sand of the same grain, a shade
+    # darker and glossier (the old one read as brown mud)
+    "sand": ("ph", "sand_03", (1.5, 1.42, 1.26), 0.3),
+    "wet_sand": ("ph", "damp_beach_sand", (1.12, 1.06, 0.98), -0.45),
     "farm_soil": ("ph", "red_dirt_mud_01", (0.74, 0.67, 0.68), 0.0),
     "river_mud": ("ph", "brown_mud_02", (1.0, 1.0, 1.0), -0.05),
     "wet_mud": ("ph", "brown_mud_03", (0.9, 0.9, 0.9), -0.2),
@@ -30,9 +32,11 @@ PICK = {
     # (was concrete, read off the photos for every pale paddock) bare ploughed paddock soil
     "hill_earth": ("ph", "forest_ground_04", (0.95, 0.92, 0.86), 0.0),
     "paddock_soil": ("ph", "farm_soil", (1.12, 1.1, 1.08), 0.0),
+    # 0.2.127: not a terrain kind: Magnetic's dirt tracks (scripts/roads.gd), decomposed granite
+    "dg_gravel": ("ph", "gravelly_sand", (1.12, 1.12, 1.12), 0.35),
 }
 KEEP = ["cane_mud", "concrete"]
-SAT = {"paddock_soil": 0.5, "hill_earth": 0.8}
+SAT = {"paddock_soil": 0.5, "hill_earth": 0.8, "dg_gravel": 0.5}
 
 
 def get(u):

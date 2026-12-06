@@ -905,3 +905,9 @@ From the user's lists and the docs:
   and on Magnetic its "wet", "open", "beach", "town" groups are replaced. F9 state.json: world, vram_mb, terrain,
   fine_ground, plants_here, town_here, buildings.
 
+- 0127: new species in tools/trees (make_tree_tex.py KINDS bloodwood/kapok/plum, BLADES grass tints; gen_trees.py
+  SPECIES bloodwood..saltcouch), baked via bake_veg.gd GEN (VEG_ONLY=gen after copying /tmp/trees_out/*.glb into
+  assets/veg/gen). Ground sand/wet_sand now Poly Haven sand_03 / damp_beach_sand; dg_gravel (roads.gd dirt on
+  Magnetic). Road overlay alpha 0.955 for unsealed pieces = "no seal" for the terrain's crack code. FineGround also
+  patches the far canopy (CANOPY/CANOPY_FRAG; vegmask.r; CANOPY_OFF=1). Ocean: v_swash run-up phase, edge foam from it.
+  Sun shadow_normal_bias 2.6 (the "0.5 m grid" was shadow acne at a low sun); SUN_SHADOW_OFF / SUN_NBIAS for tests.

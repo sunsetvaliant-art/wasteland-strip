@@ -29,8 +29,10 @@ func setup(m) -> void:
 	road_mat.set_shader_parameter("asph_nrm", load(P + "asphalt_02/asphalt_02_nor_gl.jpg"))
 	road_mat.set_shader_parameter("asph_rgh", load(P + "asphalt_02/asphalt_02_rough.jpg"))
 	road_mat.set_shader_parameter("tyre_alb", load(P + "aerial_asphalt_01/aerial_asphalt_01_diffuse.jpg"))
-	road_mat.set_shader_parameter("dirt_alb", load("res://assets/ground/farm_soil_alb_h.png"))
-	road_mat.set_shader_parameter("dirt_nrm", load("res://assets/ground/farm_soil_nrm_r.png"))
+	# (0.2.127: Magnetic's tracks are decomposed granite: pale gritty sand and gravel, not the Tweed's red soil)
+	var dirt := "dg_gravel" if WorldDef.magnetic() and ResourceLoader.exists("res://assets/ground/dg_gravel_alb_h.png") else "farm_soil"
+	road_mat.set_shader_parameter("dirt_alb", load("res://assets/ground/%s_alb_h.png" % dirt))
+	road_mat.set_shader_parameter("dirt_nrm", load("res://assets/ground/%s_nrm_r.png" % dirt))
 	road_mat.set_shader_parameter("grass_alb", load("res://assets/ground/rough_grass_alb_h.png"))
 	road_mat.set_shader_parameter("grass_nrm", load("res://assets/ground/rough_grass_nrm_r.png"))
 	road_mat.set_shader_parameter("conc_alb", load("res://assets/ground/concrete_alb_h.png"))
@@ -279,7 +281,9 @@ func _setup_overlay() -> void:
 	var code: String = (road_mat.shader as Shader).code
 	code = code.replace("render_mode cull_back, diffuse_burley, specular_schlick_ggx;", "render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, blend_mix, fog_disabled;")
 	code = code.replace("\tPOSITION = PROJECTION_MATRIX * vp;", "")
-	code = code.replace("\tALBEDO = col;", "\tALBEDO = col;\n\tALPHA = 1.0 - smoothstep(hs, hs + 0.9, abs(off));")
+	# (0.2.127: the unsealed ones a shade under full cover: the terrain reads that as "no seal" and draws no asphalt
+	# cracks on gravel and dirt tracks)
+	code = code.replace("\tALBEDO = col;", "\tALBEDO = col;\n\tALPHA = (1.0 - smoothstep(hs, hs + 0.9, abs(off))) * (surf > 0.3 ? 0.955 : 1.0);")
 	var sh := Shader.new()
 	sh.code = code
 	overlay_mat = road_mat.duplicate()
@@ -422,7 +426,7 @@ vec4 road_paint(vec2 p) {
 		// 0.2.98: the wear. dmg: how far gone this stretch is; seal: asphalt rather than a gravel or dirt track
 		vec2 wp = v_vertex.xz;
 		float px = length(fwidth(wp));                                   // metres a pixel here
-		float seal = 1.0 - smoothstep(0.08, 0.16, sat) * (1.0 - paint);
+		float seal = (1.0 - smoothstep(0.08, 0.16, sat) * (1.0 - paint)) * smoothstep(0.972, 0.992, rp.a);
 		float dmg = clamp(smoothstep(0.25, 0.65, rd_fbm(wp * 0.025)) * road_wear, 0.0, 1.0);
 		float wet = clamp(ground_wet, 0.0, 1.0);
 		vec2 warp = vec2(rd_n(wp * 1.3), rd_n(wp * 1.3 + 5.2)) - 0.5;

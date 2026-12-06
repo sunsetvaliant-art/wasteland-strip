@@ -549,8 +549,12 @@ func _build_environment() -> void:
 	sun.directional_shadow_max_distance = 450.0
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
+	# (0.2.127: 2.6 from 1.2: at a low sun the terrain shadowed itself in a fine lattice of stripes, "the textures
+	# are stuck to a .5 m grid")
+	sun.shadow_normal_bias = 2.6
 	sun.light_angular_distance = 0.6
+	if OS.get_environment("SUN_SHADOW_OFF") != "": sun.shadow_enabled = false          # (tests)
+	if OS.get_environment("SUN_NBIAS") != "": sun.shadow_normal_bias = float(OS.get_environment("SUN_NBIAS"))
 	add_child(sun)
 
 ## North of the old map edge (z = -16960): three kilometres more, the border towns and their beaches. The heights

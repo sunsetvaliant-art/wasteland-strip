@@ -87,6 +87,20 @@ SPECIES = {
     "ginger": dict(form="palm", h=0.2, r=0.04, wig=0.02, lean=4, fronds=(8, 11), frond=2.1, elev=(84, 55), droop=0.08, fw=0.42, vshape=0.05, bark="bark_banana", leaf="banana_frond", bark_v=1.0),
     "liana": dict(form="liana", h=17.0, r=0.07, wig=0.0, lean=0, card=1.3, bark="bark_vine", leaf="vine_leaf", bark_v=1.0),
     "climber": dict(form="climber", h=12.0, r=0.5, wig=0.0, lean=0, card=0.9, bark="bark_vine", leaf="vine_leaf", bark_v=1.0),
+    # 0.2.127: Magnetic Island (Queensland's regional ecosystems): coastal bloodwood (Corymbia clarksoniana), Moreton Bay
+    # ash (C. tessellaris: tall, white above a dark stocking, a weeping crown), kapok (Cochlospermum gillivraei: a
+    # small sparse tree, yellow flowers), Burdekin plum (Pleiogynium timorense: a dense dark crown), the native cycad
+    # (Cycas media), the weeping fan palm (Livistona decora), kangaroo grass, black spear grass, samphire, salt couch
+    "bloodwood": dict(h=18.0, r=0.5, crown=0.42, limbs=(5, 7), limb_len=0.38, limb_ang=(30, 58), rise=0.35, subs=(3, 5), cards=(8, 11), card=2.4, bark="bark_bloodwood", leaf="bloodwood_leaf", lean=6, wig=0.1, bark_v=1.6),
+    "moretonash": dict(h=22.0, r=0.42, crown=0.5, limbs=(5, 7), limb_len=0.33, limb_ang=(25, 50), rise=0.4, subs=(3, 5), cards=(8, 11), card=2.4, bark="bark_moretonash", leaf="eucalypt_leaf", lean=5, wig=0.09, bark_v=2.2),
+    "kapok": dict(h=7.0, r=0.2, crown=0.4, limbs=(4, 6), limb_len=0.42, limb_ang=(25, 45), rise=0.5, subs=(2, 4), cards=(4, 6), card=1.5, bark="bark_kapok", leaf="kapok_leaf", lean=5, wig=0.15, bark_v=1.4),
+    "burdekinplum": dict(h=13.0, r=0.45, crown=0.3, limbs=(6, 8), limb_len=0.45, limb_ang=(35, 60), rise=0.35, subs=(4, 6), cards=(12, 16), card=2.2, bark="bark_plum", leaf="plum_leaf", lean=4, wig=0.08, bark_v=1.6, flare=1.4),
+    "cycad": dict(form="palm", h=1.7, r=0.17, wig=0.02, lean=4, fronds=(20, 26), frond=1.5, elev=(62, 18), droop=0.08, fw=0.6, vshape=0.14, bark="bark_grasstree", leaf="palm_frond", bark_v=1.0),
+    "livistona": dict(form="fan", h=12.0, r=0.15, wig=0.02, lean=4, fronds=(16, 20), frond=1.8, fan=2.4, elev=(68, -45), bark="bark_palm", leaf="fan_frond", bark_v=2.0),
+    "kangaroograss": dict(form="clump", h=0.9, n=70, L=(0.5, 0.95), w=0.04, elev=(65, 88), droop=0.3, seg=3, bark="bark_grasstree", leaf="blade_kangaroo", bark_v=1.0, lean=0, wig=0, r=0.05),
+    "speargrass": dict(form="clump", h=1.0, n=60, L=(0.6, 1.05), w=0.035, elev=(68, 88), droop=0.35, seg=3, bark="bark_grasstree", leaf="blade_spear", bark_v=1.0, lean=0, wig=0, r=0.05),
+    "samphire": dict(form="clump", h=0.35, n=40, L=(0.2, 0.35), w=0.05, elev=(30, 80), droop=0.05, seg=2, bark="bark_grasstree", leaf="blade_samphire", bark_v=1.0, lean=0, wig=0, r=0.05),
+    "saltcouch": dict(form="clump", h=0.25, n=90, L=(0.15, 0.3), w=0.02, elev=(20, 70), droop=0.1, seg=2, bark="bark_grasstree", leaf="blade_couch", bark_v=1.0, lean=0, wig=0, r=0.05),
     "bamboo": dict(form="bamboo", h=11.0, r=0.05, wig=0.02, lean=8, bark="bark_bamboo", leaf="bamboo_leaf", bark_v=2.0, card=1.4),
 }
 VARIANTS = 2

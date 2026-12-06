@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0126, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0127, 2026-12-06.
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
@@ -62,6 +62,27 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
 
+## Grid on the sand, beaches and surf, all species, far canopy, tracks 2026-12-06 (0127)
+User (bug reports 212904, 213329, 213518, 213813): "the textures are stuck to a .5m grid"; "Make sure we have generated
+models for all species"; "The white foam just sits there. The wet sand is just straight up brown mud. The material
+under the water is splotchy. The sand that is dry looks like gravel. Look into unity's Crest for the waves"; "Splotches
+of grass leading up to the wet sand. Waves dont even touch the sand that is supposedly wet"; "brown splotches
+everywhere ... cheaply cover the parts of the terrain that do have a canopy at a distance? The island is naked";
+"Cracked mossy dirt texture for a path? Its not really working". Also asked about GMod addons.
+- [x] All the missing species modelled (see the island list)
+- [x] Beach sand: fine pale sand (Poly Haven sand_03) and damp sand of the same grain (damp_beach_sand), the wet band
+      only as high as the run-up reaches; no grass, lawn or litter speckled over the beach (0127)
+- [x] Surf (after Crest's shoreline foam): each wave's bore runs up the sand and drains back; the edge foam is made as
+      it arrives and thins to lace and fades as it drains; the lace over the shallows comes and goes with the
+      broken waves (0127)
+- [x] Under the water: no speckle noise on the sea floor, softer reef flats (0127)
+- [x] Far canopy (0127): past where trees are drawn, forested ground takes the canopy's colour and clumpy crowns
+- [x] Tracks (0127): no asphalt cracks on unsealed tracks; Magnetic's tracks are decomposed granite (gravelly_sand)
+- [x] The grid lines on the sand (0127): the sun's shadow map on the terrain at a low sun (shadow acne); the sun's
+      normal bias 2.6 from 1.2 clears it
+- [ ] GMod addons: can port one by hand (read its Lua, rebuild the behaviour in our systems, convert its models)
+      if its licence allows
+
 ## Magnetic Island's real plants, ground cover by community, F9 2026-12-06 (0126)
 User asked: full HD ground textures; grass and ground cover tied to ground types and flora; dunes LiDAR or
 generated; bandits, roads, shops still there; "if you were a botanist, does the island have all of its species";
@@ -79,8 +100,9 @@ suggestion".
 - [x] F9 report adds (0126): the world, the half-metre ground's state (on, shader patched, tiles, collision squares,
       fine vs 5 m height where you stand), terrain tessellation, video and texture memory, the plant community and
       town where you stand, the building count
-- [ ] Models for the missing species: bloodwoods and Moreton Bay ash (Corymbia), kapok (Cochlospermum), Burdekin
-      plum, native cycad (Cycas media), Livistona fan palm, kangaroo grass and black spear grass, samphire
+- [x] Models for the missing species (0127): coastal bloodwood, Moreton Bay ash, kapok, Burdekin plum, the native
+      cycad, the weeping fan palm (Livistona), kangaroo grass, black spear grass, samphire, salt couch (generated in
+      Blender like the rest, tools/trees/gen_trees.py), and placed in their communities in place of the stand-ins
 - [ ] Architect pass on Magnetic's buildings: walk them inside and out; resorts and odd footprints, hillside houses
       on stilts
 - [ ] Ground textures: more kinds and large-scale colour variation (the tiling shows more than the resolution)

@@ -150,6 +150,7 @@ func _apply_params(on: bool) -> void:
 	_param("_fine_origin", Vector2(_win_tile.x * TILE, _win_tile.y * TILE))
 	_param("_fine_on", 1.0 if on else 0.0)
 	_param("_fine_fade", FADE)
+	_canopy_params()
 	if OS.get_environment("FINE_EXAG") != "": _param("_fine_k", float(OS.get_environment("FINE_EXAG")))      # (tests)
 
 ## through Terrain3DMaterial (it keeps them and sends them again whenever it rebuilds) and straight to the material
@@ -157,6 +158,20 @@ func _param(k: String, v) -> void:
 	var mat: Terrain3DMaterial = terrain.material
 	mat.set_shader_param(k, v)
 	RenderingServer.material_set_param(mat.get_material_rid(), k, v.get_rid() if v is Texture2D else v)
+
+var _canopy_tex: ImageTexture
+func _canopy_params() -> void:
+	if _canopy_tex == null:
+		var p := WorldDef.DIR + "vegmask.png"
+		var im = load(p) if ResourceLoader.exists(p) else null
+		if im is Image: _canopy_tex = ImageTexture.create_from_image(im)
+		elif im is Texture2D: _canopy_tex = im
+	if _canopy_tex == null or OS.get_environment("CANOPY_OFF") != "": return
+	var tr: float = main.veg.TREE_R if main.get("veg") and main.veg else 750.0
+	_param("_canopy_tex", _canopy_tex)
+	_param("_canopy_rect", Vector3(WorldDef.X0, WorldDef.Z0, WorldDef.SIZE))
+	_param("_canopy_d", Vector2(tr * 0.55, tr * 0.9))
+	_param("_canopy_on", 1.0)
 
 # ---------------------------------------------------------------- collision
 var _rt := 0.0
@@ -257,6 +272,37 @@ func _exit_tree() -> void:
 	if inst == self: inst = null
 
 # ---------------------------------------------------------------- the terrain's shader
+## 0.2.127: the canopy from afar: past where the trees are drawn the ground under the forest takes the canopy's
+## colour and clumpy crowns (vegmask's canopy channel), so the island isn't bare hills beyond the trees
+const CANOPY := """
+uniform sampler2D _canopy_tex : filter_linear, repeat_disable;
+uniform vec3 _canopy_rect = vec3(-10240.0, -10240.0, 15360.0);
+uniform vec2 _canopy_d = vec2(400.0, 700.0);
+uniform float _canopy_on = 0.0;
+float cn_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cn_noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(cn_hash(i), cn_hash(i + vec2(1, 0)), u.x), mix(cn_hash(i + vec2(0, 1)), cn_hash(i + vec2(1, 1)), u.x), u.y);
+}
+"""
+const CANOPY_FRAG := """
+	if (_canopy_on > 0.5) {
+		float cd = length(v_vertex.xz - v_camera_pos.xz);
+		float cf = smoothstep(_canopy_d.x, _canopy_d.y, cd);
+		if (cf > 0.0) {
+			vec2 cuv = (v_vertex.xz - _canopy_rect.xy) / _canopy_rect.z;
+			float cn = smoothstep(0.12, 0.65, texture(_canopy_tex, cuv).r);
+			float c1 = cn_noise(v_vertex.xz / 9.0), c2 = cn_noise(v_vertex.xz / 31.0 + 7.3);
+			float crowns = smoothstep(0.25, 0.75, c1 * 0.6 + c2 * 0.4);
+			float k = cf * cn * mix(0.55, 1.0, crowns);
+			vec3 ccol = mix(vec3(0.15, 0.21, 0.10), vec3(0.30, 0.35, 0.19), c2) * mix(0.62, 1.12, c1);
+			ALBEDO = mix(ALBEDO, ccol, k * 0.95);
+			ROUGHNESS = mix(ROUGHNESS, 0.92, k);
+			NORMAL_MAP = mix(NORMAL_MAP, normalize(vec3(c1 - 0.5, c2 - 0.5, 1.2)) * 0.5 + 0.5, k * 0.7);
+		}
+	}
+"""
 const UNI := """
 uniform highp sampler2D _fine_tex : filter_nearest, repeat_disable;
 uniform highp sampler2D _fine_mask : filter_nearest, repeat_disable;
@@ -332,7 +378,12 @@ func _patch_shader() -> void:
 		if OS.get_environment("FINE_FORCE") == "": ok = false      # (tests: keep the collision headless)
 		return
 	var uni := UNI % [WN, WN, NS, NS, 1.0 / SP, 1.0 / SP, SP]
-	code = code.substr(0, rm_end + 1) + "\n" + uni + code.substr(rm_end + 1)
+	code = code.substr(0, rm_end + 1) + "\n" + uni + CANOPY + code.substr(rm_end + 1)
+	# the far canopy, ahead of the roads' paint (a road shows through the trees)
+	var ao := code.rfind("AO_LIGHT_AFFECT = mat.ao_affect;")
+	if ao >= 0:
+		var nl := code.find("\n", ao)
+		code = code.substr(0, nl + 1) + CANOPY_FRAG + code.substr(nl + 1)
 	code = code.replace(v_old, "h = fine_height(start_pos * _vertex_spacing, end_pos * _vertex_spacing, vertex_lerp, v_vertex.xz, h);\n\t\t" + v_old)
 	code = code.replace(n_old, "w_normal = fine_normal(v_vertex.xz, w_normal);\n\t" + n_old)
 	var sh := Shader.new()
