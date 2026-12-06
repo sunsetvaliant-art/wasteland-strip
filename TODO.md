@@ -62,6 +62,16 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
 
+## Projects for the game 2026-12-06
+User: "What other projects do you think our game deserves?" ... "1-4 can go on the list."
+- [ ] Far trees as octahedral impostors (one card that looks 3D from any angle): godot-imposter (Godot 4 port of
+      wojtekpil's Godot-Octahedral-Impostors, MIT). Bake our trees; draw them island-wide beyond the real trees
+- [ ] Sky3D (TokisanGames, MIT; the Terrain3D makers): sky, sun, moon and stars, clouds and atmosphere through the
+      day; tropical cloud build-ups and storms for Magnetic
+- [ ] Spatial sound: SpatialAudio3D (MIT, from the level's geometry: delays, reverb, occlusion) or Steam Audio
+      (godot-steam-audio): shots echoing off the hills, sound muffled through walls
+- [ ] LimboAI (MIT): behaviour trees and state machines with an editor and debugger, for the bandits and zombies
+
 ## Grid on the sand, beaches and surf, all species, far canopy, tracks 2026-12-06 (0127)
 User (bug reports 212904, 213329, 213518, 213813): "the textures are stuck to a .5m grid"; "Make sure we have generated
 models for all species"; "The white foam just sits there. The wet sand is just straight up brown mud. The material
