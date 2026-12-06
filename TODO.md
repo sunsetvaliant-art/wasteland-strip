@@ -2,7 +2,23 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0122, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0123, 2026-12-06.
+
+## Corpses stood back up, harbour water, island geography 2026-12-06 (0123)
+User: bugs 113729 "Frozen zombies?", 113753 "Theyre standing upright after they've been killed", 114022 "Boats are
+just under it and the jetties realistically would snap in half if the water was actually like this", 110802 "This car
+won't steer", 110947 "Why can't I hit him?"; and "Where are the sand dunes? Why is there mud leading into the ocean?
+Where are the rock faces on the appropriate sides of the island ... how do we insert ACCURATE and REALISTIC
+geographical features to our tropical island?"
+- [x] 0123 Dead zombies standing back up (my 0122 bug): a resting corpse skipped posing its skeleton, and the
+      skeleton fell back to the last clip. Posed every frame again (the physics still sleeps)
+- [x] 0123 Harbour water: the FFT waves take the shelter into account twice as hard and never stand taller than
+      the water's depth allows (an eighth of full height in a metre of water); 0122's extra strength taken back
+- [ ] The relic wagon that wouldn't steer (110802): the steering angles do reach its wheels in a test; not found yet
+- [ ] Shooting at a scav behind a picket fence (110947): the fence's collision is a solid box, so bullets stop at
+      it. Fences to let shots through the gaps
+- [ ] Island geography (asked): see the plan in chat: coast types by exposure, real dunes, rock faces as meshes,
+      mud only in the estuaries and mangrove bays
 
 ## Bigger FFT waves, corpses at rest, textured coded structures 2026-12-06 (0122)
 User: bug 101711 "Can't really see the waves FFT"; bug 095623 "Can we freeze the corpses after they have come to rest

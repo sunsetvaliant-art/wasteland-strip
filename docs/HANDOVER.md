@@ -873,3 +873,4 @@ From the user's lists and the docs:
   the clip's hips->neck lean in _lean. WorldItem uses Melee._model for melee weapons (Melee.has_model).
   Mixamo mx2_* baked into mx_clips.res (FBX in mx_src, git-ignored; ids in Drive WASTELAND/mixamo); tools/_mxtime.gd
   (autoload) measures strike times. River shader: no solid white.
+- 0123: assets/characters/mx_src now holds only the mx2_* FBX (the loco_* sources were removed from the workspace; their originals are on Drive WASTELAND/mixamo and their clips stay baked in mx_clips.res).

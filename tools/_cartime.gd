@@ -42,7 +42,8 @@ func _ready() -> void:
 		ticks += 1
 	var t1 := Time.get_ticks_usec()
 	print("CT gear %d R %.2f rpm %.0f thr %.2f pos %s hb %s" % [car.gear, car.ratio(), car.w_eng * 60.0 / TAU, car.throttle, car.global_position, car.handbrake])
-	for w in car.wheels: print("CT wheel contact ", w.contact, " omega %.1f N %.0f" % [w.omega, w.N])
+	for w in car.wheels: print("CT wheel contact ", w.contact, " omega %.1f N %.0f steer %.2f" % [w.omega, w.N, float(w.get("steer", 0.0))])
+	print("CT yaw rate %.2f rad/s, steer input %.2f" % [car.angular_velocity.y, car.test_steer])
 	print("CT %s: %d ticks in %.0f ms, %.1f km/h" % [kind, ticks, (t1 - t0) / 1000.0, car.linear_velocity.length() * 3.6])
 	var ks: Array = Prof.totals.keys()
 	ks.sort_custom(func(a, b): return float(Prof.totals[a]) - float(before.get(a, 0.0)) > float(Prof.totals[b]) - float(before.get(b, 0.0)))

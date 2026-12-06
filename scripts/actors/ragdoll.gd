@@ -145,9 +145,9 @@ func wake() -> void:
 
 ## Pose the skeleton from the bodies. Bones inside a cut chain are left for the stump to crush.
 func drive(sk: Skeleton3D, skip: Dictionary) -> void:
-	if resting:
-		if _posed: return
-		_posed = true
+	# (posed every frame even at rest: the modifier stack starts from the animation's pose each frame, so skipping it
+	# stood the dead back up in their last clip: 0.2.122's bug)
+	if resting: _posed = true
 	var inv := sk.global_transform.affine_inverse()
 	for p in PARTS:
 		var n: String = p[0]

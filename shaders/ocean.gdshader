@@ -32,7 +32,7 @@ uniform bool fft_on = false;
 uniform sampler2DArray fft_disp : filter_linear, repeat_enable;
 uniform sampler2DArray fft_nrm : filter_linear_mipmap, repeat_enable;
 uniform vec4 fft_scales[3];
-uniform float fft_k = 1.3;
+uniform float fft_k = 1.0;
 varying float v_open;
 varying vec2 v_q;
 
@@ -124,7 +124,9 @@ void vertex() {
 			for (int i = 0; i < 3; i++) {
 				vec4 sc = fft_scales[i];
 				float L = 0.2 / sc.x;
-				float A = swell * expo * ofs * mix(0.4, 1.0, smoothstep(0.0, 1.0, dep / (0.5 * L))) * fft_k * sc.z * (1.0 - smoothstep(1.0 / sc.x * 3.0, 1.0 / sc.x * 9.0, camd));
+				// (0.2.123: a sheltered harbour stays calm, and no wave stands taller than the water's deep: jetties
+				// and moored boats were going under in Port Kinsale)
+				float A = swell * expo * expo * ofs * mix(0.4, 1.0, smoothstep(0.0, 1.0, dep / (0.5 * L))) * clamp(dep / 8.0, 0.12, 1.0) * fft_k * sc.z * (1.0 - smoothstep(1.0 / sc.x * 3.0, 1.0 / sc.x * 9.0, camd));
 				vec3 dv = textureLod(fft_disp, vec3(q * sc.xy, float(i)), 0.0).xyz;
 				disp += dv * A;
 				crest += max(dv.y, 0.0) * A * 0.3;
