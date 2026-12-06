@@ -874,6 +874,13 @@
    "date": "2026-12-06",
    "size": 28760452,
    "notes": "0.2.121: FFT ocean waves for the open sea (GodotOceanWaves via ManickYoj's fork; falls back to the old waves if your GPU won't run it), island roads levelled across on side slopes, seven more melee weapons (scrap axe, fire axe, wrench knife, scrap knife, kukri, frying pan, knuckle duster)."
+  },
+  {
+   "file": "patch_0.2.0_0122.pck",
+   "version": "0.2.122",
+   "date": "2026-12-06",
+   "size": 2053864,
+   "notes": "0.2.122: melee hits land where you look (head, body, legs) and the swing is picked by where you aim; zombies stand upright with their heads lolled; new Mixamo swings; corpses go to sleep once they settle; jetties, sea walls, poles and outposts textured; FFT waves bigger and carried in to the beach; melee weapons show their real model when dropped; river rapids no longer solid white."
   }
  ],
  "full": {
