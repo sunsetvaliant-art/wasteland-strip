@@ -881,6 +881,13 @@
    "date": "2026-12-06",
    "size": 2053864,
    "notes": "0.2.122: melee hits land where you look (head, body, legs) and the swing is picked by where you aim; zombies stand upright with their heads lolled; new Mixamo swings; corpses go to sleep once they settle; jetties, sea walls, poles and outposts textured; FFT waves bigger and carried in to the beach; melee weapons show their real model when dropped; river rapids no longer solid white."
+  },
+  {
+   "file": "patch_0.2.0_0123.pck",
+   "version": "0.2.123",
+   "date": "2026-12-06",
+   "size": 100012,
+   "notes": "0.2.123: dead zombies no longer stand back up; calmer water in sheltered harbours (boats and jetties no longer under the waves)."
   }
  ],
  "full": {
