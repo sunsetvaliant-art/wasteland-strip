@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0124, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0125, 2026-12-06.
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
@@ -24,7 +24,19 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [x] Magnetic Island as its own world (0124): a third world in the launcher and the Esc menu (Kinsale Island kept
       as it was), its own saves; ground textures blended softly from the land cover (no hard edges between kinds)
 - [x] Fixed (0124): the 5 m Magnetic map was stretched 2% (200 m out at the far side) and its lowlands clamped to 2 m
-- [ ] Half-metre ground for the whole island (about 1.2 GB raw; stream from disk by region, or a 1 m pass first)
+- [ ] Half-metre ground for the whole island: stream it from disk by region (about 400-500 MB to download); after
+      the frame rate check on the 1650 Ti (user, 0125: "put 5 in to do")
+- [x] Magnetic: granite boulders and rock faces (0125): Poly Haven's scanned Namaqualand granite (CC0), a full and a
+      far copy of each, placed from the LiDAR: heaped on the rocky shores, tors on rough steep ground, faces on the
+      steepest, through the bush, in the creeks
+- [x] Magnetic: coast kinds (0125): rocky / sand / mangrove mud from the LiDAR's shore slope and roughness, the land
+      cover and the state's marine swamps; the ground and the waves follow
+- [x] Magnetic: creeks (0125): the state's watercourses, dry sandy beds, water in the tidal lower reaches
+- [x] Magnetic: reef zones (0125): the GBRMPA fringing reefs on the bathymetry: reef flat, front slope, coral heads
+- [x] Magnetic: real roads and towns (0125): Queensland Roads and Tracks (main road, streets, tracks), every building
+      from the state's 2025 LiDAR outlines as a lot of its real size and heading, towns from the state's place names
+- [ ] Magnetic: jetties, the Nelly Bay marina and breakwaters, boat ramps (the state's marine layer has all 42)
+- [ ] Magnetic: plants and buildings on the half-metre ground where it differs from the 5 m
 - [ ] Plants, rocks and anything placed before the fine window arrives sit on the 5 m ground (up to ~0.5 m off)
 - [ ] Generator 2 next: detail to 5 m (erosion, rock, creeks), coast types by wave exposure on the real coastline,
       dunes on the windward bays, reef zones from the bathymetry, rock-face kit placed, rivers, towns and roads
@@ -49,6 +61,13 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Weather and light: cloud caps on the windward peaks, rain shadow on the lee, sea haze
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
+
+## Magnetic Island's features from the real data 2026-12-06 (0125)
+User: "Do all but 5, put 5 in to do" (rocks and rock faces, coast types, creeks, reef zones, roads and towns; the
+whole-island half-metre ground to the list)
+- [x] All five (see the island map list above); found the state's open vector services (roads, creeks, buildings,
+      parcels, reefs) - OpenStreetMap isn't reachable from here and isn't needed
+- [ ] Check on the 1650 Ti: Magnetic has ~2,800 buildings (Kinsale ~960) and ~25,000 rocks
 
 ## The half-metre ground following you, Magnetic Island world 2026-12-06 (0124)
 User: "Build the streaming patch, I want to see .5 following me around. Always remember to look for projects on the

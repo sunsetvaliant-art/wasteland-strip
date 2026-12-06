@@ -15,6 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import real_base as rb
+import features_magnetic as fm
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = os.path.join(GAME, "assets", "world", "magnetic")
@@ -63,11 +64,14 @@ def main():
     rng = np.random.default_rng(124)
     nz = ndimage.gaussian_filter(rng.standard_normal((N, N)).astype(np.float32), 6)
     nz /= nz.std() + 1e-6
+    # ---- 0.2.125: the features from the real data (roads, creeks, coast kinds, reefs, buildings, rocks)
+    F = fm.build(OUT, fm.Frame(*rb.centre()), h, land, cov, dl, ds, slope)
+    blur = lambda m, s_: ndimage.gaussian_filter(m.astype(np.float32), s_)
     # ---- the ground: a weight for each kind, from the cover (eased over ~15 m) and the shape of the land
     oh = lambda *cls: ndimage.gaussian_filter(np.isin(cov, cls).astype(np.float32), 3.0)
     trees, shrub, grass, built, bare = oh(10), oh(20), oh(30, 40), oh(50), oh(60)
     wetl, mang, water = oh(90), oh(95), oh(80)
-    beachz = land & (h < 5.0) & (dl < 70) & ~np.isin(cov, (95,))
+    beachz = land & (h < 5.0) & (dl < 70) & ~np.isin(cov, (95,)) & ~F["rockshore"] & ~F["mudshore"]
     beach = ndimage.gaussian_filter(beachz.astype(np.float32), 2.0)
     steep = smoothstep(0.7, 1.2, slope)
     w = {}
@@ -84,6 +88,16 @@ def main():
     w["sand"] = np.where(sea, 1.0 * (1 - smoothstep(0.6, 1.2, slope)), w["sand"])
     w["wet_sand"] = np.where(sea, smoothstep(0, 3, -h) * 0.5, w["wet_sand"])
     w["mossy_rock"] = np.where(sea, smoothstep(0.4, 1.0, slope) * smoothstep(50, 0, ds) * 1.5, w["mossy_rock"])
+    # the features: dry sandy creek beds, the rocky shores and platforms, mangrove mud, reef flats, lawns in town
+    cb = blur(F["creekbed"], 1.0) * land
+    rs = blur(F["rockshore"], 1.5); ms = blur(F["mudshore"], 1.5); rf = blur(F["reefflat"], 2.0) * sea
+    tw = blur(F["built"], 2.0) * land
+    w["sand"] = w["sand"] * (1 - rs * 0.8) * (1 - ms * 0.8) + cb * 1.6
+    w["wet_sand"] = w["wet_sand"] * (1 - rs * 0.8) * (1 - ms * 0.8)
+    w["mossy_rock"] = w["mossy_rock"] + rs * 1.6 + rf * 1.1
+    w["wet_mud"] = w["wet_mud"] + ms * 1.6
+    w["rough_grass"] = w["rough_grass"] + tw * 0.9
+    w["forest_floor"] = w["forest_floor"] * (1 - tw * 0.7) * (1 - cb * 0.7)
     for k in w: w[k] = np.clip(w[k] * (1 + 0.15 * nz), 0, None)
     names = list(w)
     stack = np.stack([w[k] for k in names])
@@ -99,7 +113,8 @@ def main():
     with open(os.path.join(OUT, "control.bin.gz"), "wb") as f: f.write(gzip.compress(ctl.astype(np.uint32).tobytes(), 9))
     # ---- plant maps (10 m)
     canopy = np.clip(trees * 1.0 + shrub * 0.45, 0, 1) * land * (1 - beach) * (1 - smoothstep(0.9, 1.5, slope) * 0.5)
-    town = built * land
+    canopy *= (1 - blur(F["bmask"], 1.5)) * (1 - tw * 0.6)
+    town = np.clip(built * land + tw * 0.8 + blur(F["bmask"], 2.0), 0, 1)
     wet = np.clip(wetl + mang * 0.5, 0, 1) * land
     m1 = np.dstack([down10(canopy), down10(beach * land), down10(town) * 0.5, down10(wet)])
     Image.fromarray((np.clip(m1, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "vegmask.png"))
@@ -121,10 +136,10 @@ def main():
     dw = ndimage.distance_transform_edt(~openw) * 10
     de = ndimage.distance_transform_edt(mg10) * 10
     Image.fromarray(np.dstack([mg10 * 255, np.clip(dw / 63, 0, 1) * 255, np.clip(de / 63, 0, 1) * 255]).astype(np.uint8), "RGB").save(os.path.join(OUT, "mangrove.png"))
-    Image.fromarray(np.full((N, N), 255, np.uint8), "L").save(os.path.join(OUT, "roadmask.png"))
     # ---- the sea: distance, depth, shore kind (sand, or rock where the shore's steep), the swell from the ESE
-    rocky = ndimage.gaussian_filter((land & (dl < 40) & (slope > 0.5)).astype(np.float32), 4)
-    kind = np.clip(1.0 - rocky * 1.5, 0.5, 1.0)
+    kind = np.clip(blur(F["sandshore"], 3) * 1.0 + blur(F["rockshore"], 3) * 0.5 + blur(F["mudshore"], 3) * 0.25, 0, 1)
+    kind = np.where(blur(F["sandshore"] | F["rockshore"] | F["mudshore"], 3) > 0.05, kind / np.maximum(blur(F["sandshore"] | F["rockshore"] | F["mudshore"], 3), 0.05), 1.0)
+    kind = np.clip(kind, 0.25, 1.0)
     land20 = land[::4, ::4]
     ex = np.maximum(exposure(land20, 110, 9), 0.6 * exposure(land20, 60, 9))
     ex = np.clip(ndimage.zoom(ndimage.gaussian_filter(ex, 14), 2, order=1), 0, 1)
@@ -133,18 +148,11 @@ def main():
     v16 = np.round(np.sqrt(np.clip(down10(ds), 0, 4000) / 4000.0) * 65535.0).astype(np.uint32)
     enc = np.dstack([(v16 >> 8), (v16 & 255), np.clip(np.round(down10(dl)), 0, 255)]).astype(np.uint8)
     Image.fromarray(enc, "RGB").save(os.path.join(OUT, "sea_dist.png"))
-    # ---- the empty parts
-    json.dump([], open(os.path.join(OUT, "rivers.json"), "w"))
+    # ---- what's still empty (jetties and boats next)
     json.dump([], open(os.path.join(OUT, "features.json"), "w"))
     json.dump({"structures": [], "boats": []}, open(os.path.join(OUT, "marine.json"), "w"))
     json.dump({"poles": [], "runs": [], "signs": [], "rails": []}, open(os.path.join(OUT, "roadfurn.json"), "w"))
-    json.dump({"bridges": []}, open(os.path.join(OUT, "bridges.json"), "w"))
-    json.dump({"edges": []}, open(os.path.join(OUT, "patrol_graph.json"), "w"))
-    json.dump({"lots": [], "towns": [], "ver": "magnetic1"}, open(os.path.join(OUT, "buildings.json"), "w"))
-    for f_ in ("rocks.bin", "coral.bin"):
-        open(os.path.join(OUT, f_), "wb").write(struct.pack("<I", 0))
-    open(os.path.join(OUT, "lines.bin"), "wb").write(struct.pack("<I", 0))
-    json.dump({"name": "Magnetic Island", "x0": X0, "z0": Z0, "size": SIZE, "towns": [], "places": {},
+    json.dump({"name": "Magnetic Island", "x0": X0, "z0": Z0, "size": SIZE, "towns": F["towns"], "places": {},
                "spawn": list(SPAWN), "seed": 124}, open(os.path.join(OUT, "world.json"), "w"), indent=1)
     # ---- the paper map
     hh = ndimage.zoom(h, 2048 / N, order=1)

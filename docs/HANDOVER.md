@@ -893,4 +893,10 @@ From the user's lists and the docs:
   on headless), FINE_DEBUG=1, FINE_DUMP=path (the terrain shader before/after). Test: tools/_finetest.gd (autoload).
   Shots: tools/run_shots.sh "cam" mode now keeps its camera (force_cam). Forward+ under xvfb crashed in the Magnetic
   world (a thread calling propagate_notification on /root, also with FINE_OFF) - the gl_compatibility shots work.
+- 0125 Magnetic features: tools/tropic2/qld_vectors.py (the state's ArcGIS layers to /home/claude/geo/vec/*.geojson),
+  tools/tropic2/features_magnetic.py build() (called by out_magnetic.py: lines.bin, roadmask, patrol graph, rivers,
+  coral, rocks, buildings.json lots from LiDAR outlines; returns masks for the ground/sea/plant maps),
+  tools/tropic2/rock_kit.py /tmp/phrock (Poly Haven 1k glTFs -> assets/ph/rocks/mag_rock_N(_far).glb, 8 kinds:
+  0-5 boulders, 6-7 faces). Rocks.gd uses them in Magnetic only (near < 120 m, far copy beyond, convex hulls).
+  Rebuild the world: python3 tools/tropic2/out_magnetic.py (needs /home/claude/geo/work and /home/claude/geo/vec).
 

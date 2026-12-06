@@ -684,5 +684,17 @@
   "author": "Cory Petkovsek, Roope Palmroos and contributors; geometry clipmaps by Mike J. Savage",
   "license": "MIT",
   "url": "https://github.com/TokisanGames/Terrain3D"
+ },
+ "qld_vectors_magnetic": {
+  "title": "Queensland roads and tracks, watercourses, LiDAR building outlines, populated places, built-up areas, marine swamps, coastal waters (reefs): Magnetic Island's roads, creeks, buildings, towns and reefs (0.2.125)",
+  "author": "State of Queensland (Department of Resources; Department of Transport and Main Roads); reefs from the GBRMPA Great Barrier Reef base map",
+  "license": "CC BY 4.0",
+  "url": "https://spatial-gis.information.qld.gov.au/arcgis/rest/services"
+ },
+ "ph_namaqualand_rocks": {
+  "title": "Namaqualand boulders 02-06, boulders 01, cliff 01-02 (decimated, scan colour on the vertices): Magnetic Island's granite (0.2.125)",
+  "author": "Poly Haven",
+  "license": "CC0",
+  "url": "https://polyhaven.com/models/rocks"
  }
 }

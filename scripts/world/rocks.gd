@@ -11,6 +11,10 @@ const SOLID := 140.0
 const SHADOW := 260.0
 var main
 var meshes: Array = []
+var far_meshes: Array = []          # 0.2.125: the scanned granite's far copies (Magnetic Island)
+var hulls: Array = []               # and their collision shapes
+var scanned := false
+const NEAR := 120.0
 var mat: StandardMaterial3D
 var _cells := {}           # Vector2i -> PackedFloat32Array (6 floats a rock)
 var _built := {}           # Vector2i -> Node3D
@@ -44,8 +48,50 @@ func setup(m) -> void:
 	mat.uv1_scale = Vector3.ONE * 0.33
 	mat.albedo_color = Color(0.9, 0.9, 0.86)
 	mat.roughness = 0.85
-	for v in 4: meshes.append(_rock_mesh(v))
+	# 0.2.125: Magnetic Island's rocks are scanned granite (assets/ph/rocks, tools/tropic2/rock_kit.py: Poly Haven's
+	# Namaqualand boulders and faces, CC0), coloured from the scan, with a far copy and a hull to stand on
+	if WorldDef.magnetic() and ResourceLoader.exists("res://assets/ph/rocks/mag_rock_0.glb"):
+		var gm := StandardMaterial3D.new()
+		gm.vertex_color_use_as_albedo = true
+		gm.albedo_texture = load("res://assets/ground/mossy_rock_alb_h.png")
+		gm.albedo_color = Color(1.35, 1.32, 1.3)
+		gm.normal_enabled = true
+		gm.normal_texture = load("res://assets/ground/mossy_rock_nrm_r.png")
+		gm.normal_scale = 0.6
+		gm.uv1_triplanar = true
+		gm.uv1_world_triplanar = true
+		gm.uv1_scale = Vector3.ONE * 0.5
+		gm.roughness = 0.9
+		for v in 8:
+			var near_m := _scan_mesh("res://assets/ph/rocks/mag_rock_%d.glb" % v, gm)
+			var far_m := _scan_mesh("res://assets/ph/rocks/mag_rock_%d_far.glb" % v, gm)
+			if near_m == null or far_m == null: break
+			meshes.append(near_m); far_meshes.append(far_m)
+			hulls.append(far_m.create_convex_shape(true, true))
+		scanned = meshes.size() == 8
+		if not scanned:
+			meshes.clear()
+			far_meshes.clear()
+			hulls.clear()
+	if not scanned:
+		for v in 4: meshes.append(_rock_mesh(v))
 	print("ROCKS %d in %d cells, %d ms" % [n, _cells.size(), Time.get_ticks_msec() - t0])
+
+func _scan_mesh(path: String, m: Material) -> Mesh:
+	var ps: PackedScene = load(path)
+	if ps == null: return null
+	var n := ps.instantiate()
+	var found: Mesh = null
+	var stack := [n]
+	while not stack.is_empty() and found == null:
+		var c: Node = stack.pop_back()
+		if c is MeshInstance3D: found = (c as MeshInstance3D).mesh
+		stack.append_array(c.get_children())
+	n.free()
+	if found:
+		found = found.duplicate()
+		for i in found.get_surface_count(): found.surface_set_material(i, m)
+	return found
 
 ## a rock: an icosphere pushed about by noise, flattened underneath, stretched by kind
 func _rock_mesh(kind: int) -> ArrayMesh:
@@ -134,26 +180,35 @@ func _build(k: Vector2i) -> Node3D:
 	var node := Node3D.new()
 	var buf: PackedFloat32Array = _cells[k]
 	var n := buf.size() / 6
-	var per := [[], [], [], []]
+	var nk := meshes.size()
+	var per := []
+	for v in nk: per.append([])
 	for i in n:
-		per[int(buf[i * 6 + 5]) % 4].append(i)
-	for v in 4:
+		per[int(buf[i * 6 + 5]) % nk].append(i)
+	for v in nk:
 		if (per[v] as Array).is_empty(): continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = meshes[v]
-		mm.instance_count = (per[v] as Array).size()
-		for j in mm.instance_count:
-			var i: int = per[v][j]
-			var s := buf[i * 6 + 3]
-			var b := Basis(Vector3.UP, buf[i * 6 + 4]).scaled(Vector3.ONE * s)
-			b = b.rotated(Vector3(sin(buf[i * 6 + 4] * 3.0), 0, cos(buf[i * 6 + 4] * 5.0)).normalized(), 0.18)
-			mm.set_instance_transform(j, Transform3D(b, Vector3(buf[i * 6], buf[i * 6 + 2], buf[i * 6 + 1])))
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.visibility_range_end = DRAW + 100.0
-		mi.visibility_range_end_margin = 60.0
-		node.add_child(mi)
+		# (scanned: the full rock near, a tenth of it past NEAR; tilted less, they sit as they lie)
+		for lod in (2 if scanned else 1):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = meshes[v] if lod == 0 else far_meshes[v]
+			mm.instance_count = (per[v] as Array).size()
+			for j in mm.instance_count:
+				var i: int = per[v][j]
+				var s := buf[i * 6 + 3]
+				var b := Basis(Vector3.UP, buf[i * 6 + 4]).scaled(Vector3.ONE * s)
+				b = b.rotated(Vector3(sin(buf[i * 6 + 4] * 3.0), 0, cos(buf[i * 6 + 4] * 5.0)).normalized(), 0.08 if scanned else 0.18)
+				mm.set_instance_transform(j, Transform3D(b, Vector3(buf[i * 6], buf[i * 6 + 2], buf[i * 6 + 1])))
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			if scanned and lod == 0:
+				mi.visibility_range_end = NEAR
+				mi.visibility_range_end_margin = 10.0
+			else:
+				mi.visibility_range_begin = NEAR if scanned else 0.0
+				mi.visibility_range_end = DRAW + 100.0
+				mi.visibility_range_end_margin = 60.0
+			node.add_child(mi)
 	add_child(node)
 	return node
 
@@ -164,10 +219,16 @@ func _body(k: Vector2i) -> StaticBody3D:
 		var s := buf[i * 6 + 3]
 		if s < 0.8: continue
 		var cs := CollisionShape3D.new()
-		var sp := SphereShape3D.new()
-		sp.radius = s * 0.42
-		cs.shape = sp
-		cs.position = Vector3(buf[i * 6], buf[i * 6 + 2] + s * 0.25, buf[i * 6 + 1])
+		if scanned:
+			var a := buf[i * 6 + 4]
+			var b := Basis(Vector3.UP, a).rotated(Vector3(sin(a * 3.0), 0, cos(a * 5.0)).normalized(), 0.08)
+			cs.shape = hulls[int(buf[i * 6 + 5]) % hulls.size()]
+			cs.transform = Transform3D(b.scaled(Vector3.ONE * s), Vector3(buf[i * 6], buf[i * 6 + 2], buf[i * 6 + 1]))
+		else:
+			var sp := SphereShape3D.new()
+			sp.radius = s * 0.42
+			cs.shape = sp
+			cs.position = Vector3(buf[i * 6], buf[i * 6 + 2] + s * 0.25, buf[i * 6 + 1])
 		body.add_child(cs)
 	add_child(body)
 	return body
