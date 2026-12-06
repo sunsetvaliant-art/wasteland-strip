@@ -895,6 +895,13 @@
    "date": "2026-12-06",
    "size": 30272780,
    "notes": "Magnetic Island, a third world (launcher and Esc menu; Kinsale Island kept as it was): the real island from Queensland LiDAR, reef-shelf bathymetry and land cover, ground textures blended softly. Half-metre LiDAR ground follows you round Horseshoe Bay: the terrain is tessellated near you and takes the real 0.5 m heights and shading, with 0.5 m collision under your feet and wheels. Fixed the 5 m Magnetic map being stretched and its lowlands clamped."
+  },
+  {
+   "file": "patch_0.2.0_0125.pck",
+   "version": "0.2.125",
+   "date": "2026-12-06",
+   "size": 17173288,
+   "notes": "Magnetic Island gets its real features: every road and track from the Queensland road map, all ~2,800 buildings from the state's 2025 LiDAR outlines (real size and heading), towns (Nelly Bay, Alma Bay/Arcadia, Picnic Bay, Horseshoe Bay, West Point), creeks with dry sandy beds and water in the tidal reaches, rocky/sand/mangrove shores sorted from the LiDAR, the fringing reefs with coral heads, and scanned granite boulders, tors and rock faces placed on the rough ground and headlands."
   }
  ],
  "full": {
