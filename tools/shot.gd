@@ -210,7 +210,7 @@ func _ready():
 			print("SHOT cam ground at target ", ty, " under camera ", main.height_at(float(a[2]), float(a[3])))
 			if main.player and OS.get_environment("SHOT_SHOW_PLAYER") == "": main.player.visible = false
 			fc.look_at_from_position(Vector3(float(a[2]), ty + float(a[6]), float(a[3])), Vector3(tx, ty, tz), Vector3.UP)
-			fc.current = true
+			fc.current = true; force_cam = fc
 			if OS.get_environment("SHOT_MOVE_PLAYER") != "" and main.player:
 				# (0.2.109: the player there too (hidden), so the buildings near it come up in full)
 				main.player.global_position = Vector3(float(a[2]), main.height_at(float(a[2]), float(a[3])) + 1.0, float(a[3]))

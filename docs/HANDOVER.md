@@ -874,3 +874,23 @@ From the user's lists and the docs:
   Mixamo mx2_* baked into mx_clips.res (FBX in mx_src, git-ignored; ids in Drive WASTELAND/mixamo); tools/_mxtime.gd
   (autoload) measures strike times. River shader: no solid white.
 - 0123: assets/characters/mx_src now holds only the mx2_* FBX (the loco_* sources were removed from the workspace; their originals are on Drive WASTELAND/mixamo and their clips stay baked in mx_clips.res).
+- 0124 worlds: WorldDef.name() is "tropic" (Kinsale), "magnetic" or "tweed"; tropic() means any island world;
+  DIR/VER are static vars set by WorldDef.refresh() (main._ready calls it first, the Esc menu reloads the scene).
+  Magnetic files: tools/tropic2/real_base.py (5 m base from QLD LiDAR, GBR30, WorldCover; WORK=/home/claude/geo/work,
+  WORK/centre.json = map centre lon/lat), tools/tropic2/out_magnetic.py (assets/world/magnetic/*: terrain, plant and
+  sea maps, empty roads/towns/rivers files). The PNG .import files there are copies of tropic's (vegmask* etc. import
+  as Image). Game frame: vertex j at X0+5j stands for the 5 m cell centred at (j+0.5)*5 from the map corner.
+- 0124 fine ground: tools/tropic2/fine_tiles.py X0 Z0 X1 Z1 (game metres) fetches QLD 0.5 m, resamples to the game
+  frame, eases into the 5 m map 8 m in from no-data and 24 m in from the area's edge, writes fine.pak (FIN1, zstd
+  float32 128x128 tiles). "fine_tiles.py feather X1 Z1" re-feathers an existing pak. FineGround
+  (scripts/world/fine_ground.gd): 7x7-tile window (RF ImageTexture + R8 tile mask) round the collision target,
+  built on a worker thread; patches Terrain3D's generated shader at run time (finds "v_vertex.y = h;" and the
+  w_tangent line; prints "FINE shader patch failed" and switches itself off if they're not there), sets its uniforms
+  through Terrain3DMaterial.set_shader_param. Terrain tessellation_level 3 and displacement_scale 0 in Magnetic only.
+  Collision: per physics frame (priority 10, after Terrain3D) Terrain3D's dynamic shapes whose 80 m square has a fine
+  chunk are disabled; fine chunks are one static body each (161x161 heights, scale 0.5, instance id = the terrain).
+  height_at(x, z) for main.height_at and Vegetation._height/_tri_low. FINE_OFF=1, FINE_TESS=n, FINE_FORCE=1 (keep it
+  on headless), FINE_DEBUG=1, FINE_DUMP=path (the terrain shader before/after). Test: tools/_finetest.gd (autoload).
+  Shots: tools/run_shots.sh "cam" mode now keeps its camera (force_cam). Forward+ under xvfb crashed in the Magnetic
+  world (a thread calling propagate_notification on /root, also with FINE_OFF) - the gl_compatibility shots work.
+

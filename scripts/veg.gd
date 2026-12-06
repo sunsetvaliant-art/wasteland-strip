@@ -712,12 +712,18 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 			card_mat.set_shader_parameter("near_hide", SCAN_R if full else 0.0)
 
 func _height(x: float, z: float) -> float:
+	if FineGround.inst and FineGround.inst.ok:          # 0.2.124: on the half-metre ground where it's loaded
+		var hf := FineGround.inst.height_at(x, z)
+		if not is_nan(hf): return hf
 	var h := terrain.data.get_height(Vector3(x, 0, z))
 	return h
 
 ## 0.2.96: the ground as Terrain3D draws it: its squares (vertex_spacing across) are two flat triangles each, and
 ## which diagonal depends on its mesh; the lower of the two (get_height is the smooth surface through the corners)
 func _tri_low(x: float, z: float) -> float:
+	if FineGround.inst and FineGround.inst.ok:
+		var hf := FineGround.inst.height_at(x, z)
+		if not is_nan(hf): return hf
 	var vs: float = terrain.vertex_spacing
 	var i := floorf(x / vs)
 	var j := floorf(z / vs)

@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0123, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0124, 2026-12-06.
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
@@ -13,6 +13,22 @@ Tools to look at: Badlands (GPL, Python: rivers to coast, longshore drift, reef 
 components: stream power, hillslope, landslides, tidal flow), AeoLiS (coastal dunes: foredunes, parabolic dunes,
 blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO bathymetry, Allen Coral Atlas
 (reef zones at 5 m, CC BY 4.0) for the reef's shape.
+- [x] Generator 2 stage 1: the real island under it: Magnetic Island at true scale (tools/tropic2/real_base.py):
+      Queensland Government LiDAR (bare earth, the state's elevation service, 0.5 m native, taken at 5 m: real
+      gullies, creeks, beach ridges, tracks), Copernicus 30 m only as a fallback, Geoscience Australia GBR 30 m bathymetry (the real sea floor, to -24 m
+      round it, the shipping channel and all), ESA WorldCover 10 m land cover (real mangroves, grass, forest, towns)
+- [x] Half-metre ground streamed round the player (0124): real 0.5 m LiDAR in 64 m tiles (tools/tropic2/fine_tiles.py,
+      assets/world/magnetic/fine.pak), Terrain3D tessellated near the camera and its shader patched to take the fine
+      heights and normals; 0.5 m collision squares swapped in for the terrain's 5 m ones within 150 m. First area:
+      Horseshoe Bay (3.2 x 2 km: the beach, the dune ridges, the creeks, the streets)
+- [x] Magnetic Island as its own world (0124): a third world in the launcher and the Esc menu (Kinsale Island kept
+      as it was), its own saves; ground textures blended softly from the land cover (no hard edges between kinds)
+- [x] Fixed (0124): the 5 m Magnetic map was stretched 2% (200 m out at the far side) and its lowlands clamped to 2 m
+- [ ] Half-metre ground for the whole island (about 1.2 GB raw; stream from disk by region, or a 1 m pass first)
+- [ ] Plants, rocks and anything placed before the fine window arrives sit on the 5 m ground (up to ~0.5 m off)
+- [ ] Generator 2 next: detail to 5 m (erosion, rock, creeks), coast types by wave exposure on the real coastline,
+      dunes on the windward bays, reef zones from the bathymetry, rock-face kit placed, rivers, towns and roads
+      re-laid, soft texture blending, then the out stage and the coast review tour
 - [ ] Generator 2: a coast-review map and screenshot tour (the whole coast, every few hundred metres)
 - [ ] 2.5 m terrain grid (finer coast, banks, dunes, road edges)
 - [ ] Summit and ranges: granite/volcanic peaks, bare rock domes and slabs, cloud forest (moss, mist), escarpment
@@ -33,6 +49,16 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Weather and light: cloud caps on the windward peaks, rain shadow on the lee, sea haze
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
+
+## The half-metre ground following you, Magnetic Island world 2026-12-06 (0124)
+User: "Build the streaming patch, I want to see .5 following me around. Always remember to look for projects on the
+internet that can contextually give us advice and code to aid us in our game making!"; earlier "are we able to save
+kinsale island and put magnetic in seperate".
+- [x] Streaming 0.5 m ground round the player (see the island map list above)
+- [x] Magnetic Island world, separate from Kinsale Island
+- [x] Looked first: Terrain3D 1.1's tessellation and dynamic collision (what this rides on), the Godot forum's
+      chunk-streaming thread, the moving-clipmap approach
+- [ ] Check on the GTX 1650 Ti: frame rate in Magnetic Island with tessellation 3 (FINE_TESS=2 or 0 to compare)
 
 ## Corpses stood back up, harbour water, island geography 2026-12-06 (0123)
 User: bugs 113729 "Frozen zombies?", 113753 "Theyre standing upright after they've been killed", 114022 "Boats are

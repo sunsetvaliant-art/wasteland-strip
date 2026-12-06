@@ -62,6 +62,7 @@ var valley_fog: ValleyFog
 var cloud_front: CloudFront
 var benchmark: Benchmark
 var terrain_occ: TerrainOcc
+var fine_ground: FineGround
 var zombies: ZombieDirector
 var inv_ui: InventoryUI
 var craft_ui: CraftUI
@@ -82,6 +83,7 @@ static func ensure_globals() -> void:
 		RenderingServer.global_shader_parameter_add("ground_wet", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 
 func _ready() -> void:
+	WorldDef.refresh()
 	ensure_globals()
 	# 0.2.61: at a low frame rate don't run up to 8 physics steps a frame (each one more car physics: a spiral down to
 	# 4 fps); under 20 fps the game slows a little instead
@@ -111,6 +113,11 @@ func _ready() -> void:
 	if WorldDef.tropic():
 		# 0.2.102: Kinsale Island: its terrain came whole from the generator (beaches, rivers, roads graded in)
 		PUB = WorldDef.spawn(self)
+		# 0.2.124: the half-metre LiDAR ground round the player (where the world has some: Magnetic Island)
+		fine_ground = FineGround.new()
+		fine_ground.name = "FineGround"
+		add_child(fine_ground)
+		fine_ground.setup(self, PUB)
 	else:
 		# 0.2.83: the border strip first, then the coast (its beaches are worked out with the strip in place now)
 		_extend_north()
@@ -471,6 +478,9 @@ func ground_at(x: float, z: float) -> float:
 	return max(h, hit.position.y) if hit else h
 
 func height_at(x: float, z: float) -> float:
+	if fine_ground and fine_ground.ok:
+		var hf := fine_ground.height_at(x, z)
+		if not is_nan(hf): return hf
 	var h := terrain.data.get_height(Vector3(x, 0, z))
 	return 0.0 if is_nan(h) else h
 
@@ -641,6 +651,10 @@ func _build_terrain() -> void:
 	terrain.collision_radius = 96
 	terrain.mesh_size = 48
 	terrain.mesh_lods = 7
+	# 0.2.124: Magnetic Island's half-metre ground needs the mesh fine near the camera (0.625 m within ~60 m)
+	if WorldDef.magnetic() and OS.get_environment("FINE_OFF") == "":
+		terrain.tessellation_level = int(OS.get_environment("FINE_TESS")) if OS.get_environment("FINE_TESS") != "" else 3
+		terrain.displacement_scale = 0.0          # no texture bumps standing off the collision
 	if WorldDef.tropic():
 		# 0.2.102: the island: Forge edits saved for this island's version, or the generated maps imported
 		var ud := WorldDef.user_dir() + "terrain"

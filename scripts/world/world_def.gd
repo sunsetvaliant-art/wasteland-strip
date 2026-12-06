@@ -6,20 +6,36 @@ extends RefCounted
 ## through file(): in the island world that's the island's own copy (or nothing, if the island has none: no servos,
 ## no traced malls, no Tweed streets), in the Tweed world the file as it always was.
 
-const DIR := "res://assets/world/tropic/"
+## 0.2.124: a third world, "magnetic": Magnetic Island (Queensland) from the real data (tools/tropic2/), in the same
+## frame and with the island systems; its files in assets/world/magnetic/, its saves in user://magnetic/
+static var DIR := "res://assets/world/tropic/"
 const X0 := -10240.0
 const Z0 := -10240.0
 const SIZE := 15360.0
 const N := 3072
 ## the island's version: user files laid down for an older island (Forge terrain edits, the save) aren't used
-const VER := "tropic4"      # 0.2.106: the towns resized, the jetty roads
+static var VER := "tropic4"      # 0.2.106: the towns resized, the jetty roads
 
 static var _info := {}
 
-static func tropic() -> bool:
+## the world can change without the program restarting (the Esc menu reloads the scene): main calls this first
+static func refresh() -> void:
+	DIR = "res://assets/world/%s/" % ("magnetic" if name() == "magnetic" else "tropic")
+	VER = "magnetic1" if name() == "magnetic" else "tropic4"
+	_info = {}
+
+## "tropic" (Kinsale Island), "magnetic" (Magnetic Island) or "tweed"
+static func name() -> String:
 	var w := OS.get_environment("WORLD")
-	if w != "": return w != "tweed"
-	return str(Settings.get_v("world")) != "tweed"
+	if w == "" and Settings != null: w = str(Settings.get_v("world"))
+	return w if w in ["tweed", "magnetic"] else "tropic"
+
+## an island world (Kinsale or Magnetic): the island systems, not the Tweed's
+static func tropic() -> bool:
+	return name() != "tweed"
+
+static func magnetic() -> bool:
+	return name() == "magnetic"
 
 static func file(tweed_path: String) -> String:
 	if not tropic(): return tweed_path
@@ -28,8 +44,9 @@ static func file(tweed_path: String) -> String:
 ## where this world's own saves go (the Tweed's stay where they always were)
 static func user_dir() -> String:
 	if not tropic(): return "user://"
-	DirAccess.make_dir_recursive_absolute("user://tropic")
-	return "user://tropic/"
+	var d := "user://%s" % name()
+	DirAccess.make_dir_recursive_absolute(d)
+	return d + "/"
 
 static func info() -> Dictionary:
 	if _info.is_empty() and tropic():

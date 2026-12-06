@@ -22,7 +22,8 @@ func setup(m) -> void:
 	main = m
 	inst = self
 	enabled = OS.get_environment("VFOG_OFF") == ""
-	var tex: Texture2D = load(WorldDef.file("res://assets/world/valley_fog.png"))
+	var vfp := WorldDef.file("res://assets/world/valley_fog.png")
+	var tex: Texture2D = load(vfp) if ResourceLoader.exists(vfp) else null
 	if tex == null:
 		enabled = false
 		return

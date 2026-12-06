@@ -464,7 +464,7 @@
   "url": "https://www.mixamo.com"
  },
  "boat_tinny": {
-  "title": "«Progress» motorboat",
+  "title": "\u00abProgress\u00bb motorboat",
   "author": "isiosiusin",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/progress-motorboat-4d0e69bb45a34f669709c416eec37b15"
@@ -654,5 +654,35 @@
   "author": "FrodoUndead, Sketchfab",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/b234926bc6c54347ad7f44f03e820d86"
+ },
+ "qld_lidar_magnetic": {
+  "title": "Queensland LiDAR elevation (DEM time series, 0.5 m bare earth): Magnetic Island's ground and the half-metre streamed ground (0.2.124)",
+  "author": "State of Queensland (Department of Resources)",
+  "license": "CC BY 4.0",
+  "url": "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/DEM_TimeSeries_AllUsers/ImageServer"
+ },
+ "ga_gbr30_bathy": {
+  "title": "Great Barrier Reef Bathymetry 2020 30 m (Beaman): Magnetic Island's sea floor (0.2.124)",
+  "author": "Geoscience Australia / James Cook University",
+  "license": "CC BY 4.0",
+  "url": "https://www.ausseabed.gov.au/"
+ },
+ "esa_worldcover": {
+  "title": "ESA WorldCover 10 m 2021 v200: Magnetic Island's land cover (0.2.124)",
+  "author": "(c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+  "license": "CC BY 4.0",
+  "url": "https://esa-worldcover.org/"
+ },
+ "copernicus_dem30": {
+  "title": "Copernicus DEM GLO-30: Magnetic Island fallback heights (0.2.124)",
+  "author": "produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA",
+  "license": "Copernicus DEM licence (free, attribution)",
+  "url": "https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model"
+ },
+ "code_terrain3d_clipmap": {
+  "title": "Terrain3D 1.1 (clipmap mesh, tessellation, dynamic collision): the fine ground rides on it (0.2.124)",
+  "author": "Cory Petkovsek, Roope Palmroos and contributors; geometry clipmaps by Mike J. Savage",
+  "license": "MIT",
+  "url": "https://github.com/TokisanGames/Terrain3D"
  }
 }

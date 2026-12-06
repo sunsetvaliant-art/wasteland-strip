@@ -77,12 +77,14 @@ func setup(m) -> void:
 	# 0.2.91: the full towns or the empty map (reloads the world)
 	# 0.2.102: three worlds: Kinsale Island, the Tweed with its towns, the Tweed empty
 	world_btn = _btn(home, "", func():
-		if WorldDef.tropic():
+		if WorldDef.magnetic():
+			Settings.set_value("world", "tropic")
+		elif WorldDef.tropic():
 			Settings.set_value("world", "tweed"); Settings.set_value("world_kind", "full")
 		elif str(Settings.get_v("world_kind")) != "empty":
 			Settings.set_value("world_kind", "empty")
 		else:
-			Settings.set_value("world", "tropic")
+			Settings.set_value("world", "magnetic")
 		main.reset_world())
 	forge_btn = _btn(home, "Forge mode  (Z)", func(): close(); main.forge.toggle())
 	garage_btn = _btn(home, "Garage: build a vehicle", func():
@@ -130,8 +132,9 @@ func _toggle_mode() -> void:
 func _refresh_mode() -> void:
 	mode_btn.text = "Mode:  " + ("CREATIVE  (Forge on)" if Settings.creative() else "SURVIVAL  (no Forge)")
 	if world_btn:
-		if WorldDef.tropic(): world_btn.text = "World:  KINSALE ISLAND  ->  switch to the Tweed Valley (towns)"
-		elif str(Settings.get_v("world_kind")) == "empty": world_btn.text = "World:  TWEED, EMPTY  ->  switch to Kinsale Island"
+		if WorldDef.magnetic(): world_btn.text = "World:  MAGNETIC ISLAND  ->  switch to Kinsale Island"
+		elif WorldDef.tropic(): world_btn.text = "World:  KINSALE ISLAND  ->  switch to the Tweed Valley (towns)"
+		elif str(Settings.get_v("world_kind")) == "empty": world_btn.text = "World:  TWEED, EMPTY  ->  switch to Magnetic Island"
 		else: world_btn.text = "World:  TWEED, FULL TOWNS  ->  switch to the Tweed empty"
 	forge_btn.disabled = not Settings.creative()
 	garage_btn.disabled = not Settings.creative()
