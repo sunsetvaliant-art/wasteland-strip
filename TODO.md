@@ -62,6 +62,20 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
 
+## Realism and immersion, approved 2026-12-06 night
+User: "I'm gonna be greedy and get you to do all of it tonight" (with the bug reports below and the four projects)
+- [ ] Terrain3D features we don't use: 3D projection on cliffs and steep faces, height blending (sand in the cracks
+      between rocks), AO from the height textures
+- [ ] Macro variation: a large-scale colour/brightness layer over the tiled ground (kills the repeats and splotches)
+- [ ] More scanned ground textures (Poly Haven / ambientCG, CC0) matched to the plant communities
+- [ ] Grass: GrassPro if it's free (Terrain3D support, trampling, flatten for explosions); otherwise GodotGrass's
+      Ghost of Tsushima-style shader in our own grass
+- [ ] Surf and wind sound
+- [ ] Magnetic's own animals: koalas, rock wallabies (Geoffrey Bay / Arthur Bay rocks), bush stone-curlews at night
+- [ ] Wind VFX (Vefects, free): blowing dust, leaves, grass blades
+- [ ] Heat haze over hot roads and sand, with a setting to turn it off
+- (not wanted: footprints and tyre ruts in sand; motion blur)
+
 ## Bug reports after 0127 (2026-12-06)
 - [ ] Wet sand: dark brown blotches up the beach at Horseshoe Bay (bug_20261206_223351, Magnetic, v0.2.127).
       User: "These dark brown splotches of sand probably don't need to be here if the water is painting the dry sand
