@@ -337,3 +337,82 @@ def build(OUT, fr, h, land, cov, dl, ds, slope, log=print):
     log("rocks: %d (shores %d, tors %d, faces %d, bush %d, creeks %d)" % (len(allr), a1, a2, a3, a4, a5))
     return dict(roadclear=roadclear, creekbed=creekbed, rockshore=rockshore, mudshore=mudshore, sandshore=sandshore,
                 reef=reef, reefflat=reefflat, reeffront=reeffront, bmask=bmask, built=built, towns=towns)
+
+
+# ---------------------------------------------------------------- 0.2.126: the plant communities
+# Queensland's regional ecosystem map (Biota/RegionalEcosystemMapping, remnant; CC BY 4.0) sorted into the island's
+# communities (codes in vegmask2's alpha, x20; scripts/veg.gd FT_MAG reads them back)
+COMM = {"m_ironbark": 1, "m_lowwood": 2, "m_brushbox": 3, "m_vine": 4, "m_hooppine": 5, "m_alluvial": 6, "m_beach": 7,
+        "m_teatree": 8, "m_saltmarsh": 9, "m_grass": 10, "m_mangrove": 11, "m_town": 12}
+
+
+def re_comm(re):
+    if not re: return None
+    r = re.strip()
+    pre = lambda *ps: any(r == p or r.startswith(p) for p in ps)
+    if pre("11.12.13", "11.12.15", "11.12.9"): return "m_ironbark"        # grey ironbark, bloodwoods, poplar gum
+    if pre("11.12.16"): return "m_lowwood"                                  # mixed low woodland and shrubland on granite
+    if pre("11.12.14"): return "m_brushbox"                                 # Lophostemon low closed forest
+    if pre("11.12.4", "11.3.11", "11.2.3"): return "m_vine"                 # semi-evergreen vine thicket, beach scrub
+    if pre("11.12.12"): return "m_hooppine"                                 # hoop pine woodland on the rocks
+    if pre("11.3.9", "11.3.35", "11.3.4", "11.3.25"): return "m_alluvial"  # poplar gum, bloodwood, red gum on the flats
+    if pre("11.2.1", "11.2.2", "11.2.5"): return "m_beach"                  # Moreton Bay ash, she-oak, spinifex on dunes
+    if pre("11.3.12", "11.3.27", "11.2.4"): return "m_teatree"              # tea-tree (Melaleuca), freshwater wetlands
+    if pre("11.1.1", "11.1.2"): return "m_saltmarsh"                        # salt couch, samphire
+    if pre("11.1.4", "11.1.3"): return "m_mangrove"
+    if pre("11.3.31"): return "m_grass"
+    if r == "non-remnant": return "nonrem"
+    return None
+
+
+def communities(fr, h, land, town, slope, rough, log=print):
+    """the plant community at every 5 m cell: the state's map, mixed polygons split in blobs by their percentages;
+    cleared land to town gardens (in town) or grass; hoop pines in among the rough rocks below 200 m (they only live
+    where the fire can't reach)"""
+    rng = np.random.default_rng(126)
+    feats = load("re")
+    im = Image.new("I", (N, N), 0)
+    dr = ImageDraw.Draw(im)
+    props = [None]
+    for f in feats:
+        p = f["properties"]
+        mix = [(re_comm(p.get("re%d" % k)), float(p.get("pc%d" % k) or 0)) for k in range(1, 6)]
+        mix = [(c, w) for c, w in mix if c and w > 0]
+        if not mix: continue
+        for r in rings_of(f["geometry"]):
+            x, z = fr.xz([c[0] for c in r], [c[1] for c in r])
+            if len(x) < 3: continue
+            props.append(mix)
+            dr.polygon(list(zip(((x - X0) / 5.0).tolist(), ((z - Z0) / 5.0).tolist())), fill=len(props) - 1)
+    pid = np.asarray(im, np.int32)
+    # a smooth uniform field: the mixed polygons' parts come in patches of a few hundred metres, not salt and pepper
+    nz = ndimage.gaussian_filter(rng.standard_normal((N, N)), 25)
+    u = (np.argsort(np.argsort(nz.ravel())) / nz.size).reshape(N, N)
+    code = np.zeros((N, N), np.uint8)
+    for i in range(1, len(props)):
+        m = pid == i
+        if not m.any(): continue
+        mix = props[i]
+        tot = sum(w for _, w in mix)
+        acc = 0.0
+        uu = u[m]
+        out = np.zeros(uu.shape, np.uint8)
+        for c, w in mix:
+            lo = acc / tot; acc += w; hi = acc / tot
+            sel = (uu >= lo) & (uu < hi + (1e-9 if hi >= 1 else 0))
+            out[sel] = COMM.get(c, 0) if c != "nonrem" else 250
+        code[m] = out
+    # cleared land: town gardens in town, grass and regrowth elsewhere; land the map doesn't cover: low woodland
+    code[(code == 250) & (town > 0.3)] = COMM["m_town"]
+    code[code == 250] = COMM["m_grass"]
+    code[(code == 0) & land] = COMM["m_lowwood"]
+    code[(town > 0.5) & land & ~np.isin(code, [COMM["m_mangrove"], COMM["m_saltmarsh"]])] = COMM["m_town"]
+    hp = (rough > 0.55) & (slope > 0.55) & (h < 200) & (h > 3) & np.isin(code, [COMM["m_ironbark"], COMM["m_lowwood"], COMM["m_brushbox"]])
+    blob = ndimage.gaussian_filter(rng.standard_normal((N, N)), 6) > 0.0
+    code[hp & blob] = COMM["m_hooppine"]
+    code[~land] = 0
+    from collections import Counter
+    c = Counter(code[land].tolist())
+    inv = {v: k for k, v in COMM.items()}
+    log("plant communities: " + ", ".join("%s %.1f%%" % (inv.get(k, k), 100.0 * n / land.sum()) for k, n in c.most_common()))
+    return code

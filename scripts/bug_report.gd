@@ -113,8 +113,27 @@ func _gather() -> Dictionary:
 	d.window = [get_viewport().size.x, get_viewport().size.y]
 	d.settings = Settings.v.duplicate()
 	d.mode = "creative" if Settings.creative() else "survival"
+	d.world = WorldDef.name()                       # 0.2.126: which world, and the new ground's state
+	d.vram_mb = int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
+	d.texture_mb = int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
 	if main == null:
 		return d
+	if main.terrain:
+		d.terrain = {"tessellation": main.terrain.tessellation_level, "vertex_spacing": main.terrain.vertex_spacing,
+			"mesh_size": main.terrain.mesh_size, "lods": main.terrain.mesh_lods, "shader_override": main.terrain.material.shader_override_enabled if main.terrain.material else false}
+	var fg = main.get("fine_ground")
+	if fg:
+		var pp: Vector3 = main.player.global_position if main.player else Vector3.ZERO
+		d.fine_ground = {"on": fg.ok, "shader_patched": fg.shaded, "tiles_in_pak": fg._idx.size(), "window_corner_tile": [fg._win_tile.x, fg._win_tile.y],
+			"window_tiles_loaded": fg._win_mask.count(255), "collision_squares": fg._chunks.size(), "terrain_squares_off": fg._off_shapes.size(),
+			"height_here_fine": snappedf(fg.height_at(pp.x, pp.z), 0.01), "height_here_5m": snappedf(main.terrain.data.get_height(pp), 0.01)}
+	if main.get("veg") and main.veg and main.player:
+		var pv: Vector3 = main.player.global_position
+		d.plants_here = {"community": main.veg.forest_type(pv.x, pv.z), "mask": str(main.veg.sample(pv.x, pv.z))}
+	if main.get("buildings") and main.buildings and main.player:
+		var pb: Vector3 = main.player.global_position
+		d.town_here = main.buildings.town_at(pb.x, pb.z, 1500.0)
+		d.buildings = main.buildings.lots.size()
 	d.forge_active = main.forge.active if main.forge else false
 	# where the view is from (the Forge camera flies away from the player)
 	var vc := get_viewport().get_camera_3d()

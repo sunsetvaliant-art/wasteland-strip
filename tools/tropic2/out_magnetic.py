@@ -88,6 +88,19 @@ def main():
     w["sand"] = np.where(sea, 1.0 * (1 - smoothstep(0.6, 1.2, slope)), w["sand"])
     w["wet_sand"] = np.where(sea, smoothstep(0, 3, -h) * 0.5, w["wet_sand"])
     w["mossy_rock"] = np.where(sea, smoothstep(0.4, 1.0, slope) * smoothstep(50, 0, ds) * 1.5, w["mossy_rock"])
+    # 0.2.126: the plant communities, and the ground under each: grass and bare granite soil under the open woodland
+    # (not leaf litter), litter under the closed vine thicket, brush box and hoop pine, salt flats in the saltmarsh
+    rough = np.sqrt(np.maximum(ndimage.uniform_filter((h - ndimage.gaussian_filter(h, 2)) ** 2, 5), 0))
+    comm = fm.communities(fm.Frame(*rb.centre()), h, land, np.clip(blur(F["built"], 2.0) * 1.5 + blur(F["bmask"], 3.0) * 2, 0, 1), slope, rough)
+    C = lambda *names: blur(np.isin(comm, [fm.COMM[n] for n in names]), 2.0)
+    wood = C("m_ironbark", "m_lowwood", "m_alluvial", "m_grass")
+    closed = C("m_vine", "m_brushbox", "m_hooppine")
+    salt = C("m_saltmarsh"); tea = C("m_teatree")
+    w["forest_floor"] = w["forest_floor"] * (1 - wood * 0.7) + closed * 0.8
+    w["rough_grass"] = w["rough_grass"] + wood * 0.75 + tea * 0.3
+    w["hill_earth"] = w["hill_earth"] + wood * 0.3 * smoothstep(0.15, 0.6, slope)
+    w["wet_mud"] = w["wet_mud"] + salt * 1.2 + tea * 0.35
+    w["paddock_soil"] = w["paddock_soil"] + salt * 0.4
     # the features: dry sandy creek beds, the rocky shores and platforms, mangrove mud, reef flats, lawns in town
     cb = blur(F["creekbed"], 1.0) * land
     rs = blur(F["rockshore"], 1.5); ms = blur(F["mudshore"], 1.5); rf = blur(F["reefflat"], 2.0) * sea
@@ -114,17 +127,14 @@ def main():
     # ---- plant maps (10 m)
     canopy = np.clip(trees * 1.0 + shrub * 0.45, 0, 1) * land * (1 - beach) * (1 - smoothstep(0.9, 1.5, slope) * 0.5)
     canopy *= (1 - blur(F["bmask"], 1.5)) * (1 - tw * 0.6)
+    canopy *= 1 - C("m_saltmarsh") * 0.95 - C("m_grass") * 0.6
+    canopy = np.maximum(canopy, C("m_vine", "m_brushbox") * 0.75 * land)          # the closed forests are closed
     town = np.clip(built * land + tw * 0.8 + blur(F["bmask"], 2.0), 0, 1)
     wet = np.clip(wetl + mang * 0.5, 0, 1) * land
     m1 = np.dstack([down10(canopy), down10(beach * land), down10(town) * 0.5, down10(wet)])
     Image.fromarray((np.clip(m1, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "vegmask.png"))
-    # forest types: open eucalypt woodland on the hills (the dry tropics), vine thicket down the gullies, littoral
-    # behind the beaches, paperbark swamp in the wetlands
-    gully = (h - ndimage.uniform_filter(h, 25)) < -6
-    ft = np.full((N, N), FT["dryscl"], np.uint8)
-    ft[gully & land] = FT["lowland"]
-    ft[land & (dl < 220) & (h < 12)] = FT["littoral"]
-    ft[np.isin(cov, (90,)) & land] = FT["swamp"]
+    # 0.2.126: the plant communities from the state's regional ecosystem map (features_magnetic.communities)
+    ft = comm
     ftm = ft[::2, ::2]
     bare_sand = beachz & (dl < 30)
     m2 = np.dstack([down10(np.clip(town * 0.8, 0, 1)) * 255, np.zeros((N // 2, N // 2)),

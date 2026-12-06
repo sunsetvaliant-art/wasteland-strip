@@ -696,5 +696,11 @@
   "author": "Poly Haven",
   "license": "CC0",
   "url": "https://polyhaven.com/models/rocks"
+ },
+ "qld_regional_ecosystems": {
+  "title": "Queensland regional ecosystem mapping (remnant) and the regional ecosystem descriptions: Magnetic Island's plant communities (0.2.126)",
+  "author": "State of Queensland (Department of Environment; Queensland Herbarium)",
+  "license": "CC BY 4.0",
+  "url": "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Biota/RegionalEcosystemMapping/MapServer"
  }
 }

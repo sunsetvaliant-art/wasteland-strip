@@ -92,6 +92,40 @@ const FOREST := {
 		"brushbox0": 0.15, "tallowwood0": 0.06},
 	"littoral": {"beachalmond0": 0.5, "pandanus0": 0.5, "casuarina0": 0.45, "cottonwood0": 0.4, "coconut0": 0.35, "cabbagepalm0": 0.15, "fig0": 0.08,
 		"lillypilly0": 0.08, "banksia0": 0.1},
+	# 0.2.126: Magnetic Island (the dry tropics), from Queensland's regional ecosystem map: open woodland of grey
+	# ironbark, bloodwoods and Moreton Bay ash (spotted gum and ghost gum stand in) with she-oak and cabbage palms;
+	# low woodland and shrubland on the granite (brush box, acacia scrub); brush box closed forest; semi-evergreen vine
+	# thicket in the gullies (figs, kurrajongs, hoop pines over it); hoop pines among the boulders; poplar gum and red
+	# gum on the creek flats; Moreton Bay ash, she-oak, pandanus behind the beaches; tea-tree in the swamps
+	"m_ironbark": {"ironbark0": 0.45, "spottedgum0": 0.35, "spottedgum1": 0.3, "ghostgum0": 0.25, "ghostgum1": 0.15, "redgum1": 0.12,
+		"casuarina0": 0.12, "cabbagepalm0": 0.05},
+	"m_lowwood": {"brushbox0": 0.4, "ironbark0": 0.2, "spottedgum1": 0.15, "lillypilly0": 0.15, "casuarina0": 0.12, "ghostgum0": 0.1,
+		"fig0": 0.04, "hooppine0": 0.04},
+	"m_brushbox": {"brushbox0": 0.85, "lillypilly0": 0.12, "casuarina0": 0.08, "ironbark0": 0.05},
+	"m_vine": {"fig0": 0.4, "lillypilly0": 0.45, "flametree0": 0.3, "hooppine0": 0.25, "cabbagepalm0": 0.12, "brushbox0": 0.1,
+		"cottonwood0": 0.05},
+	"m_hooppine": {"hooppine0": 0.8, "fig0": 0.15, "brushbox0": 0.12, "lillypilly0": 0.1, "flametree0": 0.06},
+	"m_alluvial": {"redgum0": 0.4, "redgum1": 0.35, "spottedgum0": 0.25, "ghostgum0": 0.25, "paperbark0": 0.15, "casuarina0": 0.15,
+		"pandanus0": 0.08, "fig0": 0.04},
+	"m_beach": {"ghostgum0": 0.35, "casuarina0": 0.45, "pandanus0": 0.35, "beachalmond0": 0.25, "cottonwood0": 0.25, "paperbark1": 0.15,
+		"coconut0": 0.04},
+	"m_teatree": {"paperbark0": 0.6, "paperbark1": 0.55, "bottlebrush0": 0.25, "pandanus0": 0.2, "casuarina0": 0.1},
+	"m_saltmarsh": {"greymangrove0": 0.05},
+	"m_grass": {"ghostgum0": 0.3, "redgum1": 0.2, "ironbark0": 0.15, "mango0": 0.05},
+	"m_town": {"mango0": 0.3, "poinciana0": 0.3, "frangipani0": 0.25, "coconut0": 0.2, "fig0": 0.1, "ghostgum0": 0.15, "brushbox0": 0.1,
+		"bottlebrush0": 0.1},
+	# their understoreys: kangaroo and black spear grass tussocks, grass trees, cycads, acacia shrubs, lantana
+	"under_m_ironbark": {"tussock0": 1.2, "bladygrass0": 0.5, "grasstree0": 0.4, "burrawang0": 0.3, "brushshrub0": 0.25, "lantana0": 0.15, "log0": 0.25},
+	"under_m_lowwood": {"brushshrub0": 1.0, "tussock0": 0.7, "grasstree0": 0.45, "burrawang0": 0.3, "lantana0": 0.2, "log0": 0.2},
+	"under_m_brushbox": {"brushshrub0": 0.9, "grasstree0": 0.7, "lomandra0": 0.25, "log0": 0.35},
+	"under_m_vine": {"brushshrub0": 0.7, "lomandra0": 0.4, "groundfern0": 0.3, "log0": 0.5, "burrawang0": 0.2},
+	"under_m_hooppine": {"brushshrub0": 0.6, "grasstree0": 0.4, "tussock0": 0.4, "lomandra0": 0.2, "log0": 0.3},
+	"under_m_alluvial": {"tussock0": 1.2, "bladygrass0": 0.7, "lomandra0": 0.25, "lantana0": 0.2, "log0": 0.3},
+	"under_m_beach": {"spinifex0": 0.8, "lomandra0": 0.5, "bladygrass0": 0.4, "brushshrub0": 0.3},
+	"under_m_teatree": {"lomandra0": 0.8, "tussock0": 0.6, "bladygrass0": 0.5},
+	"under_m_saltmarsh": {"tussock0": 0.3},
+	"under_m_grass": {"tussock0": 1.3, "bladygrass0": 0.8, "lantana0": 0.3},
+	"under_m_town": {"brushshrub0": 0.4, "lomandra0": 0.3},
 	# under the trees
 	"under_rain": {"groundfern0": 2.6, "elephantear0": 0.9, "brushshrub0": 0.35, "log0": 0.45, "lomandra0": 0.15},
 	"under_wetscl": {"groundfern0": 1.5, "lomandra0": 0.3, "log0": 0.5, "lantana0": 0.15, "elephantear0": 0.2, "brushshrub0": 0.2},
@@ -208,11 +242,22 @@ var mx0 := X0
 var mz0 := Z0
 var mg0 := Vector2(-8960.0, -20480.0)
 var island := false
+var magnetic := false        # 0.2.126: Magnetic Island's own plants (FT_MAG, GRASS_MAG)
 ## the island's forest types, by the code in vegmask2's alpha (tools/tropic/gen_island.py FT)
 const FT_CODE := {1: "rain", 2: "wetscl", 3: "dryscl", 4: "swamp", 6: "lowland", 7: "upland", 8: "littoral"}
+## 0.2.126: Magnetic Island's plant communities (tools/tropic2/features_magnetic.py COMM)
+const FT_MAG := {1: "m_ironbark", 2: "m_lowwood", 3: "m_brushbox", 4: "m_vine", 5: "m_hooppine", 6: "m_alluvial", 7: "m_beach",
+	8: "m_teatree", 9: "m_saltmarsh", 10: "m_grass", 11: "m_mangrove", 12: "m_town"}
+## and their grass: how much of it (x the usual) and how tall: tall tussock grass under the open woodland and on the
+## cleared flats, little under the closed forests, short lawns in town, sparse on the salt flats
+const GRASS_MAG := {"m_ironbark": Vector2(1.15, 1.45), "m_lowwood": Vector2(0.8, 1.25), "m_brushbox": Vector2(0.2, 0.9),
+	"m_vine": Vector2(0.05, 0.8), "m_hooppine": Vector2(0.35, 1.1), "m_alluvial": Vector2(1.2, 1.5), "m_beach": Vector2(0.45, 0.9),
+	"m_teatree": Vector2(1.0, 1.3), "m_saltmarsh": Vector2(0.4, 0.45), "m_grass": Vector2(1.4, 1.6), "m_mangrove": Vector2(0.0, 1.0),
+	"m_town": Vector2(1.0, 0.55)}
 
 func setup(t: Terrain3D) -> void:
 	island = WorldDef.tropic()
+	magnetic = WorldDef.magnetic()
 	terrain = t
 	if OS.get_environment("VEG_TREE_R") != "": TREE_R = float(OS.get_environment("VEG_TREE_R"))
 	if island:
@@ -248,6 +293,16 @@ func setup(t: Terrain3D) -> void:
 		groups[g] = []
 		for k in FOREST[g]:
 			if meshes.get(k) != null: groups[g].append([k, FOREST[g][k]])
+	if magnetic:
+		# 0.2.126: the trees out of the forest on Magnetic: no bananas and bamboo in its swamps, its own open and beach trees
+		var mg := {"wet": {"paperbark0": 0.6, "paperbark1": 0.55, "pandanus0": 0.3, "bottlebrush0": 0.2, "casuarina0": 0.2},
+			"open": {"ghostgum0": 0.4, "ghostgum1": 0.3, "redgum0": 0.2, "redgum1": 0.2, "ironbark0": 0.15, "spottedgum0": 0.15, "casuarina0": 0.06},
+			"beach": {"casuarina0": 0.5, "pandanus0": 0.45, "beachalmond0": 0.35, "cottonwood0": 0.3, "ghostgum0": 0.25, "paperbark0": 0.12, "coconut0": 0.06},
+			"town": {"mango0": 0.3, "poinciana0": 0.3, "frangipani0": 0.25, "coconut0": 0.2, "fig0": 0.1, "brushbox0": 0.15, "bottlebrush0": 0.12, "ghostgum0": 0.1}}
+		for g in mg:
+			groups[g] = []
+			for k in mg[g]:
+				if meshes.get(k) != null: groups[g].append([k, mg[g][k]])
 	_make_litter()
 	_load_scans()
 	layers = {
@@ -491,7 +546,7 @@ func forest_type(x: float, z: float, m := Color(-1, 0, 0, 0)) -> String:
 		# 0.2.102: the island says which forest it is (lowland and upland rainforest, littoral behind the beaches,
 		# paperbark swamp, open woodland on the lee ridges)
 		var code := roundi(sample2(x, z).a * 255.0 / 20.0)
-		t = FT_CODE.get(code, "lowland")
+		t = FT_MAG.get(code, "m_lowwood") if magnetic else FT_CODE.get(code, "lowland")
 		if _ft_cache.size() > 60000: _ft_cache.clear()
 		_ft_cache[key] = t
 		return t
@@ -823,7 +878,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 						if ft == "pine":
 							_plantation(per, x0 + i * step, z0 + j * step, step, rng)
 							continue
-						if (ft == "rain" or ft == "lowland" or ft == "upland") and rng.randf() < (0.35 if ft == "rain" else 0.22):
+						if ft in ["rain", "lowland", "upland", "m_vine", "m_brushbox", "m_hooppine"] and rng.randf() < (0.35 if ft == "rain" else 0.22):
 							# the rainforest closes over: more trees (a second one in this spot's cell)
 							var x2 := x0 + (i + rng.randf()) * step
 							var z2 := z0 + (j + rng.randf()) * step
@@ -835,7 +890,8 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 									per[k2].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), Vector3(x2, h2 - 0.05, z2)))
 					kind = _pick(rng, grp)
 					sc = rng.randf_range(0.65, 1.4)
-					if ft in ["rain", "wetscl", "lowland", "upland"]: sc = rng.randf_range(0.85, 1.5)          # tall closed forest
+					if ft in ["rain", "wetscl", "lowland", "upland", "m_vine", "m_hooppine"]: sc = rng.randf_range(0.85, 1.5)          # tall closed forest
+					elif ft in ["m_lowwood", "m_brushbox"]: sc = rng.randf_range(0.5, 1.0)        # (low woodland, low closed forest)
 					if rng.randf() < 0.06 and grp in ["forest", "open", "rain", "wetscl", "dryscl"]: sc = rng.randf_range(1.6, 2.1)      # the odd giant standing over the rest
 				"small":
 					var pu := m.r * 0.7
@@ -843,31 +899,47 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					var rr := rng.randf()
 					rr /= max(density, 0.1)
 					var pd := clampf((m.g - 0.3) * 0.6, 0.0, 0.35)          # 0.2.87: the dunes: spinifex
-					if m.r > 0.35 and forest_type(x, z, m) in ["rain", "lowland", "upland"]: pu = minf(pu * 1.5, 0.95)      # a thick understorey
-					if rr < pd: kind = _pick(rng, "dune")
+					if m.r > 0.35 and forest_type(x, z, m) in ["rain", "lowland", "upland", "m_vine", "m_brushbox"]: pu = minf(pu * 1.5, 0.95)      # a thick understorey
+					if magnetic and m.r <= 0.35:
+						# 0.2.126: Magnetic's open ground still has its community's tussocks, grass trees and shrubs
+						var ftu := forest_type(x, z, m)
+						if ftu != "m_mangrove" and rng.randf() < 0.5:
+							kind = _pick(rng, "under_" + ftu)
+							if kind != "":
+								sc = rng.randf_range(0.6, 1.5)
+								pd = -1.0
+					if pd < -0.5: pass                     # (picked above)
+					elif rr < pd: kind = _pick(rng, "dune")
 					elif rr < pd + pu: kind = _pick(rng, "under_" + forest_type(x, z, m) if m.r > 0.35 else "under")
 					elif rr < pd + pu + pe: kind = _pick(rng, "edge")
 					else: continue
-					sc = rng.randf_range(0.6, 1.7)
+					if pd >= -0.5: sc = rng.randf_range(0.6, 1.7)
 				"grass":
 					# 0.2.92: the forest floor: litter under the trees (its forest's kind), little grass under a closed one
 					if m.r > 0.3 and m.b < 0.4:
 						var ftg := forest_type(x, z, m)
 						if rng.randf() < m.r * (0.55 if ftg in ["rain", "pine", "lowland", "upland"] else 0.35):
-							kind = "_litter_" + {"rain": "rain", "wetscl": "rain", "swamp": "rain", "pine": "pine", "lowland": "rain", "upland": "rain", "littoral": "rain"}.get(ftg, "dry")
+							kind = "_litter_" + {"rain": "rain", "wetscl": "rain", "swamp": "rain", "pine": "pine", "lowland": "rain", "upland": "rain", "littoral": "rain",
+								"m_vine": "rain", "m_brushbox": "rain", "m_hooppine": "pine", "m_teatree": "rain"}.get(ftg, "dry")
 							sc = rng.randf_range(0.8, 1.3)
 						elif ftg in ["rain", "pine", "lowland", "upland"] and rng.randf() < 0.85:
 							continue
 					# cards: pictures of the grass_medium_01 clumps, dense and cheap
 					var pg := (1.0 - m.r * 0.6) * (1.0 - m.g) * (1.0 - m.b) * 0.9
+					var gm := Vector2.ONE
+					if magnetic:
+						gm = GRASS_MAG.get(forest_type(x, z, m), Vector2.ONE) as Vector2
+						pg = clampf(pg * gm.x, 0.0, 0.97)
 					# 0.2.74: by the water (the river banks' mud, tools/river_fix.py) it grows thick and rank
 					var rs := _riverside(x, z)
 					if rs > 0.0: pg = maxf(pg, 0.55 + 0.45 * rs)
 					if kind == "" and rng.randf() > pg * density: continue
 					if kind == "": kind = "_card"
-					if kind == "_card": sc = rng.randf_range(0.7, 1.25) * (1.0 + m2.g * 0.7 + (1.0 - m2.r) * 0.35) * (1.0 + 0.8 * rs)
+					if kind == "_card": sc = rng.randf_range(0.7, 1.25) * (1.0 + m2.g * 0.7 + (1.0 - m2.r) * 0.35) * (1.0 + 0.8 * rs) * gm.y
 				"scan":
 					var pg := (1.0 - m.r * 0.5) * (1.0 - m.g) * (1.0 - m.b * 0.8) * 0.9
+					var gms: Vector2 = GRASS_MAG.get(forest_type(x, z, m), Vector2.ONE) if magnetic else Vector2.ONE
+					pg = clampf(pg * gms.x, 0.0, 0.97)
 					var rs2 := _riverside(x, z)
 					if rs2 > 0.0: pg = maxf(pg, 0.6 + 0.4 * rs2)
 					if rng.randf() > pg * density: continue
@@ -892,7 +964,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					if scan_meshes[pick].weed:
 						sc = rng.randf_range(0.8, 1.3) * (1.0 + 0.5 * rs2)
 					else:
-						var want := rng.randf_range(0.25, 0.5) * (1.0 + m2.g * 0.8 + (1.0 - m2.r) * 0.4) * (1.0 + 0.9 * rs2)
+						var want := rng.randf_range(0.25, 0.5) * (1.0 + m2.g * 0.8 + (1.0 - m2.r) * 0.4) * (1.0 + 0.9 * rs2) * gms.y
 						sc = want / max(float(scan_meshes[pick].h), 0.05)
 			if kind == "":
 				continue

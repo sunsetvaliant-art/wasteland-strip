@@ -899,4 +899,9 @@ From the user's lists and the docs:
   tools/tropic2/rock_kit.py /tmp/phrock (Poly Haven 1k glTFs -> assets/ph/rocks/mag_rock_N(_far).glb, 8 kinds:
   0-5 boulders, 6-7 faces). Rocks.gd uses them in Magnetic only (near < 120 m, far copy beyond, convex hulls).
   Rebuild the world: python3 tools/tropic2/out_magnetic.py (needs /home/claude/geo/work and /home/claude/geo/vec).
+- 0126 Magnetic plants: features_magnetic.communities() rasterises the state's regional ecosystems (re.geojson,
+  fetched with qld_vectors.py's LAYERS={"re": "Biota/RegionalEcosystemMapping/MapServer/2"}) into codes COMM 1-12 in
+  vegmask2.a (x20); veg.gd FT_MAG / FOREST["m_*"] / "under_m_*" / GRASS_MAG (grass density and height per community),
+  and on Magnetic its "wet", "open", "beach", "town" groups are replaced. F9 state.json: world, vram_mb, terrain,
+  fine_ground, plants_here, town_here, buildings.
 

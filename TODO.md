@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0125, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0126, 2026-12-06.
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
@@ -61,6 +61,31 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Weather and light: cloud caps on the windward peaks, rain shadow on the lee, sea haze
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
+
+## Magnetic Island's real plants, ground cover by community, F9 2026-12-06 (0126)
+User asked: full HD ground textures; grass and ground cover tied to ground types and flora; dunes LiDAR or
+generated; bandits, roads, shops still there; "if you were a botanist, does the island have all of its species";
+"if you were an architect, do interiors and exteriors make sense"; F9 diagnostics; GMod mods. Then "Go with your
+suggestion".
+- [x] Magnetic's plant communities from Queensland's regional ecosystem map (0126): grey ironbark / bloodwood /
+      Moreton Bay ash woodland, low woodland and acacia shrubland on the granite, brush box closed forest, vine
+      thicket in the gullies, hoop pines among the boulders below 200 m, poplar gum and red gum on the creek flats,
+      she-oak and pandanus behind the beaches, tea-tree swamps, saltmarsh, mangroves, town gardens; no more bananas,
+      bamboo and bangalow palms there (stand-in models where we have no model of the species yet)
+- [x] Ground cover by community (0126): tall tussock grass under the woodland and on the flats, litter and little
+      grass under the closed forests, short lawns in town, sparse on the salt flats; grass trees, cycads, acacia
+      shrubs and lantana in the woodland; the ground texture follows (grass and bare granite soil under the open
+      woodland, not leaf litter)
+- [x] F9 report adds (0126): the world, the half-metre ground's state (on, shader patched, tiles, collision squares,
+      fine vs 5 m height where you stand), terrain tessellation, video and texture memory, the plant community and
+      town where you stand, the building count
+- [ ] Models for the missing species: bloodwoods and Moreton Bay ash (Corymbia), kapok (Cochlospermum), Burdekin
+      plum, native cycad (Cycas media), Livistona fan palm, kangaroo grass and black spear grass, samphire
+- [ ] Architect pass on Magnetic's buildings: walk them inside and out; resorts and odd footprints, hillside houses
+      on stilts
+- [ ] Ground textures: more kinds and large-scale colour variation (the tiling shows more than the resolution)
+- [ ] Our own Lua mod support (GMod-style hooks and spawn menu; Lua GDExtension, MIT); GMod mods themselves can't
+      run (GMod's API, Source formats, licences)
 
 ## Magnetic Island's features from the real data 2026-12-06 (0125)
 User: "Do all but 5, put 5 in to do" (rocks and rock faces, coast types, creeks, reef zones, roads and towns; the
