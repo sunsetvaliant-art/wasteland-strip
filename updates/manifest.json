@@ -888,6 +888,13 @@
    "date": "2026-12-06",
    "size": 100012,
    "notes": "0.2.123: dead zombies no longer stand back up; calmer water in sheltered harbours (boats and jetties no longer under the waves)."
+  },
+  {
+   "file": "patch_0.2.0_0124.pck",
+   "version": "0.2.124",
+   "date": "2026-12-06",
+   "size": 30272780,
+   "notes": "Magnetic Island, a third world (launcher and Esc menu; Kinsale Island kept as it was): the real island from Queensland LiDAR, reef-shelf bathymetry and land cover, ground textures blended softly. Half-metre LiDAR ground follows you round Horseshoe Bay: the terrain is tessellated near you and takes the real 0.5 m heights and shading, with 0.5 m collision under your feet and wheels. Fixed the 5 m Magnetic map being stretched and its lowlands clamped."
   }
  ],
  "full": {
