@@ -902,6 +902,13 @@
    "date": "2026-12-06",
    "size": 17173288,
    "notes": "Magnetic Island gets its real features: every road and track from the Queensland road map, all ~2,800 buildings from the state's 2025 LiDAR outlines (real size and heading), towns (Nelly Bay, Alma Bay/Arcadia, Picnic Bay, Horseshoe Bay, West Point), creeks with dry sandy beds and water in the tidal reaches, rocky/sand/mangrove shores sorted from the LiDAR, the fringing reefs with coral heads, and scanned granite boulders, tors and rock faces placed on the rough ground and headlands."
+  },
+  {
+   "file": "patch_0.2.0_0126.pck",
+   "version": "0.2.126",
+   "date": "2026-12-06",
+   "size": 13941252,
+   "notes": "Magnetic Island's real plants: the plant communities from Queensland's regional ecosystem map (ironbark and bloodwood woodland, low woodland on the granite, brush box forest, vine thicket in the gullies, hoop pines among the boulders, she-oak and pandanus behind the beaches, tea-tree swamps, saltmarsh, mangroves, town gardens; no more bananas and bamboo), grass and ground cover by community (tall tussock in the woodland, little under closed forest, lawns in town), and more in the F9 report (world, half-metre ground, terrain, video memory, plants and town where you stand)."
   }
  ],
  "full": {
