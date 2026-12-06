@@ -10,4 +10,20 @@ leadpipe.glb  "Lead Pipe | Old Rusty and Bloody" by DaniAzIgazi1
 farmtools.glb "Rusted Farm Tools" by FrodoUndead (the pitchfork is its Object_8)
               https://sketchfab.com/3d-models/b234926bc6c54347ad7f44f03e820d86
 
+0.2.121:
+post_axe.glb      "Post Apocalyptic Axe" by LiliumLetifer (CC Attribution)
+              https://sketchfab.com/3d-models/abab1aed04fe408188887d950b2a2e5e
+wrench_knives.glb "Wrench Knives Set" by LiliumLetifer (CC Attribution)
+              https://sketchfab.com/3d-models/c217875180004984a75671631a5e360b
+scrap_knife.glb   "Scrap Knife" by denis_cliofas (CC Attribution)
+              https://sketchfab.com/3d-models/d3e0aa6ef24849a0bd406f450ddb7b18
+fire_axe.glb      "Fire Axe" by denis_cliofas (CC Attribution)
+              https://sketchfab.com/3d-models/b9d83055bb3b467c88496299c27ceae0
+frying_pan.glb    "Old Frying Pan" by GameDevNick (CC Attribution)
+              https://sketchfab.com/3d-models/dbac7c1a1a5f4b79a1cb8bdacdd42aff
+knuckles.glb      "Knuckle Dusters" by vmatthew (CC Attribution)
+              https://sketchfab.com/3d-models/7d4e69caea6b42a49d3db76ef2494228
+kukri.glb         "Kukri knife" by maxij174 (CC Attribution)
+              https://sketchfab.com/3d-models/1964c05fd5b9462791219c90fa2d24a0
+
 The cricket bat, nail bat, spiked plank, spear and cane knife are built in code (scripts/combat/melee.gd _proc_model).

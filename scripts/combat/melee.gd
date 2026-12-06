@@ -29,6 +29,14 @@ const WEAPONS := {
 	"golf_club": {"name": "Golf club", "dmg": 38.0, "reach": 1.95, "time": 0.55, "stam": 8.0, "p": 16.0, "force": 5.0, "blunt": true, "wide": 1, "mat": "metal"},
 	"shovel": {"name": "Shovel", "dmg": 60.0, "reach": 2.1, "time": 0.95, "stam": 14.0, "p": 34.0, "force": 9.0, "blunt": true, "wide": 2, "mat": "metal", "spikes": true, "charge": true},
 	"pitchfork": {"name": "Pitchfork", "dmg": 55.0, "reach": 2.5, "time": 0.75, "stam": 11.0, "p": 18.0, "force": 6.0, "blunt": false, "wide": 1, "stab": true},
+	# 0.2.121: more from Sketchfab (CC-BY, assets/sf/melee/CREDITS.txt)
+	"post_axe": {"name": "Scrap axe", "dmg": 82.0, "reach": 2.1, "time": 0.9, "stam": 14.0, "p": 30.0, "force": 8.0, "blunt": false, "wide": 2, "charge": true},
+	"fire_axe": {"name": "Fire axe", "dmg": 88.0, "reach": 2.2, "time": 0.95, "stam": 15.0, "p": 30.0, "force": 8.0, "blunt": false, "wide": 2, "charge": true},
+	"wrench_knife": {"name": "Wrench knife", "dmg": 46.0, "reach": 1.7, "time": 0.45, "stam": 8.0, "p": 12.0, "force": 4.0, "blunt": false, "wide": 1},
+	"scrap_knife": {"name": "Scrap knife", "dmg": 40.0, "reach": 1.5, "time": 0.34, "stam": 6.0, "p": 6.0, "force": 2.5, "blunt": false, "wide": 1, "stab": true},
+	"kukri": {"name": "Kukri", "dmg": 60.0, "reach": 1.7, "time": 0.46, "stam": 9.0, "p": 12.0, "force": 4.0, "blunt": false, "wide": 2},
+	"frying_pan": {"name": "Frying pan", "dmg": 30.0, "reach": 1.7, "time": 0.55, "stam": 9.0, "p": 22.0, "force": 7.0, "blunt": true, "wide": 2, "mat": "metal"},
+	"knuckles": {"name": "Knuckle duster", "dmg": 22.0, "reach": 1.5, "time": 0.36, "stam": 6.0, "p": 9.0, "force": 4.0, "blunt": true, "wide": 1, "mat": "metal"},
 	"cane_knife": {"name": "Cane knife", "dmg": 68.0, "reach": 1.85, "time": 0.52, "stam": 10.0, "p": 13.0, "force": 4.0, "blunt": false, "wide": 2},
 	"spear": {"name": "Spear", "dmg": 50.0, "reach": 2.6, "time": 0.6, "stam": 9.0, "p": 12.0, "force": 4.0, "blunt": false, "wide": 1, "stab": true},
 	# 0.2.74: hand tools you take in hand from the inventory (right-click > Hold). They swing like anything else, and
@@ -55,7 +63,8 @@ const SWING_CLASS := {"fists": "fists", "knife": "knife", "tyre_iron": "one", "p
 	"hammer": "one", "wrench": "one", "spanner": "one", "ratchet": "one",
 	"hatchet": "two", "bat": "two", "sledge": "two",
 	"nail_bat": "two", "spiked_plank": "two", "shovel": "two", "pipe": "one", "golf_club": "one", "cane_knife": "one",
-	"pitchfork": "knife", "spear": "knife"}
+	"pitchfork": "knife", "spear": "knife",
+	"post_axe": "two", "fire_axe": "two", "wrench_knife": "one", "scrap_knife": "knife", "kukri": "one", "frying_pan": "one", "knuckles": "fists"}
 const KICK_CLIP := ["mx_kick", 1.0, 0.36]             # the boot's furthest out a second in
 const FLYKICK_CLIP := ["mx_flying_kick", 0.5, 0.3]
 const KICK_LANDS := 0.2                               # seconds after Q that the boot arrives
@@ -798,11 +807,16 @@ const MODELS := {"machete": "res://assets/ph/weapons/machete/machete.gltf", "cro
 	"pipe_wrench": "res://assets/ph/tools/pipe_wrench/pipe_wrench.gltf",
 	# 0.2.120: Sketchfab, CC-BY (assets/sf/melee/CREDITS.txt). "#Name": just that part of the file
 	"shovel": "res://assets/sf/melee/shovel.glb", "golf_club": "res://assets/sf/melee/golf.glb", "pipe": "res://assets/sf/melee/leadpipe.glb",
-	"pitchfork": "res://assets/sf/melee/farmtools.glb#Object_8"}
+	"pitchfork": "res://assets/sf/melee/farmtools.glb#Object_8",
+	"post_axe": "res://assets/sf/melee/post_axe.glb", "fire_axe": "res://assets/sf/melee/fire_axe.glb",
+	"wrench_knife": "res://assets/sf/melee/wrench_knives.glb#defaultMaterial", "scrap_knife": "res://assets/sf/melee/scrap_knife.glb",
+	"kukri": "res://assets/sf/melee/kukri.glb#defaultMaterial", "frying_pan": "res://assets/sf/melee/frying_pan.glb",
+	"knuckles": "res://assets/sf/melee/knuckles.glb#Brass_Knuckles_Brass_Knuckle_0"}
 ## which end's the business end, when the file has it the other way round (flipped end for end)
 const MODEL_FLIP := {"shovel": true, "pitchfork": true, "golf_club": false, "pipe": false}
 const LEN := {"hammer": 0.33, "wrench": 0.26, "spanner": 0.22, "ratchet": 0.26, "knife": 0.3, "tyre_iron": 0.5, "pipe_wrench": 0.45, "bat": 0.85, "crowbar": 0.7, "machete": 0.6, "hatchet": 0.7, "sledge": 0.95,
-	"nail_bat": 0.85, "spiked_plank": 0.9, "pipe": 0.75, "golf_club": 0.95, "shovel": 1.05, "pitchfork": 1.35, "cane_knife": 0.65, "spear": 1.55}
+	"nail_bat": 0.85, "spiked_plank": 0.9, "pipe": 0.75, "golf_club": 0.95, "shovel": 1.05, "pitchfork": 1.35, "cane_knife": 0.65, "spear": 1.55,
+	"post_axe": 0.85, "fire_axe": 0.9, "wrench_knife": 0.38, "scrap_knife": 0.32, "kukri": 0.45, "frying_pan": 0.5, "knuckles": 0.12}
 
 func _show_weapon() -> void:
 	var want: String = weapon if (not player.armed() and player.carried == null and player.vehicle == null and not player.dead and weapon != "fists") else ""

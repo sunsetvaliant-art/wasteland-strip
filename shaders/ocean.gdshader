@@ -27,6 +27,14 @@ uniform vec3 deep : source_color = vec3(0.012, 0.10, 0.22);
 uniform float clarity = 3.4;
 uniform vec3 sky_tint : source_color = vec3(0.52, 0.66, 0.8);
 global uniform float ocean_t;
+// 0.2.121: the FFT waves (scripts/world/ocean_fft.gd): per cascade xyz displacement, and (dh/dx, dh/dz, , foam)
+uniform bool fft_on = false;
+uniform sampler2DArray fft_disp : filter_linear, repeat_enable;
+uniform sampler2DArray fft_nrm : filter_linear_mipmap, repeat_enable;
+uniform vec4 fft_scales[3];
+uniform float fft_k = 0.75;
+varying float v_open;
+varying vec2 v_q;
 
 vec2 _e(ivec2 c, ivec2 sz) {
 	vec3 t = texelFetch(dist_tex, clamp(c, ivec2(0), sz - 1), 0).rgb;
@@ -97,12 +105,29 @@ void vertex() {
 	vec3 disp = vec3(0.0);
 	vec3 n = vec3(0.0, 1.0, 0.0);
 	float foam = 0.0;
+	v_open = 0.0;
 	if (!is_far) {
 		// open ocean: Gerstner, fading as it comes into the shallows (the surf takes over) and with distance from
 		// the camera for the short ones (the grid gets coarse)
 		float open = smoothstep(4.0, 14.0, dep) * smoothstep(60.0, 260.0, d);
 		vec2 gsum = vec2(0.0);
 		float crest = 0.0;
+		v_open = swell * expo * open;
+		if (fft_on) {
+			// the spectrum's waves; the short cascades fade out with distance where the grid's too coarse for them.
+			// Each cascade feels the bottom once the water's shallower than about half its waves' length (Crest's
+			// rule): the long swell goes first coming onto the shelf, the chop lasts into the shallows; inside ~30 m
+			// of the beach our surf model has it
+			float ofs = smoothstep(30.0, 200.0, d);
+			for (int i = 0; i < 3; i++) {
+				vec4 sc = fft_scales[i];
+				float L = 0.35 / sc.x;
+				float A = swell * expo * ofs * smoothstep(0.0, 1.0, dep / (0.5 * L)) * fft_k * sc.z * (1.0 - smoothstep(1.0 / sc.x * 3.0, 1.0 / sc.x * 9.0, camd));
+				vec3 dv = textureLod(fft_disp, vec3(q * sc.xy, float(i)), 0.0).xyz;
+				disp += dv * A;
+				crest += max(dv.y, 0.0) * A * 0.3;
+			}
+		} else
 		for (int i = 0; i < 6; i++) {
 			vec4 w = waves[i];
 			float k = 6.2831 / w.z;
@@ -136,6 +161,7 @@ void vertex() {
 	}
 	VERTEX += disp;
 	wpos += disp;
+	v_q = wpos.xz - disp.xz;
 	wnrm = n;
 	v_foam = foam;
 }
@@ -158,7 +184,16 @@ void fragment() {
 	// depth buffer says, which some renderers give poorly at a low angle)
 	float sd_d = out_dist(q).x, sd_dep = sea_at(q).x;
 	vec3 r = ripple(q, t);
-	vec3 n = normalize(wnrm + vec3(r.x, 0.0, r.y));
+	// 0.2.121: the FFT's slopes per pixel (and where its waves fold over: foam)
+	vec3 fg = vec3(0.0);
+	if (fft_on && !is_far) {
+		float A = clamp(v_open, 0.0, 2.0) * fft_k;
+		for (int i = 0; i < 3; i++) {
+			vec4 sc = fft_scales[i];
+			fg += texture(fft_nrm, vec3(v_q * sc.xy, float(i))).xyw * vec3(sc.ww * A, min(A, 1.0));
+		}
+	}
+	vec3 n = normalize(wnrm + vec3(-fg.x, 0.0, -fg.y) + vec3(r.x, 0.0, r.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float zb = texture(depth_tex, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, zb, 1.0);
@@ -189,6 +224,7 @@ void fragment() {
 	// with a band of thin foam and wet glaze along it
 	float edge = smoothstep(0.004, 0.05, vdep) * (1.0 - smoothstep(0.1, 0.32, vdep)) * fade;
 	float foam = clamp(white * (0.55 + 0.6 * lace) + edge * (0.55 + 0.6 * fn), 0.0, 1.0);
+	foam = max(foam, smoothstep(0.0, 1.0, fg.z * 0.75) * (0.4 + 0.6 * lace) * 0.85);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	col = mix(col, sky_tint, fres * 0.55);
 	ALBEDO = mix(col, vec3(0.93, 0.96, 0.96), foam * 0.9);

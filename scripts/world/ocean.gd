@@ -19,6 +19,8 @@ static var inst: Ocean
 static var t := 0.0
 static var swell := 1.0
 var main
+var fft: OceanFFT                 # 0.2.121: null on Compatibility (the Gerstner swells instead)
+const FFT_K := 0.75               # the spectrum's heights, scaled for an island's coast
 var mat: ShaderMaterial
 var far_mat: ShaderMaterial
 var grid: MeshInstance3D
@@ -44,6 +46,14 @@ func setup(m, sea_mat: ShaderMaterial) -> void:
 	for w in WAVES: wv.append(Plane(w[0].x, w[0].y, w[1], w[2]))
 	mat.set_shader_parameter("waves", wv)
 	mat.set_shader_parameter("grid_r", GRID_R)
+	# 0.2.121: the open sea from an FFT of a real wave spectrum, where the GPU can run compute shaders
+	if OceanFFT.can() and OS.get_environment("NO_FFT") == "":
+		fft = OceanFFT.new()
+		fft.name = "OceanFFT"
+		add_child(fft)
+		fft.bind(mat)
+		mat.set_shader_parameter("fft_k", FFT_K)
+		fft.failed.connect(_fft_failed)
 	_depth_img = st.get_image()
 	if _depth_img.is_compressed(): _depth_img.decompress()
 	var dt: Texture2D = sea_mat.get_shader_parameter("dist_tex")
@@ -141,12 +151,23 @@ static func height(x: float, z: float) -> float:
 	if inst == null: return SEA
 	return inst._height(x, z)
 
+func _fft_failed() -> void:
+	mat.set_shader_parameter("fft_on", false)
+	if fft: fft.queue_free()
+	fft = null
+
 func _height(x: float, z: float) -> float:
 	var sa := _sea(x, z)
 	var d := _out(x, z)
 	var open := smoothstep(4.0, 14.0, sa.x) * smoothstep(60.0, 260.0, d)
 	if open <= 0.0: return SEA
 	var expo := lerpf(0.25, 1.0, sa.y)
+	if fft != null and fft.ok:
+		# the swell cascade's height (the shorter ones are a few tens of cm: left out), a step back along its push
+		var A := swell * expo * open * FFT_K
+		var d0 := fft.sample(x, z)
+		var d1 := fft.sample(x - d0.x * A, z - d0.z * A)
+		return SEA + d1.y * A
 	var q := Vector2(x, z)
 	for pass_i in 2:
 		var dx := Vector2.ZERO

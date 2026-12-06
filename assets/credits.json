@@ -582,5 +582,77 @@
   "author": "James Lambert, xeno-canto",
   "license": "CC BY-NC-SA 4.0",
   "url": "https://xeno-canto.org/517536"
+ },
+ "code_godotoceanwaves": {
+  "title": "GodotOceanWaves: FFT ocean waves (wave generator, cascades, compute shaders; scripts/world/fft)",
+  "author": "Ethan Truong (2Retr0), via the fork by ManickYoj",
+  "license": "MIT",
+  "url": "https://github.com/ManickYoj/godot-ocean-waves-buoyancy"
+ },
+ "sf_melee_post_axe": {
+  "title": "Post Apocalyptic Axe (assets/sf/melee/post_axe.glb)",
+  "author": "LiliumLetifer, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/abab1aed04fe408188887d950b2a2e5e"
+ },
+ "sf_melee_wrench_knives": {
+  "title": "Wrench Knives Set (assets/sf/melee/wrench_knives.glb)",
+  "author": "LiliumLetifer, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/c217875180004984a75671631a5e360b"
+ },
+ "sf_melee_scrap_knife": {
+  "title": "Scrap Knife (assets/sf/melee/scrap_knife.glb)",
+  "author": "denis_cliofas, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/d3e0aa6ef24849a0bd406f450ddb7b18"
+ },
+ "sf_melee_fire_axe": {
+  "title": "Fire Axe (assets/sf/melee/fire_axe.glb)",
+  "author": "denis_cliofas, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/b9d83055bb3b467c88496299c27ceae0"
+ },
+ "sf_melee_frying_pan": {
+  "title": "Old Frying Pan (assets/sf/melee/frying_pan.glb)",
+  "author": "GameDevNick, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/dbac7c1a1a5f4b79a1cb8bdacdd42aff"
+ },
+ "sf_melee_knuckles": {
+  "title": "Knuckle Dusters (assets/sf/melee/knuckles.glb)",
+  "author": "vmatthew, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/7d4e69caea6b42a49d3db76ef2494228"
+ },
+ "sf_melee_kukri": {
+  "title": "Kukri knife (assets/sf/melee/kukri.glb)",
+  "author": "maxij174, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/1964c05fd5b9462791219c90fa2d24a0"
+ },
+ "sf_melee_shovel": {
+  "title": "Old Shovel (assets/sf/melee/shovel.glb)",
+  "author": "OliverTriplett, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/5ea945cb4d9a4bd387fb9d6ed74527f1"
+ },
+ "sf_melee_golf": {
+  "title": "Golf Club (assets/sf/melee/golf.glb)",
+  "author": "liphttam1, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/9c103546bb744f68ab615fd628bc29fb"
+ },
+ "sf_melee_leadpipe": {
+  "title": "Lead Pipe | Old Rusty and Bloody (assets/sf/melee/leadpipe.glb)",
+  "author": "DaniAzIgazi1, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/ef2ecfc113874dad8deaf01d830855d4"
+ },
+ "sf_melee_farmtools": {
+  "title": "Rusted Farm Tools (assets/sf/melee/farmtools.glb)",
+  "author": "FrodoUndead, Sketchfab",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/b234926bc6c54347ad7f44f03e820d86"
  }
 }

@@ -853,3 +853,15 @@ From the user's lists and the docs:
   rig.gd. See-through or custom-shader materials are left alone. kt = 2.2 psi*6895*width + 40000*(r/0.33).
 - 0120 water: IslandRivers._join_levels (tributary ends to the main river's level), COLOR.b mouth fade (river shader
   ALPHA *= 1 - b). Ocean: wider shore alpha (0.18 m), edge foam band, run-up swash in the vertex shader.
+- 0121 FFT ocean: scripts/world/fft (GodotOceanWaves via ManickYoj, MIT; changed for Godot 4.7: push constants not
+  padded to 16, no `readonly` on images/buffers shared between pipelines). OceanFFT (scripts/world/ocean_fft.gd) runs
+  the generator (3 cascades, 256 px, 30 Hz), binds fft_disp/fft_nrm/fft_scales on Ocean.mat, sets fft_on once the
+  async read-back (texture_get_data_async, layer 0) shows waves; flat after 4 s -> failed -> Ocean._fft_failed (the
+  Gerstner WAVES again). Ocean._height uses fft.sample() when ok. NO_FFT=1 turns it off. On the cloud box's
+  llvmpipe the compute runs without errors but the maps stay zero (even on a local device with submit/sync):
+  unverified on real hardware. Test scripts were /tmp only (OceanFFT.new() under -s with forward_plus works).
+- 0121 roads: tools/tropic/level_roads.py rewrites assets/world/tropic/height.bin.gz (marker roads_levelled.txt;
+  --force to run again on an already levelled map would widen nothing new). Uses erode.stamp, lines.bin, rivers.json,
+  buildings.json lots and features.json (kept). WorldDef.VER not bumped (Forge-saved island terrain still wins).
+- 0121 melee: post_axe, fire_axe, wrench_knife, scrap_knife, kukri, frying_pan, knuckles (WEAPONS, SWING_CLASS,
+  MODELS with "#node" parts, LEN; Items defs, recipes, loot). tools/_meleetest.gd takes MT_W=id,id.

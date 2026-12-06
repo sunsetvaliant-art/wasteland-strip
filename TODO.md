@@ -2,7 +2,40 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0120, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0121, 2026-12-06.
+
+## FFT ocean, level roads, seven more melee weapons 2026-12-06 (0121)
+User (05:06): "Let's do manic yoj's fork for the ocean, and see if we can learn about the beach waves from crest.
+Could you find any more crafted melee weapons on sketchfab? Can you also do the level roads now. And find the weapon
+specific mixamo animations and I'll put them in the drive folder."
+- [x] 0121 Ocean: the open sea from an FFT of a wave spectrum (GodotOceanWaves by 2Retr0 via ManickYoj's fork, MIT,
+      scripts/world/fft): three cascades (330 m swell, 97 m wind sea, 23 m chop) at 256 px, 30 steps a second, read
+      by our own sea shader, so our surf, shore foam and run-up stay. Swimming and floating things ride the swell
+      cascade (read back from the GPU without stalling). From Crest: each cascade feels the bottom once the water's
+      shallower than half its waves' length, so the long swell dies coming onto the shelf and the chop lasts into
+      the shallows; and the surf's ours (Crest's own docs call shoreline waves an open problem and suggest Gerstner
+      along the shore, which is what our surf model is)
+- [ ] FFT ocean NOT seen running here: the cloud machine's software Vulkan runs the compute shaders but they come out
+      flat. It checks itself: if the maps are still flat 4 s in, it prints "OCEAN fft: the wave maps stayed flat"
+      and goes back to the old swells; "OCEAN fft running" in the log means it's working. Needs a look on the 1650 Ti
+      (Forward+ only; Compatibility keeps the old swells)
+- [x] 0121 Level roads (island): the cut-and-fill bench widened to the seal plus 5.5 m each side, so every 5 m triangle
+      under the bitumen is level across; batters re-cut from the new edge (1:1 cut with a table drain, 1:2 fill).
+      46,000 ground points moved, at most 4 m; rivers, town lots and features (houses, oval, airstrip) left alone.
+      tools/tropic/level_roads.py on height.bin.gz. If you've saved Forge edits to the island, those load instead
+- [ ] Level roads on the Tweed map (its own terrain files): not done
+- [x] 0121 Seven more melee weapons (Sketchfab, CC-BY, credits): scrap axe (hatchet + scrap + tape, mech bench),
+      wrench knife (wrench + knife + tape, anywhere), scrap knife (scrap + cloth + tape, anywhere), knuckle duster
+      (scrap, gas torch, mech bench), and found: fire axe (sheds, hardware), kukri (military, hardware), frying pan
+      (kitchens, sheds). All 12 test swings land with each
+- [ ] Mixamo melee animations: the list is below; drop them in Drive WASTELAND/mixamo and they get baked and timed
+      to their weapons. FBX Binary, Without Skin, 30 fps, In Place where it's offered, file named as listed:
+      mx2_great_slash (Great Sword Slash), mx2_great_high_spin (Great Sword High Spin Attack), mx2_great_jump
+      (Great Sword Jump Attack), mx2_melee_down (Standing Melee Attack Downward), mx2_melee_horiz (Standing Melee
+      Attack Horizontal), mx2_melee_backhand (Standing Melee Attack Backhand), mx2_melee_360 (Standing Melee Attack
+      360 High), mx2_sword_inward (Stable Sword Inward Slash), mx2_sword_outward (Stable Sword Outward Slash),
+      mx2_stab (Stabbing), mx2_zombie_crawl (Zombie Crawl, for broken legs), mx2_zombie_punch (Zombie Punching)
+      (I couldn't reach Chrome to check these names on Mixamo: search the words if one's called something else)
 
 ## Melee weapons in hand slots, charge-ups, sand that moves, tyres to size, stealth in the dark 2026-12-05 (0120)
 User (23:40-23:53, going to bed, all in one update): the road surface, trees off bridges and the driveline; bug
@@ -63,15 +96,13 @@ that emulate beaches or waves realistically?"); beach edges on the 5 m grid; a c
       out over its mouth and the sea runs up the channel (a flat sheet sat over a moving sea)
 - [x] 0120 Beach edges: a wider soft edge with thin foam, and run-up that washes up and drains back down the sand,
       so the waterline doesn't trace the ground's 5 m facets
-- [ ] Roads on steep side slopes (the level ribbon): NOT done this time. It changes how every road is built and
-      collided, too big to push untested overnight. Next, on its own
+- [x] 0121 Roads on steep side slopes: levelled (island), by widening the road's bench in the ground itself rather
+      than a ribbon over it
 - [ ] Car physics: the driveline onto plain arrays: NOT done this time (0.17 ms a tick here, about a third of the
       car). Next with the roads
-- [ ] Waves: what's there is six Gerstner swells plus a surf model that shoals, peaks and breaks on the bars. For
-      bigger: GodotOceanWaves (2Retr0, MIT, FFT on the GPU: Forward+ only) for the open sea; true curling breakers
-      need a mesh of their own along the beach (Crest, Unity, does this). Asked: pick
-- [ ] Per-weapon animations (Mixamo): not this time: the clips need Blender to retarget and there's none here.
-      Weapons do have their own speed, wind-up and swing class (fists, knife, one-handed, two-handed)
+- [x] 0121 Waves: FFT open sea (ManickYoj's fork of GodotOceanWaves); see the 0121 section
+- [ ] Per-weapon animations (Mixamo): waiting on the downloads (0121 list). (Correction: no Blender needed; the
+      import retargets them, as with the other Mixamo clips)
 - [ ] Ruts: a tile is 16 m and only near the camera; a clay soil of its own (the cane fields and river mud are "mud")
 
 ## Melee that hits what it touches 2026-12-05 (0119)

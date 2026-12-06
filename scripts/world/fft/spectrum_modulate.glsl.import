@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cf6n8kmk1rl2h"
+path="res://.godot/imported/spectrum_modulate.glsl-8f69b3dd6d67f18fd278189749a1d532.res"
+
+[deps]
+
+source_file="res://scripts/world/fft/spectrum_modulate.glsl"
+dest_files=["res://.godot/imported/spectrum_modulate.glsl-8f69b3dd6d67f18fd278189749a1d532.res"]
+
+[params]
+

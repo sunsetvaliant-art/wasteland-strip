@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dlqvu3i2gyc0f"
+path="res://.godot/imported/fft_butterfly.glsl-e3ddab117c8b3bad2bbbee8ab21458c6.res"
+
+[deps]
+
+source_file="res://scripts/world/fft/fft_butterfly.glsl"
+dest_files=["res://.godot/imported/fft_butterfly.glsl-e3ddab117c8b3bad2bbbee8ab21458c6.res"]
+
+[params]
+

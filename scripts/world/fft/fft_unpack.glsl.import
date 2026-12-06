@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://pan2tc0sywow"
+path="res://.godot/imported/fft_unpack.glsl-01f55a40e381ee649ffb86f1d688fb10.res"
+
+[deps]
+
+source_file="res://scripts/world/fft/fft_unpack.glsl"
+dest_files=["res://.godot/imported/fft_unpack.glsl-01f55a40e381ee649ffb86f1d688fb10.res"]
+
+[params]
+
