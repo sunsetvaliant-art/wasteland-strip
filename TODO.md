@@ -62,6 +62,15 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
 
+## Bug reports after 0127 (2026-12-06)
+- [ ] Wet sand: dark brown blotches up the beach at Horseshoe Bay (bug_20261206_223351, Magnetic, v0.2.127).
+      User: "These dark brown splotches of sand probably don't need to be here if the water is painting the dry sand
+      texture wet and dark by itself." The waves are better now (user, after 0127). Fix: drop the painted wet_sand
+      band (or keep only a narrow, clean-edged strip at the swash line) and darken the sand from the ocean's run-up
+      instead, so it's wet exactly where the water reaches, drying as it drains; no noisy blotchy edge
+- [ ] Same report's log: repeated "material_set_param: p_value.get_type() == Variant::OBJECT" errors, most likely a
+      texture handed to the terrain material as an object instead of its RID (fine ground / far canopy params)
+
 ## Projects for the game 2026-12-06
 User: "What other projects do you think our game deserves?" ... "1-4 can go on the list."
 - [ ] Far trees as octahedral impostors (one card that looks 3D from any angle): godot-imposter (Godot 4 port of
