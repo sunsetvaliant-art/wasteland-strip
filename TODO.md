@@ -4,6 +4,36 @@ This is the one list. Every Claude session reads it first and updates it before 
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
 Newest requests at the top of each section. Last updated: patch 0123, 2026-12-06.
 
+## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
+User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
+How: a real island as the template (Hinchinbrook / Magnetic Island / Whitsundays logic); landforms from processes
+(trade wind from the south-east, wave exposure, rainfall, drainage, rock hardness); the heightmap for big forms,
+meshes for anything steep, decals and scatter for detail; every stretch of coast checked against reference photos.
+Tools to look at: Badlands (GPL, Python: rivers to coast, longshore drift, reef growth), Landlab (Python process
+components: stream power, hillslope, landslides, tidal flow), AeoLiS (coastal dunes: foredunes, parabolic dunes,
+blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO bathymetry, Allen Coral Atlas
+(reef zones at 5 m, CC BY 4.0) for the reef's shape.
+- [ ] Generator 2: a coast-review map and screenshot tour (the whole coast, every few hundred metres)
+- [ ] 2.5 m terrain grid (finer coast, banks, dunes, road edges)
+- [ ] Summit and ranges: granite/volcanic peaks, bare rock domes and slabs, cloud forest (moss, mist), escarpment
+      waterfalls; wet windward gullies, dry leeward ridges with open woodland and grass balds
+- [ ] Slopes and valleys: rainforest in the gullies, eucalypt on the ridges with a hard edge; boulder creek beds,
+      plunge pools, rock bars; landslide scars
+- [ ] Lowlands: river flats, paperbark swamps, freshwater lagoons, oxbows, old cane; point bars on the bends
+- [ ] Estuaries: sand bar / spit across the mouth, tidal channels, mangroves on the inner banks, mud flats ONLY
+      inside estuaries and sheltered bays, tannin/turbid plume
+- [ ] Windward coast: surf beaches in bays between rocky headlands; beach face, berm, 5-15 m foredune with blowouts,
+      swale, older vegetated dunes; spinifex, pandanus, she-oak, then forest
+- [ ] Headlands: granite boulder fields, rock slopes and vertical cliffs (meshes), rock platforms with rock pools at
+      tide level, sea caves, sea stacks
+- [ ] Leeward coast: calm bays, coarse sand / coral rubble beaches, mangrove fringes, oyster-crusted rocky points
+- [ ] The waterline: wet sand band, wrack line (seaweed, driftwood), shells, pumice, beachrock, crab holes, ripples
+- [ ] Reef: fringing reef (lagoon with seagrass, reef flat, crest breaking the swell, slope to blue), passes off river
+      mouths, bommies, sand cays and islets; water colour by depth
+- [ ] Weather and light: cloud caps on the windward peaks, rain shadow on the lee, sea haze
+- [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
+      exposed coast and escarpments
+
 ## Corpses stood back up, harbour water, island geography 2026-12-06 (0123)
 User: bugs 113729 "Frozen zombies?", 113753 "Theyre standing upright after they've been killed", 114022 "Boats are
 just under it and the jetties realistically would snap in half if the water was actually like this", 110802 "This car
