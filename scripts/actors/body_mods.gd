@@ -15,6 +15,10 @@ var hip_yaw := 0.0                   # legs swung toward the direction of travel
 var hunch := 0.0                     # zombie stoop, radians
 var head_tilt := Vector2.ZERO        # zombie head loll (roll, yaw)
 var upright := 0.0                   # 0.2.122: 0..1, how much of the clip's forward stoop is taken out (zombies stand up)
+var lean_keep := 0.0                 # 0.2.131: radians of the stoop left in when they're stood up (the spec: 5-10 degrees)
+var shoulder_roll := 0.0             # 0.2.131: one shoulder up, the other down (radians, about the way it faces)
+var arm_reach := 0.0                 # 0.2.131: both arms brought up toward what it's after (radians at the shoulder)
+var reach_skip := {}                 # "L"/"R": an arm that doesn't reach (broken, gone, or held by the IK)
 var kick := 0.0                      # 0..1: the right leg thrown out in front, the body leaning back off it
 var strike := 0.0                    # 0..1 through a swing of the right arm: wound up over the shoulder, then down across
 var air := 0.0                       # 0 on the ground .. 1 in the air (0.2.113: the jump pose below, not the old tuck)
@@ -155,10 +159,26 @@ func _lean(sk: Skeleton3D) -> void:
 		if fa >= 0: _rotate_global(sk, fa, Basis(hinge2, -0.5 * up2 * AIR_SIGN))
 		var sp2 := _bone("Spine1")
 		if sp2 >= 0: _rotate_global(sk, sp2, Basis(Vector3.UP, (0.5 - smoothstep(0.2, 0.7, strike)) * 0.7 * sin(strike * PI)))
-	if abs(look_yaw) < 0.0005 and abs(look_pitch) < 0.0005 and hunch == 0.0 and head_tilt == Vector2.ZERO and upright == 0.0:
-		return
-	if OS.get_environment("NOCHAIN") != "":
-		return
+	if not (abs(look_yaw) < 0.0005 and abs(look_pitch) < 0.0005 and hunch == 0.0 and head_tilt == Vector2.ZERO and upright == 0.0) \
+			and OS.get_environment("NOCHAIN") == "":
+		_spine(sk, up)
+	_shamble(sk)
+
+## 0.2.131 (the melee spec's walkers): the shoulders rolled off level, and the arms brought up toward you when it's
+## after you (a bit when it's wandering). After the spine, so the arms go up from where the chest has put them
+func _shamble(sk: Skeleton3D) -> void:
+	if absf(shoulder_roll) > 0.001:
+		for n in ["LeftShoulder", "RightShoulder"]:
+			var b := _bone(n)
+			if b >= 0: _rotate_global(sk, b, Basis(Vector3(0, 0, 1), shoulder_roll))
+	if arm_reach > 0.001:
+		for e in [["L", "LeftArm"], ["R", "RightArm"]]:
+			if reach_skip.has(e[0]) or (ik.has(e[0]) and float(ik[e[0]].w) > 0.05): continue
+			var b2 := _bone(e[1])
+			if b2 < 0 or crushed.has(b2): continue
+			_rotate_global(sk, b2, Basis(Vector3(1, 0, 0), -arm_reach))      # (the body faces +Z: - brings it forward)
+
+func _spine(sk: Skeleton3D, up: Vector3) -> void:
 	# 0.2.122: stand them up: how far the clip has the trunk leaning forward (hips to neck, in the skeleton's own
 	# space, the body facing +Z), that much taken back out of the spine and chest, the head kept level. A zombie that
 	# stands up straight puts its head, chest and legs where you'd expect, so a swing at a height lands there
@@ -168,7 +188,7 @@ func _lean(sk: Skeleton3D) -> void:
 		var nb := sk.find_bone("Neck")
 		if hb >= 0 and nb >= 0:
 			var v := sk.get_bone_global_pose(nb).origin - sk.get_bone_global_pose(hb).origin
-			straight = clampf(atan2(v.z, v.y), -0.2, 1.2) * upright
+			straight = clampf(atan2(v.z, v.y) - lean_keep, -0.2, 1.2) * upright
 	var cum := 0.0
 	for e in LOOK_SPLIT:
 		var b: int = sk.find_bone(e[0])

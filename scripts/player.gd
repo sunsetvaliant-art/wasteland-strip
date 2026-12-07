@@ -227,6 +227,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			if took > 0 and inv and not Settings.creative(): inv.take("ammo_762", took)
 			if took == 0: _toast("No 7.62 rounds to feed it" if have == 0 else "The belt's full")
 		return
+	# 0.2.131: readying a melee swing (right button held): the mouse aims the swing, not you
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and melee and melee.readying:
+		melee.ready_mouse(e.relative)
+		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens: float = SENS * float(Settings.get_v("motion_sensitivity"))
 		yaw -= e.relative.x * sens

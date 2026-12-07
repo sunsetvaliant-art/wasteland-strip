@@ -2,7 +2,21 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0130, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0131, 2026-12-07.
+
+## Asked 2026-12-07 night: the physics-driven melee spec (the parts picked)
+User picked: weightier timing, crawlers + flinches, upright walkers, aimed swings + combo; hit-stop: keep ours.
+- [x] (0131: every swing is 30 % wind-up, 20 % strike (the only part that can hit), 50 % follow-through; a click in
+  the last 0.15 s queues the next swing; out of stamina you still swing, at 0.65 speed and half the damage and push)
+- [x] (0131: our hit-freeze (only you and what you hit stop, so co-op isn't held up) set to the spec's 0.035 s for
+  a blade and 0.065 s for a blunt thing) Hit-stop
+- [x] (0131: tapping runs a combo, right-to-left, left-to-right, overhead; it resets after 1.2 s. Holding right-click
+  with a weapon raises it: the mouse moves a mark round a ring (8 ways) instead of turning you, letting go swings
+  that way. Looking at legs or a crawler still swings low) Aimed swings + combo
+- [x] (0131: a leg broken by a blunt blow or taken off: the zombie goes down and crawls at you for good (Mixamo's
+  zombie crawl), low to the ground, weaker bite, now and then it grabs an ankle; flinches stay directional) Crawlers
+- [x] (0131: stood fully up with a few degrees of stoop left, head over about 6 degrees, one shoulder dropped about
+  8 degrees, arms raised about 35 degrees when it's after you, a little when wandering) Upright walkers
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."

@@ -949,3 +949,15 @@ From the user's lists and the docs:
   glb_specgloss.py: spec-gloss materials drew black, BLEND -> OPAQUE except hair; .import retarget subresource with
   the Skeleton3D path, copied from zombie_fuse's), in Outfit.UNDRESSED. Thumbnails: res://tools/_zthumbs.tscn.
   CharacterScreen rewritten (PEOPLE: key, name, man?); test tools/_charshot.gd (as an autoload).
+- 0131 (the user's melee spec, the parts he picked): melee.gd swing phases WIN0 0.3 / LANDS 0.4 / WIN1 0.5; a click in
+  the last 0.15 s queues (_queued); out of stamina _tired: _tk 0.65 (swing advances dt*_tk, clip lands stretched),
+  half damage and push; hit-freeze 0.035 s edged / 0.065 s blunt (still the local freeze). COMBO [180,0,315] by
+  _combo_i (reset after 1.2 s idle); DIR_CLIPS class -> degrees -> clip; _next_clip() picks aimed > low band > combo
+  (the charge pose stores it in _pending). Right button held (not a TOOL_MENUS tool): readying, player.gd sends mouse
+  motion to melee.ready_mouse, swing_buffer (unit circle), snap_deg() to 8, released at >= 0.25 swings that way;
+  the ring is _ring (CanvasLayer 5). NPC crawler: _crawl_look() (anim_set "zombie_crawl" in Rig.SETS, idle_speed
+  0.12, capsule 0.7 m) after a broken (blunt) or severed leg, knocked down, _stand_up doesn't rise; attack is an
+  act_seg of the crawl, 0.45 damage, 8 % grab; net.gd turns a puppet into one from the host's anim_set. BodyMods
+  lean_keep (residual stoop), shoulder_roll (both clavicles about +Z), arm_reach (upper arms about -X after the
+  spine; reach_skip / IK / crushed skipped), set in npc._animate by state. Test: tools/_crawltest.gd as an autoload
+  (CRAWL_SHOTS=1 GL pictures; CRAWL_MELEE_ONLY=1 headless timing).

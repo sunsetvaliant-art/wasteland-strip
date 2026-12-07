@@ -86,6 +86,27 @@ const SWING_CLASS := {"fists": "fists", "knife": "knife", "tyre_iron": "one", "p
 	"post_axe": "two", "fire_axe": "two", "wrench_knife": "one", "scrap_knife": "knife", "kukri": "one", "frying_pan": "one", "knuckles": "fists",
 	"baseball_bat": "two", "nail_baseball": "two", "shock_bat": "two", "baton": "one", "shock_baton": "one", "cleaver": "one", "sickle": "one",
 	"pickaxe": "two", "katana": "two", "tomahawk": "one", "rebar_machete": "one", "fire_machete": "one"}
+## 0.2.131: aimed swings and the combo (the user's melee spec). A swing has a way it goes, in degrees round the screen:
+## 0 left to right, 90 rising, 180 right to left, 270 chopping down, the diagonals between. Tapping the button runs the
+## combo: right to left, left to right, then overhead on the diagonal. Holding the right button readies the weapon
+## instead: the mouse stops turning you and moves a mark round a ring (8 ways), and letting go swings that way.
+const COMBO := [180, 0, 315]
+## the body's clip for each way, by swing class (from SWINGS: the nearest it has)
+const DIR_CLIPS := {
+	"one": {0: "mx_swing_back", 45: "mx2_torch_02", 90: "mx2_torch_02", 135: "mx2_axe_360", 180: "mx_swing_side", 225: "mx_swing_down", 270: "mx_swing_down", 315: "mx2_torch_01"},
+	"two": {0: "mx2_great_combo", 45: "mx2_great_low", 90: "mx2_great_low", 135: "mx2_great_low", 180: "mx_two_power", 225: "mx_two_down", 270: "mx_two_down", 315: "mx_two_down"},
+	"knife": {0: "mx2_torch_stab", 45: "mx2_torch_stab", 90: "mx2_torch_stab", 135: "mx_cross", 180: "mx_cross", 225: "mx_swing_down", 270: "mx_swing_down", 315: "mx_swing_down"},
+	"fists": {0: "mx_hook", 45: "mx_hook", 90: "mx_hook", 135: "mx_cross", 180: "mx_cross", 225: "mx_cross", 270: "mx_hook", 315: "mx_hook"},
+}
+var readying := false            # the right button held: aiming the swing
+var swing_buffer := Vector2.ZERO # where the mouse has put the mark (unit circle, screen: x right, y down)
+var aim_deg := -1                # the way this swing goes (-1: not aimed)
+var _combo_i := 0
+var _since_swing := 9.0
+var _queued := false             # pressed in the last 0.15 s of a swing: the next one goes as this ends
+var _tired := false              # out of puff: the swing goes at 0.65 of its speed and lands half as hard
+var _tk := 1.0                   # this swing's speed
+var _ring: Control
 const KICK_CLIP := ["mx_kick", 1.0, 0.36]             # the boot's furthest out a second in
 const FLYKICK_CLIP := ["mx_flying_kick", 0.5, 0.3]
 const KICK_LANDS := 0.2                               # seconds after Q that the boot arrives
@@ -117,6 +138,7 @@ var _need_t := 0.0
 
 func setup(p) -> void:
 	player = p
+	_make_ring()
 	if OS.get_environment("MELEE_TEST") != "":
 		get_tree().create_timer(9.0).timeout.connect(_selftest)
 
@@ -217,9 +239,16 @@ func tick(dt: float) -> void:
 		player._toast("Swing view on: the weapon's path, and what it hit" if debug_on else "Swing view off")
 	if debug_on: _debug_draw(dt)
 	var free: bool = not player.armed() and player.carried == null and player.vehicle == null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BaseBuild.busy
-	if free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not charging and not InteractMenu.blocking():
+	_since_swing += dt
+	_ready_tick(free, dt)
+	# 0.2.131: pressed in the last 0.15 s of a swing, the next one's queued (earlier than that it's ignored: you can't
+	# hurry a swing); out of stamina it still swings, slowly and weakly
+	if free and swing >= 0.0 and Input.is_action_just_pressed("fire") and not readying:
+		var wq: Dictionary = WEAPONS[weapon]
+		if (float(wq.time) - swing) / _tk <= 0.15: _queued = true
+	if free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not charging and not readying and not InteractMenu.blocking():
 		var w: Dictionary = WEAPONS[weapon]
-		if stamina >= float(w.stam) * 0.5 or creative:
+		if true:
 			if w.get("charge", false):
 				# 0.2.120: a heavy one winds up while the button's held (up to a second: 1.8 times the blow), and
 				# goes when you let go; a quick click is an ordinary swing
@@ -249,7 +278,7 @@ func tick(dt: float) -> void:
 		if hitstop <= 0.0: _unfreeze()
 	if swing >= 0.0:
 		var w: Dictionary = WEAPONS[weapon]
-		if hitstop <= 0.0: swing += dt
+		if hitstop <= 0.0: swing += dt * _tk
 		var k := swing / float(w.time)
 		# 0.2.119: the weapon does the hitting: through its hit window the edge's path is tested against the bodies
 		# in reach each frame (a swing with no clip on the body, the old bent arm, goes by the crosshair at the blow)
@@ -259,10 +288,10 @@ func tick(dt: float) -> void:
 			elif not _body_clip:
 				_edge_prev = PackedVector3Array()
 			# just past the blow with nothing met: the crosshair decides (the edge carries on for a second one)
-			if _landed == 0 and not _aimed and k >= (0.46 if _body_clip else 0.38):
+			if _landed == 0 and not _aimed and k >= (0.46 if _body_clip else LANDS):
 				_aimed = true
 				_strike(w)
-			if k >= (WIN1 if _body_clip else 0.38):
+			if k >= (WIN1 if _body_clip else LANDS):
 				_hit_done = true
 				if _win_n > 0:
 					var was: Array = ARCS.get(_arc_key, [_win_f, _win_y / _win_n])
@@ -271,6 +300,13 @@ func tick(dt: float) -> void:
 		if swing >= float(w.time):
 			swing = -1.0
 			cool = 0.08
+			_since_swing = 0.0
+			if _queued and free:
+				_queued = false
+				cool = 0.0
+				_charge_k = 1.0
+				start_swing(w)
+			_queued = false
 	if kick_t >= 0.0:
 		kick_t += dt
 		if not _kick_hit.is_empty() and kick_t >= KICK_LANDS:
@@ -288,6 +324,71 @@ func tick(dt: float) -> void:
 			if is_instance_valid(n) and not n.dead and n.global_position.distance_to(player.global_position) < 1.2 and n.stagger < 0.5:
 				_shove(n, Vector3(player.velocity.x, 0, player.velocity.z).normalized(), 5.0, 1.6, {"l_shin": 14.0})
 		if slide_t <= 0.0: player.crouching = false
+
+## 0.2.131: the right button held with a melee weapon out (not a tool with its own menu): the weapon's raised, the mouse
+## moves the mark round the ring instead of turning you, and letting go swings the way it points (if it's moved far
+## enough: a quarter of the ring)
+func _ready_tick(free: bool, _dt: float) -> void:
+	var can: bool = free and swing < 0.0 and not charging and grab_t <= 0.0 and not TOOL_MENUS.has(hand_tool) and not InteractMenu.blocking()
+	if can and Input.is_action_pressed("aim") and not readying:
+		readying = true
+		swing_buffer = Vector2.ZERO
+		aim_deg = 90
+		_charge_pose(WEAPONS[weapon])
+		aim_deg = -1
+	if readying and (not Input.is_action_pressed("aim") or not free):
+		readying = false
+		_pending = []
+		var a := player.rig.anim
+		if free and swing_buffer.length() >= 0.25 and swing < 0.0:
+			aim_deg = snap_deg(swing_buffer)
+			_charge_k = 1.0
+			_charge_hold = -1.0
+			start_swing(WEAPONS[weapon])
+		elif a and player.rig.action != "":
+			player.rig._action_t = 0.0
+	elif readying and _charge_hold > 0.0:
+		var a2 := player.rig.anim
+		if a2 and a2.current_animation_position > _charge_hold: a2.seek(_charge_hold, true)
+	if _ring: _ring.queue_redraw()
+	if _ring: _ring.visible = readying
+
+## the mark's way, snapped to the nearest of the 8 (screen: x right, y down; 90 is up)
+static func snap_deg(v: Vector2) -> int:
+	var a := rad_to_deg(atan2(-v.y, v.x))
+	return int(posmod(roundi(a / 45.0) * 45, 360))
+
+## the mouse while readying (player.gd sends it here instead of turning)
+func ready_mouse(rel: Vector2) -> void:
+	swing_buffer = (swing_buffer + rel * 0.006).limit_length(1.0)
+
+func _make_ring() -> void:
+	var cl := CanvasLayer.new()
+	cl.layer = 5
+	add_child(cl)
+	_ring = Control.new()
+	_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring.visible = false
+	cl.add_child(_ring)
+	_ring.draw.connect(_draw_ring)
+
+func _draw_ring() -> void:
+	var c := _ring.size * 0.5
+	var R := 70.0
+	_ring.draw_arc(c, R, 0.0, TAU, 64, Color(1, 1, 1, 0.25), 2.0)
+	for i in 8:
+		var a := deg_to_rad(i * 45.0)
+		var d := Vector2(cos(a), -sin(a))
+		_ring.draw_line(c + d * (R - 6.0), c + d * (R + 6.0), Color(1, 1, 1, 0.4), 2.0)
+	var on := swing_buffer.length() >= 0.25
+	if on:
+		var a2 := deg_to_rad(float(snap_deg(swing_buffer)))
+		var d2 := Vector2(cos(a2), -sin(a2))
+		# the swing goes this way: an arrow across the ring
+		_ring.draw_line(c - d2 * R * 0.8, c + d2 * R * 0.8, Color(0.95, 0.65, 0.2, 0.9), 4.0)
+		_ring.draw_colored_polygon(PackedVector2Array([c + d2 * R, c + d2 * R * 0.7 + Vector2(-d2.y, d2.x) * 12.0, c + d2 * R * 0.7 - Vector2(-d2.y, d2.x) * 12.0]), Color(0.95, 0.65, 0.2, 0.9))
+	_ring.draw_circle(c + swing_buffer * R, 5.0, Color(1, 1, 1, 0.9) if on else Color(1, 1, 1, 0.5))
 
 func _spend(a: float) -> void:
 	if not Settings.creative(): stamina = maxf(stamina - a, 0.0)
@@ -321,9 +422,9 @@ var _charge_k := 1.0             # this swing's wind-up: 1 .. 1.8 (damage and pu
 var _charge_hold := -1.0         # where in the clip the wound-up weapon's held
 ## Held: the swing's wind-up played slowly and held at the top
 func _charge_pose(w: Dictionary) -> void:
-	var opts: Array = _swing_opts()
-	if opts.is_empty(): return
-	var c: Array = opts[_swing_n % opts.size()]
+	var c: Array = _next_clip()
+	if c.is_empty(): return
+	_pending = c
 	_charge_hold = -1.0
 	if player.rig.has_clip(c[0]):
 		var t0: float = float(c[1]) - float(c[2])
@@ -363,8 +464,13 @@ func start_swing(w: Dictionary) -> void:
 		var d: Vector3 = (_target as Node3D).global_position - player.global_position
 		face_yaw = atan2(-d.x, -d.z)
 	player.body_yaw = lerp_angle(player.body_yaw, face_yaw, 0.75)
+	# 0.2.131: out of puff: slow and weak
+	_tired = not Settings.creative() and stamina < float(w.stam)
+	_tk = 0.65 if _tired else 1.0
+	if _since_swing > 1.2 and aim_deg < 0: _combo_i = 0
 	_spend(float(w.stam))
 	_body_clip = _play_swing(w)
+	aim_deg = -1
 
 func _lunge(w: Dictionary) -> void:
 	if not player.is_on_floor() or lock_t > 0.0: return
@@ -390,9 +496,12 @@ func _lunge(w: Dictionary) -> void:
 	player.velocity = Vector3(flat2.x * v, player.velocity.y, flat2.z * v)
 	lock_t = maxf(lock_t, 0.16)
 
-## 0.2.119: the hit window, as parts of the swing's time (the blow itself lands at 0.38)
-const WIN0 := 0.2
-const WIN1 := 0.62
+## The hit window, as parts of the swing's time. 0.2.131 (the melee spec): three phases, wind-up 30 % (it can't hit,
+## and it can't be called off), the strike 20 % (the only time it can hit), the follow-through and recovery 50 %
+## (the next swing can be queued in its last 0.15 s). The blow lands in the middle of the strike, at 40 %
+const WIN0 := 0.3
+const WIN1 := 0.5
+const LANDS := 0.4
 const PAD := 0.05                # every body part thickened this much for the edge (a near thing still counts)
 const ARC_R := 0.85              # how far in front of you a swing's arc passes (the body's clip), if not known yet
 ## Each weapon's swings: how far in front the edge comes [m] and how high on average (from the feet) through the hit
@@ -518,7 +627,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	if debug_on:
 		player._toast("Hit: %s%s" % [PART_NAMES.get(part, part), "" if _aimed else ""])
 		debug_edges.append([pt, pt, "@" + part])
-	var dmg := float(w.dmg) * randf_range(0.9, 1.15) * (0.6 if stamina <= 0.5 else 1.0) * _charge_k
+	var dmg := float(w.dmg) * randf_range(0.9, 1.15) * (0.5 if _tired else 1.0) * _charge_k
 	var parts := {}
 	if w.blunt:
 		# a blunt thing breaks rather than cuts: spread it so limbs stay on (a sledgehammer still takes a head)
@@ -532,7 +641,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	var push := (mv.normalized() * 0.6 + fwd * 0.4).normalized() if mv.length() > 0.001 else fwd
 	_impact(w, pt, push, n)
 	if w.blunt: n.set("hit_kind", "spiked" if w.get("spikes", false) else "blunt")
-	n.take_hit(parts, push, pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k)
+	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k * (0.5 if _tired else 1.0))
 	# 0.2.130: the made ones' extras: electric locks them up where they stand; burning sets them alight
 	if w.has("shock") and is_instance_valid(n) and not n.get("dead"):
 		n.stagger = maxf(float(n.stagger), float(w.shock))
@@ -630,7 +739,8 @@ func _impact(w: Dictionary, _pt: Vector3, dir: Vector3, n = null) -> void:
 	player.kick_yaw += clampf(-dir.dot(side), -1.0, 1.0) * (0.01 + p * 0.0003)
 	Hearing.emit(get_tree(), player.global_position, 9.0, "fight", player)
 	if OS.get_environment("NO_HITSTOP") == "":
-		var hs := clampf(0.03 + p * _charge_k * 0.0015, 0.04, 0.18)
+		# 0.2.131: the spec's: 0.035 s an edge, 0.065 s a blunt thing (a wound-up blow a little longer)
+		var hs := (0.065 if w.blunt else 0.035) * (1.0 + (_charge_k - 1.0) * 0.6)
 		if hitstop <= 0.0:
 			_freeze(player.rig)
 			if n != null and n.get("rig") is Rig: _freeze(n.rig)
@@ -769,14 +879,33 @@ func _swing_opts() -> Array:
 			if player.rig.has_clip(c[0]): fit.append(c)
 	return fit
 
-func _play_swing(w: Dictionary) -> bool:
+## 0.2.131: the clip for this swing: the way it was aimed; else low if you're looking at their legs (or at one
+## crawling); else the next in the combo (right to left, left to right, overhead)
+func _next_clip() -> Array:
 	var opts: Array = _swing_opts()
-	if opts.is_empty(): return false
-	var c: Array = opts[_swing_n % opts.size()]
+	if opts.is_empty(): return []
+	var cls: String = SWING_CLASS.get(weapon, "one")
+	var all: Array = SWINGS.get(cls, [])
+	var deg := aim_deg
+	if deg < 0:
+		if aim_band() == "l":
+			return opts[_swing_n % opts.size()]
+		deg = COMBO[_combo_i % COMBO.size()]
+	var want: String = (DIR_CLIPS.get(cls, DIR_CLIPS.one) as Dictionary).get(deg, "")
+	for c in all:
+		if c[0] == want and player.rig.has_clip(c[0]): return c
+	return opts[_swing_n % opts.size()]
+
+var _pending: Array = []
+func _play_swing(w: Dictionary) -> bool:
+	var c: Array = _pending if not _pending.is_empty() else _next_clip()
+	_pending = []
+	if c.is_empty(): return false
 	_swing_n += 1
+	if aim_deg < 0: _combo_i += 1
 	_arc_key = weapon + ":" + str(c[0])
 	if not player.rig.has_clip(c[0]): return false
-	var lands: float = float(w.time) * 0.38
+	var lands: float = float(w.time) * LANDS / _tk
 	if _charge_k > 1.05 and _charge_hold > 0.0:
 		# let go after a wind-up: it's already up there, so the swing starts most of the way in and comes down fast
 		swing = float(w.time) * 0.3
@@ -785,7 +914,7 @@ func _play_swing(w: Dictionary) -> bool:
 		_charge_hold = -1.0
 		return true
 	_charge_hold = -1.0
-	var sp: float = float(c[2]) / maxf(lands, 0.05)
+	var sp: float = float(c[2]) / maxf(lands, 0.05)          # (slower when tired: lands is stretched by 1/_tk)
 	player.rig.act_seg(c[0], float(c[1]) - float(c[2]), float(c[1]) + 0.5, sp, 0.07)
 	return true
 

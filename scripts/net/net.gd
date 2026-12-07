@@ -358,6 +358,7 @@ func world_state(ids: PackedInt32Array, data: PackedFloat32Array, meta: Array) -
 			npcs[id] = n
 		if n.dead:
 			continue
+		if meta[i][2] == "zombie_crawl" and not n.crawler: n._crawl_look()      # 0.2.131: its leg went on the host
 		n.net_target(Vector3(data[i * 7], data[i * 7 + 1], data[i * 7 + 2]), data[i * 7 + 3], Vector3(data[i * 7 + 4], 0, data[i * 7 + 5]), meta[i][3])
 	# puppets the host no longer sends (gone out of range there) go quietly
 	for id in npcs.keys():

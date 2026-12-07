@@ -168,9 +168,13 @@ func _setup_zombie() -> void:
 	rig.tint(Color(0.74, 0.82, 0.68) if strong else Color(0.92, 0.95, 0.9), 0.95)
 	# 0.2.122: upright, Dead Island style: the stoop taken out of the walk (the swing goes where you aim it), the head
 	# lolled over to one side instead
-	rig.mods.upright = 0.8
+	# 0.2.131 (the melee spec): stood right up (a few degrees of stoop left in), the head over a little (about 6
+	# degrees, was up to 22), one shoulder dropped, and the arms come up toward you when it's after you (_animate)
+	rig.mods.upright = 1.0
+	rig.mods.lean_keep = randf_range(0.09, 0.17)
 	var side := -1.0 if randf() < 0.5 else 1.0
-	rig.mods.head_tilt = Vector2(side * randf_range(0.18, 0.38), randf_range(-0.12, 0.12))
+	rig.mods.head_tilt = Vector2(side * randf_range(0.08, 0.13), randf_range(-0.06, 0.06))
+	rig.mods.shoulder_roll = -side * randf_range(0.11, 0.17)
 	gait = randf_range(0.8, 1.15)
 	limp = randf_range(0.0, 0.4)
 	var roll := randf()
@@ -480,7 +484,7 @@ func _think_zombie(dt: float) -> void:
 		groan_t = randf_range(7.0, 16.0) if state != "chase" else randf_range(3.5, 7.0)
 		_say("zgroan_%d" % (randi() % 8) if randf() < 0.8 else "zbreath_%d" % (randi() % 2))
 	if vis > 0.12 and player and not player.dead:
-		if state != "chase" and randf() < 0.6:
+		if state != "chase" and randf() < 0.6 and not crawler:
 			rig.act(Rig.SETS[anim_set].get("spot", ""), 1.2)
 			stagger = 1.2
 			_say("zattack_%d" % (randi() % 3))
@@ -526,7 +530,8 @@ func _think_zombie(dt: float) -> void:
 				face_dir = (tp - global_position).normalized()
 				if attack_t <= 0.0:
 					var clip: String = Rig.SETS[anim_set].get("attack", "Punch_Forward_with_Both_Fists")
-					swing_len = rig.act(clip, 1.3)
+					if crawler: swing_len = rig.act_seg(clip, 0.6, 1.9, 1.8, 0.1)      # an arm thrown out at your ankles
+					else: swing_len = rig.act(clip, 1.3)
 					attack_t = max(swing_len, 1.2) + 0.3
 					swing_t = 0.0
 					_say("zattack_%d" % (randi() % 3))
@@ -547,9 +552,9 @@ func _think_zombie(dt: float) -> void:
 		if swing_t > swing_len * 0.45:
 			swing_t = -1.0
 			if player and not player.dead and _flat_dist(_target_pos()) < 2.0 and player.vehicle == null and _can_reach(_target_pos()):
-				player.take_damage(randf_range(14.0, 22.0) * hit_dmg, global_position)
-				# sometimes it gets hold of you
-				if player.get("melee") and randf() < (0.5 if breed == "brute" else 0.22): player.melee.grabbed(self)
+				player.take_damage(randf_range(14.0, 22.0) * hit_dmg * (0.45 if crawler else 1.0), global_position)
+				# sometimes it gets hold of you (a crawler only now and then: an ankle)
+				if player.get("melee") and randf() < (0.08 if crawler else (0.5 if breed == "brute" else 0.22)): player.melee.grabbed(self)
 			elif player and player.vehicle and _flat_dist(_target_pos()) < 3.0:
 				_say("hit_metal")
 				player.vehicle.apply_central_impulse((player.vehicle.global_position - global_position).normalized() * 120.0)
@@ -796,7 +801,7 @@ func _move(dt: float) -> void:
 	var to := g - global_position
 	to.y = 0.0
 	var spd := move_speed
-	if broken.has("Lleg") or broken.has("Rleg"): spd *= 0.5      # 0.2.120: a broken leg: it drags itself along
+	if (broken.has("Lleg") or broken.has("Rleg")) and not crawler: spd *= 0.5      # 0.2.120: a broken leg: it drags itself along
 	if stagger > 0.0 or swing_t >= 0.0: spd = 0.0
 	knock_t = maxf(knock_t - dt, 0.0)
 	balance = move_toward(balance, BALANCE, dt * 0.9)
@@ -900,6 +905,14 @@ func _animate(dt: float) -> void:
 	rig.mods.feet_w = 1.0 - smoothstep(2.2, 4.5, spd)
 	if kind == "zombie":
 		rig.mods.relax_shoulders = false
+		if anim_set == "zombie_crawl" and not crawler: _crawl_look()
+		# 0.2.131: the arms up toward you when it's coming for you (35 degrees), a little when it's wandering, none
+		# while it's in a clip of its own (a swing, a flinch, getting up) or crawling
+		var want := 0.0
+		if not crawler and rig.action == "":
+			var after: bool = state == "chase" if not puppet else spd > 0.9
+			want = 0.61 if after else (0.2 if spd > 0.1 else 0.1)
+		rig.mods.arm_reach = move_toward(rig.mods.arm_reach, want, dt * 1.5)
 		rig.locomote(anim_set, spd, false, ang * 0.3)
 		return
 	# scavs: rifle set when they've got a long gun, and the gun in their hands the same way you hold yours
@@ -937,6 +950,24 @@ func _say(n: String) -> void:
 # ---------------------------------------------------------------- getting hurt
 var wear := {}                 # 0.2.119: part -> damage it's taken so far (see take_hit)
 var broken := {}               # 0.2.120: "Larm"/"Rarm"/"Lleg"/"Rleg" -> true
+var crawler := false           # 0.2.131: a leg broken or gone: it crawls for good
+
+## 0.2.131 (the melee spec): on its belly from now on: the crawl set, a low body (so you swing down at it, and a
+## swing at head height goes over), nothing stood up or reaching. On a co-op guest the host's crawl set brings it
+func _crawl_look() -> void:
+	crawler = true
+	anim_set = "zombie_crawl"
+	breed = "walker" if breed == "runner" else breed
+	rig.mods.upright = 0.0
+	rig.mods.lean_keep = 0.0
+	rig.mods.head_tilt = Vector2.ZERO
+	rig.mods.shoulder_roll = 0.0
+	rig.mods.arm_reach = 0.0
+	var cap := shape.shape as CapsuleShape3D if shape else null
+	if cap:
+		cap.radius = 0.32
+		cap.height = 0.7
+		shape.position.y = 0.35
 var hit_kind := ""             # set just before a take_hit by what's hitting ("blunt"): one hit only
 const SEVER_AT := {"head": 95.0, "l_upperarm": 42.0, "r_upperarm": 42.0, "l_forearm": 32.0, "r_forearm": 32.0,
 	"l_thigh": 55.0, "r_thigh": 55.0, "l_shin": 42.0, "r_shin": 42.0}
@@ -1039,7 +1070,16 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 			if broke: broken[side + "arm"] = true
 		elif leg and broke:
 			broken[side + "leg"] = true
+	var to_crawl := false
+	if kind == "zombie" and not crawler:
+		var leg_gone := false
+		for c in cuts:
+			if str(c).ends_with("thigh") or str(c).ends_with("shin"): leg_gone = true
+		to_crawl = leg_gone or broken.has("Lleg") or broken.has("Rleg")
 	_react(biggest, dir, point, J / MASS)
+	if to_crawl:
+		_crawl_look()
+		if down_t <= 0.0: knock_down(Vector3(dir.x, 0.0, dir.z).normalized() * 1.5 + Vector3.UP * 0.2, 0.9 + randf() * 0.6)
 	if kind == "scav":
 		suspicion = 1.0
 		if attacker:
@@ -1076,7 +1116,7 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		velocity += flat * minf(dv * 1.7, 4.5)
 		stagger = maxf(stagger, knock_t * 0.85)          # it isn't walking at you while it's catching its feet
 		swing_t = -1.0                                     # and a hit knocks it out of a swing
-		if kind == "zombie" and rise_t <= 0.0:
+		if kind == "zombie" and rise_t <= 0.0 and not crawler:
 			if dv >= 1.1 and rig.has_clip("mx_z_stumble"):
 				rig.act_seg("mx_z_stumble", 0.15, 1.6, 1.35, 0.06)
 			elif dv >= 0.55 and rig.has_clip("mx_z_flinch"):
@@ -1146,7 +1186,13 @@ func _stand_up(at: Vector3, lie: Vector3) -> void:
 	rotation.y = atan2(-lie.x, -lie.z)
 	_rise_clip = false
 	var clip := "mx_z_up_back" if _face_up else "mx_z_up_front"
-	if kind == "zombie" and rig.has_clip(clip):
+	if crawler:
+		# it doesn't get up: it rolls over and drags itself on
+		rise_t = 0.0
+		rig.rotation.x = 0.0
+		global_position += lie * 0.9          # (where its hips were) heading off the way its head lay
+		rig.play("mx2_zombie_crawl", 0.4)
+	elif kind == "zombie" and rig.has_clip(clip):
 		# get up the way it fell: the clip starts flat on the ground with the hips over our feet, so stand where the
 		# hips were and turn until the clip's head lies where the body's head did
 		var sp := 1.5 if _face_up else 2.6

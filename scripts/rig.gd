@@ -35,6 +35,10 @@ const SETS := {
 	"zombie_c": {"idle": "zombie_runner__FEMALE_ZOMBIE_IDLE", "walk": "zombie_mx__walk", "run": "hollow__Male_Head_Down_Charge",
 		"attack": "zombie_soldier__zombie_02_Attack", "spot": "hollow__Zombie_Scream", "walk_speed": 0.34, "run_speed": 4.8, "wander_speed": 0.3,
 		"chase_speed": 2.5},
+	# 0.2.131 (the melee spec): a zombie with a leg broken or gone drags itself along on its arms for good. Mixamo's
+	# zombie crawl, captured at 0.23 m/s (tools/_stride.gd); standing still it's the same clip barely moving
+	"zombie_crawl": {"idle": "mx2_zombie_crawl", "idle_speed": 0.12, "walk": "mx2_zombie_crawl", "run": "mx2_zombie_crawl", "attack": "mx2_zombie_crawl",
+		"walk_speed": 0.23, "run_speed": 0.23, "wander_speed": 0.16, "chase_speed": 0.36},
 }
 # 0.2.115 (the user: "zombies move too fast for you to be able to observe the effects of individual knocks"): the
 # walkers' last few metres are a lurch (1.6 m/s, was a 3.0 run), runners charge at 2.5 (was 3.2) and are rarer,
@@ -194,7 +198,7 @@ static func _strip_root_motion(a: Animation) -> void:
 				var v: Vector3 = a.track_get_key_value(t, k)
 				a.track_set_key_value(t, k, Vector3(0, v.y, 0))
 	var n := a.resource_name.to_lower()
-	for w in ["run", "walk", "idle", "crouch", "stagger", "charge", "head_hold"]:
+	for w in ["run", "walk", "idle", "crouch", "stagger", "charge", "head_hold", "crawl"]:
 		if (n.contains(w) or n.begins_with("loco_")) and not n.contains("death") and not n.contains("to_") and not n.contains("reload"):
 			a.loop_mode = Animation.LOOP_LINEAR
 
@@ -450,8 +454,8 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 	if crouch:
 		if speed < 0.2: play(st.get("crouch_idle", st.idle), 0.3)
 		else: play(st.get("crouch_walk", st.walk), 0.3, dir * clamp(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6))
-	elif speed < 0.2:
-		play(st.idle, 0.3)
+	elif speed < 0.2 and not (st.walk == st.idle and speed > 0.05):
+		play(st.idle, 0.3, float(st.get("idle_speed", 1.0)))
 	elif speed < float(st.walk_speed) * 1.9:
 		play(st.walk, 0.3, dir * clamp(speed / float(st.walk_speed), 0.4, 1.7))
 	elif st.has("jog") and speed < float(st.jog_speed) * 1.4:
