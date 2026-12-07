@@ -1108,6 +1108,8 @@ const MODELS := {"machete": "res://assets/ph/weapons/machete/machete.gltf", "cro
 ## which end's the business end, when the file has it the other way round (flipped end for end)
 ## (0.2.135: checked with tools/_melee_thumbs.gd and a red ball at the hand: the baseball bat, the shock bat, the
 ## frying pan, the fire axe, the cleaver, the pick and the sickle were all being held by the wrong end)
+## 0.2.136: models that lie crooked in their files (radians about x, the head brought down onto the line)
+const MODEL_TILT := {"post_axe": -0.44}
 const MODEL_FLIP := {"shovel": true, "pitchfork": true, "golf_club": false, "pipe": false, "sickle": false,
 	"baseball_bat": true, "shock_bat": true, "frying_pan": true, "fire_axe": true, "cleaver": true, "pickaxe": true}
 const LEN := {"hammer": 0.33, "wrench": 0.26, "spanner": 0.22, "ratchet": 0.26, "knife": 0.3, "tyre_iron": 0.5, "pipe_wrench": 0.45, "bat": 0.85, "crowbar": 0.7, "machete": 0.6, "hatchet": 0.7, "sledge": 0.95,
@@ -1262,6 +1264,12 @@ static func _model(id: String, mods := {}) -> Node3D:
 			fl.add_child(piv)
 			piv = fl
 		piv.position = Vector3(0, 0, -L * 0.35)
+		if MODEL_TILT.has(id):
+			# 0.2.136: a model that lies crooked in its file, straightened along the way it's held
+			var tl := Node3D.new()
+			tl.rotation.x = float(MODEL_TILT[id])
+			tl.add_child(piv)
+			piv = tl
 		root.add_child(piv)
 	else:
 		var mi := MeshInstance3D.new()

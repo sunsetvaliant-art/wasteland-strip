@@ -2,7 +2,15 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0135, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0136, 2026-12-08.
+
+## Asked 2026-12-08 morning: "The baseball bat in the first picture for this update has the barbed wire on the handle end. Want to verify and fix this with the rest of the weapons too?"
+- [x] (0136: every melee weapon rendered with each mod on and a marker at the hand. The bat in that picture was from
+  before 0135's flip fix; now right. Also fixed: on a cricket bat the wire went mid-handle (it's on the blade now);
+  on axes, sledges, picks, shovels and the like the wire goes on the shaft just under the head, not round the head;
+  the scrap axe lay crooked in the hand (straightened); the fuel rag was a fat sleeve (it hugs the weapon now, wired
+  on at both ends); the tonfas' mods sat huge. Wire and nails don't go on the knives, the cleaver, the frying pan or
+  the tonfas) Mods in the right place on every weapon
 
 ## Asked 2026-12-07 night: melee weapon crafting
 User: "I want a decent melee weapon crafting system. Should be able to wrap barbwire or fix nails, fix batteries to

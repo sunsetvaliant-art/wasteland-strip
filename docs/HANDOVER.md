@@ -1000,3 +1000,8 @@ From the user's lists and the docs:
   autoload with the main scene for weapons). MODEL_FLIP fixed for 7 (tools/_melee_thumbs.tscn with ONLY=..., a red
   ball at the hand; the business end goes right). Tests: tools/_wbtest.gd (WB_SHOTS=1), tools/_meleecheck.gd,
   tools/_ends.gd.
+- 0136: WeaponMods._head measures 20 slices along the held model: a head (the slices from the tip wider than 2.4x the
+  grip-half median, at most 7 of 20) puts the mods on the shaft just below it, otherwise on the business end. NO_EDGE
+  (pan, tonfas), edge mods need LEN >= 0.45, THIN caps the tonfas' cross-section. Melee.MODEL_TILT (post_axe -0.44).
+  Check sheet: tools/_melee_thumbs.tscn with ONLY=<ids> MODS=wire,shock (or nails,fire) SHEET=/tmp/x.png (a red ball
+  at the hand, the business end to the right).

@@ -30,7 +30,8 @@ func _run() -> void:
 	cam.position = Vector3(1.5, 0.4, -0.45)
 	sv.add_child(cam)
 	cam.look_at(Vector3(0, 0, -0.45))
-	var sheet := Image.create_empty(256 * 7, 256 * 2, false, Image.FORMAT_RGB8)
+	var rows := int(ceil(float(IDS.size() if OS.get_environment("ONLY") == "" else OS.get_environment("ONLY").split(",").size()) / 7.0))
+	var sheet := Image.create_empty(256 * 7, 256 * maxi(rows, 1), false, Image.FORMAT_RGB8)
 	var ids: Array = IDS
 	if OS.get_environment("ONLY") != "": ids = Array(OS.get_environment("ONLY").split(","))
 	# the grip: a red ball where the hand is (the business end goes off to the right)
@@ -43,7 +44,13 @@ func _run() -> void:
 	ball.material_override = bm
 	sv.add_child(ball)
 	for i in ids.size():
-		var m := Melee._model(ids[i])
+		# MODS=wire,shock (or nails,fire): fitted, to check where they sit
+		var mods := {}
+		if OS.get_environment("MODS") != "":
+			for k in OS.get_environment("MODS").split(","):
+				if WeaponMods.why_not(ids[i], k) == "": mods[WeaponMods.MODS[k].slot] = k
+			if mods.has("elem"): mods["charge"] = 5
+		var m := Melee._model(ids[i], mods)
 		sv.add_child(m)
 		for f in 4: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -51,6 +58,6 @@ func _run() -> void:
 		img.convert(Image.FORMAT_RGB8)
 		sheet.blit_rect(img, Rect2i(0, 0, 256, 256), Vector2i((i % 7) * 256, (i / 7) * 256))
 		m.queue_free()
-	sheet.save_png("/tmp/melee_sheet.png")
+	sheet.save_png(OS.get_environment("SHEET") if OS.get_environment("SHEET") != "" else "/tmp/melee_sheet.png")
 	print("THUMBS done")
 	get_tree().quit()

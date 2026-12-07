@@ -22,6 +22,8 @@ const MODS := {
 ## a new battery / a new rag for one that's run down
 const RECHARGE := {"shock": {"battery_pack": 1}, "fire": {"cloth": 1, "fuel_bottle": 1}}
 const SLOT_NAMES := {"edge": "EDGE", "elem": "ELEMENT"}
+## 0.2.136: weapons with nowhere sensible for wire or nails
+const NO_EDGE := {"frying_pan": "Nothing on a pan to wind it round", "baton": "The grip's in the way on a tonfa", "shock_baton": "The grip's in the way on a tonfa"}
 
 static func mods_of(s) -> Dictionary:
 	if s == null or not (s is Dictionary): return {}
@@ -35,6 +37,8 @@ static func why_not(id: String, mod: String) -> String:
 	if float(Melee.LEN.get(id, 0.5)) < 0.3: return "Too small to take it"
 	if m.slot == "edge":
 		if w.get("spikes", false): return "It's spiked already"
+		if NO_EDGE.has(id): return NO_EDGE[id]
+		if float(Melee.LEN.get(id, 0.5)) < 0.45: return "Too short to wind anything on"
 		if m.get("wood", false) and str(w.get("mat", "")) != "wood": return "Nails only go into wood"
 	else:
 		if w.has("shock"): return "It's electric already"
@@ -114,17 +118,24 @@ static func _mat(c: Color, metal := 0.0, rough := 0.7) -> StandardMaterial3D:
 	m.roughness = rough
 	return m
 
-## The head of the weapon as it's held (Melee._model: it points down -z from the grip): where along it, and how fat
-## it is there (from the mesh itself, so the coil sits on a bat's barrel and a machete's blade alike)
-static func _head(root: Node3D) -> Dictionary:
+## Where the mods go on the weapon as it's held (Melee._model: the grip at the origin, the business end off down -z).
+## 0.2.136: measured off the mesh in slices along it. A bat or a blade gets them on its business end; a weapon with a
+## head that's far wider than its shaft (an axe, a sledge, a pick, a sickle, a shovel) gets them on the shaft just
+## below the head, where you'd wind wire on, not round the head itself. Returns the stretch (z0..z1), its middle and
+## how fat it is there, and where the grip end is (for the battery).
+const SLICES := 20
+## the tonfas measure fat through the head (something in the model): held to the bar's own size
+const THIN := {"baton": 0.018, "shock_baton": 0.018}
+static func _head(root: Node3D, id := "") -> Dictionary:
 	var bb := WorldItem._aabb(root)
 	var z_tip := bb.position.z
 	var z_end := bb.end.z
 	var span := maxf(z_end - z_tip, 0.05)
-	var z0 := z_tip + span * 0.06
-	var z1 := z_tip + span * 0.42
-	var lo := Vector2(1e9, 1e9)
-	var hi := Vector2(-1e9, -1e9)
+	var lo: Array = []
+	var hi: Array = []
+	for i in SLICES:
+		lo.append(Vector2(1e9, 1e9))
+		hi.append(Vector2(-1e9, -1e9))
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
 		if mesh == null: continue
@@ -134,19 +145,48 @@ static func _head(root: Node3D) -> Dictionary:
 			if p is Node3D: xf = (p as Node3D).transform * xf
 			p = p.get_parent()
 		var faces := mesh.get_faces()
-		var step := maxi(1, faces.size() / 3000)
+		var step := maxi(1, faces.size() / 6000)
 		for i in range(0, faces.size(), step):
 			var v: Vector3 = xf * faces[i]
-			if v.z < z0 or v.z > z1: continue
-			lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
-			hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
-	if lo.x > hi.x:
-		lo = Vector2(bb.position.x, bb.position.y)
-		hi = Vector2(bb.end.x, bb.end.y)
-	var c := (lo + hi) * 0.5
-	var half := (hi - lo) * 0.5
+			var k := clampi(int((v.z - z_tip) / span * SLICES), 0, SLICES - 1)
+			lo[k] = Vector2(minf(lo[k].x, v.x), minf(lo[k].y, v.y))
+			hi[k] = Vector2(maxf(hi[k].x, v.x), maxf(hi[k].y, v.y))
+	var wid: Array = []
+	for k in SLICES:
+		wid.append(maxf(hi[k].x - lo[k].x, hi[k].y - lo[k].y) if lo[k].x < 1e8 else 0.0)
+	# the shaft: how wide it typically is along the grip half
+	var grip_w: Array = []
+	for k in range(SLICES / 2, SLICES):
+		if wid[k] > 0.0: grip_w.append(wid[k])
+	grip_w.sort()
+	var shaft: float = grip_w[grip_w.size() / 2] if grip_w.size() > 0 else 0.04
+	# the head: slices from the tip that are much wider than the shaft
+	var k0 := 0
+	while k0 < 8 and (wid[k0] == 0.0 or wid[k0] > shaft * 2.4):
+		k0 += 1
+	# (a head is short: wide for more than a third of it, it's a blade or a barrel, and that's what gets wound)
+	var headed := k0 > 0 and k0 <= 7
+	if not headed: k0 = 1
+	var n := 7 if not headed else 6
+	var k1 := mini(k0 + n, SLICES - 4)
+	var z0 := z_tip + span * float(k0) / SLICES
+	var z1 := z_tip + span * float(k1) / SLICES
+	var l2 := Vector2(1e9, 1e9)
+	var h2 := Vector2(-1e9, -1e9)
+	for k in range(k0, k1):
+		if lo[k].x > 1e8: continue
+		l2 = Vector2(minf(l2.x, lo[k].x), minf(l2.y, lo[k].y))
+		h2 = Vector2(maxf(h2.x, hi[k].x), maxf(h2.y, hi[k].y))
+	if l2.x > h2.x:
+		l2 = Vector2(bb.position.x, bb.position.y)
+		h2 = Vector2(bb.end.x, bb.end.y)
+	var c := (l2 + h2) * 0.5
+	var half := (h2 - l2) * 0.5
+	if THIN.has(id):
+		half = half.clamp(Vector2.ZERO, Vector2.ONE * float(THIN[id]))
+		c = Vector2(c.x, h2.y - half.y)
 	return {"c": c, "rx": clampf(half.x + 0.004, 0.012, 0.09), "ry": clampf(half.y + 0.004, 0.012, 0.09), "z0": z0, "z1": z1,
-		"tip": z_tip, "grip": z_end, "span": span}
+		"tip": z_tip, "grip": z_end, "span": span, "headed": headed}
 
 ## a tube along points (round, n sides)
 static func _tube(st: SurfaceTool, pts: Array, r: float, n := 5) -> void:
@@ -181,7 +221,7 @@ static func _mi(root: Node3D, st: SurfaceTool, mat: Material) -> MeshInstance3D:
 
 static func decorate(root: Node3D, id: String, m: Dictionary) -> void:
 	if m.is_empty(): return
-	var h := _head(root)
+	var h := _head(root, id)
 	var c: Vector2 = h.c
 	var rx: float = h.rx
 	var ry: float = h.ry
@@ -299,17 +339,29 @@ static func decorate(root: Node3D, id: String, m: Dictionary) -> void:
 			# rag wound round the head, wire binding it, alight while there's fuel in it
 			var rag := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
-			var r := maxf(rx, ry) + 0.012
-			cm.top_radius = r
-			cm.bottom_radius = r * 0.95
-			cm.height = (h.z1 - h.z0) * 0.8
-			cm.radial_segments = 10
-			cm.rings = 2
+			cm.top_radius = 1.0
+			cm.bottom_radius = 0.92
+			var len: float = (h.z1 - h.z0) * 0.6
+			cm.height = len
+			cm.radial_segments = 12
+			cm.rings = 3
 			rag.mesh = cm
 			rag.rotation.x = PI / 2
-			rag.scale = Vector3(rx / maxf(rx, ry) * 0.6 + 0.4, 1.0, ry / maxf(rx, ry) * 0.6 + 0.4)
-			rag.position = Vector3(c.x, c.y, (h.z0 + h.z1) * 0.5)
-			rag.material_override = _mat(Color(0.22, 0.17, 0.12) if live else Color(0.08, 0.07, 0.06), 0.0, 0.95)
+			# 0.2.136: hugging the weapon (it was a fat sleeve): the cylinder's x and z are the weapon's across-ways
+			rag.scale = Vector3(rx + 0.006, 1.0, ry + 0.006)
+			var zm: float = (h.z0 + h.z1) * 0.5
+			rag.position = Vector3(c.x, c.y, zm)
+			rag.material_override = _mat(Color(0.3, 0.24, 0.17) if live else Color(0.08, 0.07, 0.06), 0.0, 0.95)
 			rag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(rag)
+			# wire binding it on at both ends
+			var sb := SurfaceTool.new()
+			sb.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for zz in [zm - len * 0.42, zm + len * 0.42]:
+				var ring: Array = []
+				for i in 25:
+					var a := TAU * i / 24.0 * 2.0
+					ring.append(Vector3(c.x + cos(a) * (rx + 0.009), c.y + sin(a) * (ry + 0.009), zz + float(i) / 24.0 * 0.012))
+				_tube(sb, ring, 0.002, 4)
+			_mi(root, sb, _mat(Color(0.42, 0.42, 0.4), 0.85, 0.45))
 			if live: Melee.add_flames(root, Vector3(c.x, c.y, (h.z0 + h.z1) * 0.5), (h.z1 - h.z0) * 0.45)
