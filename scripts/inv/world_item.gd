@@ -30,7 +30,7 @@ static func spawn(parent: Node, stacks: Array, pos: Vector3, vel := Vector3.ZERO
 	elif Melee.is_weapon(str(s.id)) and Melee.has_model(str(s.id)):
 		# 0.2.122: a melee weapon as it's held, at its real length (the made-in-code ones were a little box)
 		vis = Node3D.new()
-		var mm := Melee._model(str(s.id))
+		var mm := Melee._model(str(s.id), WeaponMods.mods_of(s))
 		vis.add_child(mm)
 		var bbm := _aabb(mm)
 		mm.position -= bbm.get_center()

@@ -8,6 +8,9 @@ extends RefCounted
 ##              cabinet at the end, a drop light, oil and a jerry can under it
 ##   gunbench   the gunsmith's: a timber bench with a green mat, a red reloading press, powder tins and ammo boxes,
 ##              a rifle in the cradle, a rack on the back wall with two more
+##   weaponbench  0.2.135: the weapon bench: a scarred steel top on a heavy frame, a bench grinder and a vice, a
+##              pegboard of bats, a machete and a pipe with coils of barbed wire, a car battery with its leads and a
+##              jerry can under it, a rag bin
 ##   farmbench  the farmer's potting bench: slatted timber with a shelf of pots above, seedling trays, a watering can,
 ##              hand tools and sacks of potting mix underneath
 static var _cache := {}
@@ -20,6 +23,7 @@ static func mesh(kind: String) -> ArrayMesh:
 		"mech": _mechanic(g)
 		"gunbench": _gunsmith(g)
 		"farmbench": _farmer(g)
+		"weaponbench": _weaponsmith(g)
 	var m: ArrayMesh = g.commit()
 	_cache[kind] = m
 	return m
@@ -210,3 +214,51 @@ static func _farmer(g) -> void:
 	_b(g, "cloth:tan", -0.3, 0.25, -0.22, 0.15, 0.5, 0.06)
 	_b(g, "steel", 0.4, 0.25, -0.15, 0.62, 0.5, 0.07)
 	_b(g, "dirt", 0.42, 0.48, -0.13, 0.6, 0.49, 0.05)
+
+static func _weaponsmith(g) -> void:
+	var x0 := -1.0
+	var x1 := 1.0
+	# the bench: a thick steel top, scarred, on a heavy frame with a shelf
+	_b(g, "steel", x0, 0.85, -0.37, x1, 0.9, 0.37)
+	_b(g, "enamel:charcoal", x0, 0.8, -0.37, x1, 0.85, 0.37)
+	_legs(g, "enamel:charcoal", x0 + 0.03, x1 - 0.03, -0.34, 0.34, 0.8, 0.08)
+	_b(g, "timber", x0 + 0.05, 0.2, -0.33, x1 - 0.05, 0.24, 0.33)
+	# the vice on the left corner, the bench grinder on the right, sparks' guard
+	_b(g, "enamel:green", x0 + 0.08, 0.9, 0.18, x0 + 0.32, 1.03, 0.33)
+	_b(g, "enamel:green", x0 + 0.08, 0.9, 0.33, x0 + 0.32, 1.06, 0.38)
+	_b(g, "steel", x0 + 0.16, 0.99, 0.38, x0 + 0.24, 1.01, 0.5)
+	_b(g, "enamel:grey", x1 - 0.45, 0.9, -0.05, x1 - 0.2, 1.08, 0.1)
+	_b(g, "dark", x1 - 0.5, 0.95, -0.03, x1 - 0.45, 1.13, 0.08)
+	_b(g, "dark", x1 - 0.2, 0.95, -0.03, x1 - 0.15, 1.13, 0.08)
+	_b(g, "steel", x1 - 0.52, 1.1, -0.02, x1 - 0.43, 1.15, 0.07)
+	# the pegboard: two bats, a machete, a pipe, coils of barbed wire, a roll of tape
+	_b(g, "fibro:tan", x0, 0.9, -0.39, x1, 2.0, -0.33)
+	_b(g, "enamel:charcoal", x0, 1.97, -0.39, x1, 2.0, -0.3)
+	_b(g, "timber:tan", x0 + 0.12, 1.1, -0.33, x0 + 0.2, 1.85, -0.28)
+	_b(g, "dark", x0 + 0.14, 1.0, -0.33, x0 + 0.18, 1.12, -0.3)
+	_b(g, "timber", x0 + 0.32, 1.12, -0.33, x0 + 0.4, 1.86, -0.28)
+	for k in 7:
+		_b(g, "steel", x0 + 0.3, 1.5 + k * 0.045, -0.29, x0 + 0.42, 1.51 + k * 0.045, -0.27)
+	_b(g, "steel", x0 + 0.55, 1.35, -0.33, x0 + 0.62, 1.85, -0.31)
+	_b(g, "dark", x0 + 0.56, 1.2, -0.33, x0 + 0.61, 1.35, -0.3)
+	_b(g, "steel", x0 + 0.78, 1.15, -0.33, x0 + 0.83, 1.85, -0.3)
+	for k in 3:
+		var cx := x0 + 1.1 + k * 0.25
+		for j in 6:
+			var a := TAU * j / 6.0
+			_b(g, "steel", cx + cos(a) * 0.09 - 0.012, 1.55 + sin(a) * 0.09 - 0.012, -0.33, cx + cos(a) * 0.09 + 0.012, 1.55 + sin(a) * 0.09 + 0.012, -0.29)
+	_b(g, "enamel:grey", x1 - 0.3, 1.2, -0.33, x1 - 0.15, 1.3, -0.25)
+	# on the bench: a bat being wired, a rag, a box of nails, pliers
+	_b(g, "timber:tan", x0 + 0.5, 0.9, 0.0, x0 + 1.25, 0.96, 0.06)
+	for k in 6:
+		_b(g, "steel", x0 + 0.95 + k * 0.04, 0.89, -0.005, x0 + 0.96 + k * 0.04, 0.97, 0.065)
+	_b(g, "cloth:red", x0 + 0.55, 0.9, 0.15, x0 + 0.8, 0.915, 0.32)
+	_b(g, "enamel:red", x1 - 0.7, 0.9, 0.12, x1 - 0.58, 0.96, 0.22)
+	_b(g, "dark", x1 - 0.95, 0.9, 0.2, x1 - 0.8, 0.92, 0.24)
+	# under it: a car battery with leads, a jerry can, a bin of rags
+	_b(g, "dark", x0 + 0.1, 0.24, -0.2, x0 + 0.4, 0.45, 0.0)
+	_b(g, "enamel:red", x0 + 0.12, 0.45, -0.18, x0 + 0.16, 0.48, -0.14)
+	_b(g, "enamel:red", x0 + 0.16, 0.36, 0.0, x0 + 0.7, 0.38, 0.02)
+	_b(g, "enamel:green", x0 + 0.85, 0.24, -0.25, x0 + 1.2, 0.69, -0.08)
+	_b(g, "enamel:grey", x1 - 0.45, 0.24, -0.25, x1 - 0.1, 0.55, 0.1)
+	_b(g, "cloth:red", x1 - 0.42, 0.55, -0.2, x1 - 0.14, 0.6, 0.05)

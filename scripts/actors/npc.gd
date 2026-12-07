@@ -229,6 +229,9 @@ func _physics_process(dt: float) -> void:
 func _physics_process_inner(dt: float) -> void:
 	if dead:
 		return
+	if bleed_t > 0.0: _bleed(dt)
+	if dead:
+		return
 	if down_t > 0.0:
 		_down_tick(dt)
 		return
@@ -953,6 +956,25 @@ func _say(n: String) -> void:
 var wear := {}                 # 0.2.119: part -> damage it's taken so far (see take_hit)
 var broken := {}               # 0.2.120: "Larm"/"Rarm"/"Lleg"/"Rleg" -> true
 var crawler := false           # 0.2.131: a leg broken or gone: it crawls for good
+# 0.2.135: torn by barbed wire: it bleeds (hp a second) for a while, dripping
+var bleed_t := 0.0
+var bleed_rate := 0.0
+var _drip := 0.0
+func bleed_for(rate: float, secs: float) -> void:
+	if dead or puppet: return
+	bleed_rate = maxf(bleed_rate if bleed_t > 0.0 else 0.0, rate)
+	bleed_t = maxf(bleed_t, secs)
+
+func _bleed(dt: float) -> void:
+	bleed_t -= dt
+	hp -= bleed_rate * dt
+	_drip -= dt
+	if _drip <= 0.0:
+		_drip = randf_range(0.25, 0.5)
+		Gore.spray(get_parent(), global_position + Vector3(randf_range(-0.15, 0.15), randf_range(0.6, 1.3), randf_range(-0.15, 0.15)), Vector3.DOWN, 0.4)
+	if hp <= 0.0:
+		bleed_t = 0.0
+		die(Vector3.ZERO, global_position + Vector3(0, 1.0, 0), "chest", [])
 
 ## 0.2.131 (the melee spec): on its belly from now on: the crawl set, a low body (so you swing down at it, and a
 ## swing at head height goes over), nothing stood up or reaching. On a co-op guest the host's crawl set brings it

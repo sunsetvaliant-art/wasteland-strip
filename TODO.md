@@ -2,7 +2,30 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0134, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0135, 2026-12-07.
+
+## Asked 2026-12-07 night: melee weapon crafting
+User: "I want a decent melee weapon crafting system. Should be able to wrap barbwire or fix nails, fix batteries to
+weapons to make electric shock effects and a fire effect weapon that burn zombies. Think that means we need some more
+appropriate loot to support this system. Makes sense to have a crafting bench just for this. Some of the new melee
+weapons don't show up as 3d models, and aren't equippable to a hand slot."
+- [x] (0135: build it with M (3 planks, 6 scrap, a box of nails): Mod a weapon opens its own screen, your weapons on
+  the left, the one picked turning on the bench with its numbers, its two mod slots on the right with what each takes
+  and what you've got) Weapon bench
+- [x] (0135: EDGE: barbed wire (any weapon: tears, they bleed 6 a second for 5 s, +12 % damage) or nails (wood only:
+  tears, +20 %). ELEMENT: shock pack (a power-tool battery: every hit locks them up, 30 hits a battery) or fuel rag
+  (petrol: hits burn, a third catch, 24 hits a rag). New battery / new rag at the bench; Strip takes one off. On the
+  weapon itself, and you see it: the wire coil with barbs, the nails, the battery taped to the handle with its leads,
+  the rag alight) Wire, nails, shock, fire
+- [x] (0135: batteries (D cells) in houses, servos, shops, security; power-tool batteries in hardware, sheds,
+  workbenches, toolboxes; bottles of petrol in sheds, workbenches, servos, fuel stores, scavs; more barbed wire and
+  pliers. Made at the bench: a battery pack from 4 D cells, petrol bottles from a jerry can, oil rags, wire, barbed
+  wire. The old one-off recipes (nailed bats, shock bat, shock baton, burning machete) went into the bench; the
+  nailed bats and the shock baton turn up as finds) Loot and parts
+- [x] (0135: the 0.2.130 weapons had no pictures in the inventory (the icons were never made), and seven were held by
+  the wrong end: baseball bat, shock bat, frying pan, fire axe, cleaver, pick, sickle (the swing's edge was the
+  handle). Every melee weapon checked: it goes in a hand slot and shows in the hand. If one still won't, say which)
+  Missing models, hand slots
 
 ## Asked 2026-12-07 night: "Yes we need the catch and fall"
 - [x] (0134: Overgrowth's active fall: a zombie knocked over braces as it goes (strength from how fast it's moving,

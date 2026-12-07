@@ -73,6 +73,26 @@ static func make(id: String) -> Node3D:
 		"car_key":
 			_box(r, Vector3(0.03, 0.006, 0.03), Vector3.ZERO, black)
 			_box(r, Vector3(0.012, 0.003, 0.045), Vector3(0, 0, 0.035), steel)
+		# 0.2.135: the weapon bench's parts
+		"barbed_wire":
+			for k in 3:
+				_torus(r, 0.1 + k * 0.006, 0.108 + k * 0.006, Vector3(0, k * 0.01, 0), steel, Vector3(0, k * 0.4, 0))
+			for k in 10:
+				var a := TAU * k / 10.0
+				_box(r, Vector3(0.004, 0.004, 0.03), Vector3(cos(a) * 0.106, 0.012, sin(a) * 0.106), steel, Vector3(0.6, a, 0))
+		"batteries":
+			for k in 4:
+				_cyl(r, 0.017, 0.06, Vector3(-0.054 + k * 0.036, 0, 0), _m(Color(0.1, 0.1, 0.1), 0.2, 0.5))
+				_cyl(r, 0.0175, 0.022, Vector3(-0.054 + k * 0.036, 0.02, 0), _m(Color(0.85, 0.6, 0.1), 0.6, 0.4))
+				_cyl(r, 0.005, 0.006, Vector3(-0.054 + k * 0.036, 0.033, 0), steel)
+		"battery_pack":
+			_box(r, Vector3(0.075, 0.06, 0.11), Vector3.ZERO, _m(Color(0.85, 0.55, 0.08), 0.0, 0.6))
+			_box(r, Vector3(0.06, 0.03, 0.08), Vector3(0, 0.045, 0.01), black)
+			_box(r, Vector3(0.03, 0.008, 0.02), Vector3(0, 0.03, -0.05), _m(Color(0.2, 0.75, 0.3), 0.0, 0.3))
+		"fuel_bottle":
+			_cyl(r, 0.035, 0.2, Vector3.ZERO, _m(Color(0.55, 0.42, 0.15, 1.0), 0.0, 0.1))
+			_cyl(r, 0.012, 0.06, Vector3(0, 0.13, 0), _m(Color(0.55, 0.42, 0.15), 0.0, 0.1), Vector3.ZERO, 0.03)
+			_box(r, Vector3(0.018, 0.03, 0.018), Vector3(0, 0.17, 0), _m(Color(0.7, 0.6, 0.45)))
 		"bottle", "molotov":
 			_cyl(r, 0.035, 0.2, Vector3.ZERO, _m(Color(0.25, 0.45, 0.3, 1.0), 0.0, 0.1))
 			_cyl(r, 0.012, 0.06, Vector3(0, 0.13, 0), _m(Color(0.25, 0.45, 0.3), 0.0, 0.1), Vector3.ZERO, 0.03)

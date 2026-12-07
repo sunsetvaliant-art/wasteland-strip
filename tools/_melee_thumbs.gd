@@ -31,8 +31,19 @@ func _run() -> void:
 	sv.add_child(cam)
 	cam.look_at(Vector3(0, 0, -0.45))
 	var sheet := Image.create_empty(256 * 7, 256 * 2, false, Image.FORMAT_RGB8)
-	for i in IDS.size():
-		var m := Melee._model(IDS[i])
+	var ids: Array = IDS
+	if OS.get_environment("ONLY") != "": ids = Array(OS.get_environment("ONLY").split(","))
+	# the grip: a red ball where the hand is (the business end goes off to the right)
+	var ball := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.03; sm.height = 0.06
+	ball.mesh = sm
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(1, 0, 0)
+	ball.material_override = bm
+	sv.add_child(ball)
+	for i in ids.size():
+		var m := Melee._model(ids[i])
 		sv.add_child(m)
 		for f in 4: await get_tree().process_frame
 		await RenderingServer.frame_post_draw

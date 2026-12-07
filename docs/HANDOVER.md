@@ -989,3 +989,14 @@ From the user's lists and the docs:
   lengths[] kept at build. knock_down powers any NPC that wasn't (added to powered_set; _power_lod lets it go when it's
   up and > 9 m off; only zombies are powered up by distance). Powered knock-down launch capped at 3.5 m/s.
   Tests: PS_CASES charged_direct (over backwards), charged_behind_direct (forwards onto its hands).
+- 0135 weapon mods: scripts/combat/weapon_mods.gd (WeaponMods: MODS, RECHARGE, why_not, eff, label, fit/strip/
+  recharge/use_charge, decorate: wire coil + barbs, nails, copper coil + battery + leads + sparks, rag + flames from
+  the head region measured off the mesh). Stored on the stack: data.mods {edge, elem, charge}. Melee.wdef() (the held
+  stack's eff, cached a frame) replaced WEAPONS[weapon] in the swing; held_stack(); _model(id, mods); add_flames();
+  _land runs bleed (NPC.bleed_for / _bleed) and use_charge. WeaponBenchUI (scripts/craft/weapon_bench_ui.gd,
+  main.weapon_bench_ui) opened from the bench's "Mod a weapon"; station "weaponbench" (Items.STATIONS, recipes for
+  parts), BasePiece kind weaponbench, BenchLook._weaponsmith. New items batteries, battery_pack, fuel_bottle
+  (ToolModels). Icons made for them and the 0.2.130 weapons (make_icons.gd -s for plain items; _melee_icons.gd as an
+  autoload with the main scene for weapons). MODEL_FLIP fixed for 7 (tools/_melee_thumbs.tscn with ONLY=..., a red
+  ball at the hand; the business end goes right). Tests: tools/_wbtest.gd (WB_SHOTS=1), tools/_meleecheck.gd,
+  tools/_ends.gd.

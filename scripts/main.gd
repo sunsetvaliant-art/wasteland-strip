@@ -71,6 +71,7 @@ var fine_ground: FineGround
 var zombies: ZombieDirector
 var inv_ui: InventoryUI
 var craft_ui: CraftUI
+var weapon_bench_ui: WeaponBenchUI         # 0.2.135
 var car_care: CarCare
 var engine_view: EngineView
 var base: BaseBuild
@@ -304,6 +305,10 @@ func _ready() -> void:
 	craft_ui.name = "CraftUI"
 	add_child(craft_ui)
 	craft_ui.setup(self)
+	weapon_bench_ui = WeaponBenchUI.new()
+	weapon_bench_ui.name = "WeaponBenchUI"
+	add_child(weapon_bench_ui)
+	weapon_bench_ui.setup(self)
 	car_care = CarCare.new()
 	car_care.name = "CarCare"
 	add_child(car_care)

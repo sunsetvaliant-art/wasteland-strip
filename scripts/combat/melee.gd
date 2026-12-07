@@ -196,6 +196,22 @@ static func has_model(id: String) -> bool:
 	var mp := str(Items.def(id).get("model", ""))
 	return mp != "" and ResourceLoader.exists(mp)
 
+## 0.2.135: the stack of the weapon in your hands (its mods are on it), if it's one from a hand slot
+func held_stack():
+	if hand_tool != "" or slot_weapon == "": return null
+	var s = player.inv.equip.get(slot_weapon)
+	return s if s != null and str(s.id) == weapon else null
+
+## the weapon in your hands with its mods on (WeaponMods.eff); cached for the frame
+var _wd_cache := {}
+var _wd_frame := -1
+func wdef() -> Dictionary:
+	var f := Engine.get_process_frames()
+	if f != _wd_frame or not _wd_cache.has(weapon):
+		_wd_frame = f
+		_wd_cache = {weapon: WeaponMods.eff(weapon, WeaponMods.mods_of(held_stack()))}
+	return _wd_cache[weapon]
+
 static func is_weapon(id: String) -> bool:
 	return WEAPONS.has(id) and id != "fists" and not WEAPONS[id].get("tool", false)
 
@@ -249,10 +265,10 @@ func tick(dt: float) -> void:
 	# 0.2.131: pressed in the last 0.15 s of a swing, the next one's queued (earlier than that it's ignored: you can't
 	# hurry a swing); out of stamina it still swings, slowly and weakly
 	if free and swing >= 0.0 and Input.is_action_just_pressed("fire") and not readying:
-		var wq: Dictionary = WEAPONS[weapon]
+		var wq: Dictionary = wdef()
 		if (float(wq.time) - swing) / _tk <= 0.15: _queued = true
 	if free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not charging and not readying and not InteractMenu.blocking():
-		var w: Dictionary = WEAPONS[weapon]
+		var w: Dictionary = wdef()
 		if true:
 			if w.get("charge", false):
 				# 0.2.120: a heavy one winds up while the button's held (up to a second: 1.8 times the blow), and
@@ -265,7 +281,7 @@ func tick(dt: float) -> void:
 				start_swing(w)
 	if charging:
 		_charge_t += dt
-		var w2: Dictionary = WEAPONS[weapon]
+		var w2: Dictionary = wdef()
 		if not free or not Input.is_action_pressed("fire") or _charge_t > 2.5:
 			charging = false
 			_charge_k = 1.0 + clampf((_charge_t - 0.18) / 0.9, 0.0, 1.0) * 0.8
@@ -282,7 +298,7 @@ func tick(dt: float) -> void:
 		hitstop -= dt
 		if hitstop <= 0.0: _unfreeze()
 	if swing >= 0.0:
-		var w: Dictionary = WEAPONS[weapon]
+		var w: Dictionary = wdef()
 		if hitstop <= 0.0: swing += dt * _tk
 		var k := swing / float(w.time)
 		# 0.2.119: the weapon does the hitting: through its hit window the edge's path is tested against the bodies
@@ -320,7 +336,7 @@ func tick(dt: float) -> void:
 	# the body does it too: a clip when we have one, else the old way (the leg thrown out, the arm bent through)
 	var km := 0.0 if _body_clip else 1.0
 	player.rig.mods.kick = (sin(clampf(kick_t / 0.45, 0.0, 1.0) * PI) if kick_t >= 0.0 else move_toward(player.rig.mods.kick, 0.0, dt * 6.0)) * km
-	player.rig.mods.strike = (clampf(swing / float(WEAPONS[weapon].time), 0.0, 1.0) if swing >= 0.0 else 0.0) * km
+	player.rig.mods.strike = (clampf(swing / float(wdef().time), 0.0, 1.0) if swing >= 0.0 else 0.0) * km
 	_climb_tick(dt)
 	# a slide: low and fast, bowling over what's in the way
 	if slide_t > 0.0:
@@ -339,7 +355,7 @@ func _ready_tick(free: bool, _dt: float) -> void:
 		readying = true
 		swing_buffer = Vector2.ZERO
 		aim_deg = 90
-		_charge_pose(WEAPONS[weapon])
+		_charge_pose(wdef())
 		aim_deg = -1
 	if readying and (not Input.is_action_pressed("aim") or not free):
 		readying = false
@@ -349,7 +365,7 @@ func _ready_tick(free: bool, _dt: float) -> void:
 			aim_deg = snap_deg(swing_buffer)
 			_charge_k = 1.0
 			_charge_hold = -1.0
-			start_swing(WEAPONS[weapon])
+			start_swing(wdef())
 		elif a and player.rig.action != "":
 			player.rig._action_t = 0.0
 	elif readying and _charge_hold > 0.0:
@@ -674,6 +690,14 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 		_spark(pt)
 	if w.has("burn") and is_instance_valid(n) and randf() < float(w.burn):
 		Fire.light(n.get_parent(), n.global_position, player)
+	# 0.2.135: barbed wire tears: it bleeds; the battery / the rag runs down a hit at a time
+	if w.has("bleed") and is_instance_valid(n) and not n.get("dead") and n.has_method("bleed_for"):
+		n.bleed_for(float(w.bleed), 5.0)
+	var hs = held_stack()
+	if hs != null and (w.has("shock") or w.has("burn")) and WeaponMods.mods_of(hs).has("elem"):
+		if WeaponMods.use_charge(hs):
+			player._toast("The battery's flat: a new one at the weapon bench" if WeaponMods.mods_of(hs).elem == "shock" else "The rag's burnt out: a new one at the weapon bench")
+		_wd_frame = -1
 
 ## a blue crack of sparks and light where the shock weapon lands
 func _spark(pt: Vector3) -> void:
@@ -1082,7 +1106,10 @@ const MODELS := {"machete": "res://assets/ph/weapons/machete/machete.gltf", "cro
 	"fire_machete": "res://assets/ph/weapons/machete/machete.gltf",
 	"knife": "res://assets/sf/melee2/knife.glb", "tyre_iron": "res://assets/sf/melee2/tyre_iron.glb"}
 ## which end's the business end, when the file has it the other way round (flipped end for end)
-const MODEL_FLIP := {"shovel": true, "pitchfork": true, "golf_club": false, "pipe": false, "sickle": true}
+## (0.2.135: checked with tools/_melee_thumbs.gd and a red ball at the hand: the baseball bat, the shock bat, the
+## frying pan, the fire axe, the cleaver, the pick and the sickle were all being held by the wrong end)
+const MODEL_FLIP := {"shovel": true, "pitchfork": true, "golf_club": false, "pipe": false, "sickle": false,
+	"baseball_bat": true, "shock_bat": true, "frying_pan": true, "fire_axe": true, "cleaver": true, "pickaxe": true}
 const LEN := {"hammer": 0.33, "wrench": 0.26, "spanner": 0.22, "ratchet": 0.26, "knife": 0.3, "tyre_iron": 0.5, "pipe_wrench": 0.45, "bat": 0.85, "crowbar": 0.7, "machete": 0.6, "hatchet": 0.7, "sledge": 0.95,
 	"nail_bat": 0.85, "spiked_plank": 0.9, "pipe": 0.75, "golf_club": 0.95, "shovel": 1.05, "pitchfork": 1.35, "cane_knife": 0.65, "spear": 1.55,
 	"post_axe": 0.85, "fire_axe": 0.9, "wrench_knife": 0.38, "scrap_knife": 0.32, "kukri": 0.45, "frying_pan": 0.5, "knuckles": 0.12,
@@ -1091,13 +1118,14 @@ const LEN := {"hammer": 0.33, "wrench": 0.26, "spanner": 0.22, "ratchet": 0.26, 
 
 func _show_weapon() -> void:
 	var want: String = weapon if (not player.armed() and player.carried == null and player.vehicle == null and not player.dead and weapon != "fists") else ""
-	if want != _held_id:
-		_held_id = want
+	var hm: Dictionary = WeaponMods.mods_of(held_stack()) if want != "" else {}
+	if want + WeaponMods.sig(hm) != _held_id:
+		_held_id = want + WeaponMods.sig(hm)
 		if held:
 			held.queue_free()
 			held = null
 		if want != "":
-			held = _model(want)
+			held = _model(want, hm)
 			player.head.add_child(held)
 	if held == null: return
 	# in the hand: always in shoulder view, and in first person while the body's swinging (the arm comes through in
@@ -1119,7 +1147,7 @@ func _show_weapon() -> void:
 		player.head.add_child(held)
 		held.transform = Transform3D(Basis.from_euler(Vector3(-0.5, 0.25, -0.15)), Vector3(0.3, -0.34, -0.45))
 	# at rest low on the right; a swing comes across from up on the right to down on the left
-	var w: Dictionary = WEAPONS[weapon]
+	var w: Dictionary = wdef()
 	var k := clampf(swing / float(w.time), 0.0, 1.0) if swing >= 0.0 else 0.0
 	var rest := Transform3D(Basis.from_euler(Vector3(-0.5, 0.25, -0.15)), Vector3(0.3, -0.34, -0.45))
 	if swing < 0.0:
@@ -1196,7 +1224,7 @@ static func _cyl(n: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> vo
 	mi.transform = Transform3D(basis, (a + b) * 0.5)
 	n.add_child(mi)
 
-static func _model(id: String) -> Node3D:
+static func _model(id: String, mods := {}) -> Node3D:
 	var root := Node3D.new()
 	var L: float = LEN.get(id, 0.5)
 	var mp: String = MODELS.get(id, str(Items.def(id).get("model", "")))
@@ -1247,41 +1275,47 @@ static func _model(id: String) -> Node3D:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 0.2.130: the burning one: fuel-soaked rag round the blade, alight
 	if WEAPONS.has(id) and WEAPONS[id].has("burn"):
-		var fl := CPUParticles3D.new()
-		fl.amount = 28
-		fl.lifetime = 0.45
-		fl.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		fl.emission_box_extents = Vector3(0.02, 0.02, L * 0.28)
-		fl.direction = Vector3.UP
-		fl.spread = 15.0
-		fl.gravity = Vector3(0, 1.5, 0)
-		fl.initial_velocity_min = 0.2
-		fl.initial_velocity_max = 0.6
-		fl.scale_amount_min = 0.6
-		fl.scale_amount_max = 1.3
-		var g := Gradient.new()
-		g.set_color(0, Color(1.0, 0.8, 0.3, 1.0)); g.set_color(1, Color(0.6, 0.15, 0.02, 0.0))
-		fl.color_ramp = g
-		var q := QuadMesh.new()
-		q.size = Vector2(0.06, 0.06)
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.albedo_texture = _flame_dot()
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		q.material = m
-		fl.mesh = q
-		fl.position = Vector3(0, 0, -L * 0.62)
-		root.add_child(fl)
-		var lt := OmniLight3D.new()
-		lt.light_color = Color(1.0, 0.6, 0.25)
-		lt.light_energy = 1.2
-		lt.omni_range = 3.5
-		lt.position = fl.position
-		root.add_child(lt)
+		add_flames(root, Vector3(0, 0, -L * 0.62), L * 0.28)
+	# 0.2.135: what's been done to it at the weapon bench
+	WeaponMods.decorate(root, id, mods)
 	return root
+
+## flames up a length of the weapon (the burning ones), centred at, half that long either way along it
+static func add_flames(root: Node3D, at: Vector3, half: float) -> void:
+	var fl := CPUParticles3D.new()
+	fl.amount = 28
+	fl.lifetime = 0.45
+	fl.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	fl.emission_box_extents = Vector3(0.02, 0.02, half)
+	fl.direction = Vector3.UP
+	fl.spread = 15.0
+	fl.gravity = Vector3(0, 1.5, 0)
+	fl.initial_velocity_min = 0.2
+	fl.initial_velocity_max = 0.6
+	fl.scale_amount_min = 0.6
+	fl.scale_amount_max = 1.3
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.8, 0.3, 1.0)); g.set_color(1, Color(0.6, 0.15, 0.02, 0.0))
+	fl.color_ramp = g
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, 0.06)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = _flame_dot()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	fl.mesh = q
+	fl.position = at
+	root.add_child(fl)
+	var lt := OmniLight3D.new()
+	lt.light_color = Color(1.0, 0.6, 0.25)
+	lt.light_energy = 1.2
+	lt.omni_range = 3.5
+	lt.position = fl.position
+	root.add_child(lt)
 
 static var _flame_tex: Texture2D
 static func _flame_dot() -> Texture2D:

@@ -11,7 +11,8 @@ const OK_COL := Color(0.62, 0.82, 0.45)
 const NO_COL := Color(0.86, 0.38, 0.32)
 const DIM := Color(0.55, 0.55, 0.52)
 const STATION_COL := {"": Color(0.75, 0.72, 0.62), "fire": Color(0.95, 0.5, 0.2), "bench": Color(0.78, 0.6, 0.38),
-	"mech": Color(0.85, 0.3, 0.25), "gunbench": Color(0.5, 0.65, 0.42), "farmbench": Color(0.55, 0.75, 0.3)}
+	"mech": Color(0.85, 0.3, 0.25), "gunbench": Color(0.5, 0.65, 0.42), "farmbench": Color(0.55, 0.75, 0.3),
+	"weaponbench": Color(0.75, 0.42, 0.85)}
 
 var main
 var player
