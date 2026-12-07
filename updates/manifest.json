@@ -958,6 +958,13 @@
    "date": "2026-12-07",
    "size": 131916,
    "notes": "Zombies that lose a leg crawl instead of dying, a sledgehammer to the body staggers them (body thrown, knees buckle, stumble back) instead of flooring or killing them, fuller powered-ragdoll reactions"
+  },
+  {
+   "file": "patch_0.2.0_0134.pck",
+   "version": "0.2.134",
+   "date": "2026-12-07",
+   "size": 135500,
+   "notes": "Catch and fall: knocked-down zombies brace as they go, hands out to catch themselves falling forwards, arms over the face and head tucked going over backwards, then go slack"
   }
  ],
  "full": {
