@@ -923,6 +923,13 @@
    "date": "2026-12-07",
    "size": 36306488,
    "notes": "Wet sand from the waves (no brown blotches), surf and wind sound, grass blades, Magnetic's own ground (leaf litter, granite grit and faces), less tiling, wind-blown dust/leaves/sand, heat haze, muffled sound through walls and hills, room reverb"
+  },
+  {
+   "file": "patch_0.2.0_0129.pck",
+   "version": "0.2.129",
+   "date": "2026-12-07",
+   "size": 5167192,
+   "notes": "Plants, litter and grass no longer float on slopes; no flood sheet over the island shallows (the dark still band); far forests as impostor trees out to 4 km; the real sun, moon phases, Milky Way and southern stars for Magnetic's date and place; afternoon cumulus in the tropics; bandits take cover when hurt, hit or reloading"
   }
  ],
  "full": {
