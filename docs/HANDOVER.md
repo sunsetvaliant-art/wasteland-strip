@@ -982,3 +982,10 @@ From the user's lists and the docs:
   catch-fall poses, wake after recovery_time 1 s once slow, ragdoll_fade_speed 1-4 for the blend back. Test:
   tools/_powswing.gd (autoload; PS_CASES sledge, sledge_charged, machete_leg, bat_head, sledge_direct,
   charged_direct; PS_D distance; PS_SHOTS=1).
+- 0134: Ragdoll._active_fall (limp, not dead): k = clamp(pelvis speed x 0.15, 0, 0.7) - stun (0.35 at go_limp, 1.5/s),
+  x (0.45 + 0.55 x near the ground by a ray from the chest); facing the ground (chest +Z . down > -0.25) the arms are
+  aimed out ahead and down (catch), else up over the face with the forearms folded (protect), head tucked, knees up
+  a little when near. Targets built from the bodies (_aim: least turn of the capsule onto a direction from its top);
+  lengths[] kept at build. knock_down powers any NPC that wasn't (added to powered_set; _power_lod lets it go when it's
+  up and > 9 m off; only zombies are powered up by distance). Powered knock-down launch capped at 3.5 m/s.
+  Tests: PS_CASES charged_direct (over backwards), charged_behind_direct (forwards onto its hands).

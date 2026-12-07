@@ -2,7 +2,14 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0133, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0134, 2026-12-07.
+
+## Asked 2026-12-07 night: "Yes we need the catch and fall"
+- [x] (0134: Overgrowth's active fall: a zombie knocked over braces as it goes (strength from how fast it's moving,
+  less a short stun off the blow), facing the ground it throws its hands out ahead and catches itself, going over
+  backwards it brings its arms up over its face and tucks its head, knees up a little near the ground; once it's
+  stopped it goes slack. Every knocked-down zombie gets it, not just the nearest six. A powered one is thrown no
+  faster than 3.5 m/s) Catch and fall
 
 ## Bug reports 2026-12-07 late (after 0132)
 User: "They're not powered ragdolls OR they're dying immediately and just staying ragdolls. Upon a leg removal, they

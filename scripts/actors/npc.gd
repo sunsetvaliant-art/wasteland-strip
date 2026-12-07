@@ -278,7 +278,7 @@ func _physics_process_inner(dt: float) -> void:
 	_check_cars()
 	if dead:
 		return
-	if kind == "zombie": _power_lod(pd)
+	_power_lod(pd)
 	if not far:
 		_perceive(dt)
 	_think(dt)
@@ -1123,7 +1123,8 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	balance -= dv * ((2.0 if legs else 0.6) if pw else (2.2 if legs else 1.0))
 	if kind == "zombie" and (balance <= 0.0 or (dv >= 2.4 and not pw) or (pw and ragdoll.legs_gone())):
 		balance = BALANCE * 0.6
-		knock_down(flat * clampf(dv * 1.5, 1.5, 6.0) + Vector3.UP * (0.6 if not legs else 0.2), 1.4 + randf() * 1.2)
+		# (0.2.134: a powered one's thrown no faster than 3.5 m/s: a wound-up sledgehammer had them flying 5 m)
+		knock_down(flat * clampf(dv * 1.5, 1.5, 3.5 if pw else 6.0) + Vector3.UP * (0.6 if not legs else 0.2), 1.4 + randf() * 1.2)
 		return
 	if dv >= 0.3:
 		# a stumble: carried back a step or a few, its feet trying to catch up (the walk plays backwards off the speed)
@@ -1164,7 +1165,7 @@ func _power_lod(pd: float) -> void:
 	if powered():
 		if pd > UNPOWER_R: _power_down()
 		return
-	if pd > POWER_R or OS.get_environment("NO_POWERED") != "": return
+	if kind != "zombie" or pd > POWER_R or OS.get_environment("NO_POWERED") != "": return
 	powered_set = powered_set.filter(func(n): return is_instance_valid(n) and n.powered())
 	if powered_set.size() >= MAX_POWERED:
 		# full: the one furthest off gives its place to this nearer one
@@ -1215,16 +1216,19 @@ func knock_down(vel: Vector3, secs: float) -> void:
 	shape.disabled = true
 	rig.frozen = true
 	rig.mods.ik.clear()
-	if powered():
-		# 0.2.132: no new body: the one it has lets go
-		ragdoll.go_limp(true)
-	else:
+	if not powered():
+		# 0.2.134: anyone knocked flat gets a powered body for the fall (it braces and catches itself), whatever the
+		# count near you; it's let go again once it's back up and away from you
 		ragdoll = Ragdoll.new()
-		ragdoll.name = "Ragdoll"
+		ragdoll.name = "Powered"
 		get_parent().add_child(ragdoll)
 		ragdoll.owner_actor = self
 		ragdoll.build(rig, vel)
+		ragdoll.power_up()
 		rig.mods.ragdoll = ragdoll
+		powered_set.append(self)
+	# 0.2.132: no new body: the one it has lets go (0.2.134: and falls the way Overgrowth's do: GoLimp)
+	ragdoll.go_limp(true)
 	ragdoll.push("chest" if ragdoll.bodies.has("chest") else "pelvis", vel * 14.0, global_position + Vector3(0, 1.2, 0))
 	_say("zattack_%d" % (randi() % 3))
 

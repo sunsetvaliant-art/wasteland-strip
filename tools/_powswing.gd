@@ -12,6 +12,8 @@ func _st(z) -> String:
 	if not is_instance_valid(z): return "gone"
 	var o := "hp %4.0f %s%s%s%s " % [z.hp, "DEAD " if z.dead else "", "DOWN " if z.down_t > 0.0 else "", "CRAWL " if z.crawler else "", "PW" if z.powered() else ("rag" if z.ragdoll else "anim")]
 	var r = z.ragdoll
+	if r and is_instance_valid(r) and r.powered and r.limp:
+		o += "FALL k %.2f stun %.2f " % [r.fall_k, r.stun]
 	if r and is_instance_valid(r) and r.powered:
 		for p in ["head", "chest", "l_upperarm", "pelvis", "l_thigh", "r_shin"]:
 			o += "%s %.1f/%.1f " % [p.substr(0, 4), float(r.strength.get(p, -1)), float(r.show.get(p, -1))]
@@ -34,8 +36,8 @@ func _ready() -> void:
 	main.add_child(cam)
 	cam.fov = 50.0
 	for cs in cases:
-		var wid := {"sledge_direct": "sledge", "charged_direct": "sledge", "sledge": "sledge", "sledge_charged": "sledge", "machete_leg": "machete", "bat_head": "bat"}[cs] as String
-		var bone := {"sledge_direct": "Spine2", "charged_direct": "Spine2", "sledge": "Spine2", "sledge_charged": "Spine2", "machete_leg": "LeftLeg", "bat_head": "Face"}[cs] as String
+		var wid := {"sledge_direct": "sledge", "charged_direct": "sledge", "charged_behind_direct": "sledge", "sledge": "sledge", "sledge_charged": "sledge", "machete_leg": "machete", "bat_head": "bat"}[cs] as String
+		var bone := {"sledge_direct": "Spine2", "charged_direct": "Spine2", "charged_behind_direct": "Spine2", "sledge": "Spine2", "sledge_charged": "Spine2", "machete_leg": "LeftLeg", "bat_head": "Face"}[cs] as String
 		var z := NPC.new()
 		z.kind = "zombie"
 		main.add_child(z)
@@ -69,9 +71,10 @@ func _ready() -> void:
 			if cs.ends_with("_direct"):
 				# the blow _land would give a sledgehammer on the chest (no swing: the test's aim can't miss)
 				var wd: Dictionary = Melee.WEAPONS.sledge
-				var push := Vector3(0.6, 0, -0.8).normalized()
+				var push := Vector3(0.6, 0, -0.8).normalized() if not cs.ends_with("behind_direct") else Vector3(-0.2, 0, 1.0).normalized()
 				z.hit_kind = "blunt"
 				var ck := 1.8 if cs.begins_with("charged") else 1.0
+				if cs.ends_with("behind_direct"): z.rotation.y = 0.0
 				z.take_hit({"chest": float(wd.dmg) * ck, "pelvis": float(wd.dmg) * 0.25 * ck}, push, z.rig.bone_pos("Spine2"), float(wd.force), p, float(wd.p) * Melee.MELEE_K * ck)
 			else:
 				m.start_swing(Melee.WEAPONS[m.weapon])

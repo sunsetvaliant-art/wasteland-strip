@@ -29,6 +29,7 @@ var bodies := {}                     # part -> RigidBody3D
 var bones := {}                      # part -> bone index
 var offsets := {}                    # part -> Transform3D body->bone (world)
 var joints := {}                     # part -> Joint3D (to its parent)
+var lengths := {}                    # part -> capsule length (m)
 var cut := {}                        # part -> true once torn off
 var age := 0.0
 
@@ -75,6 +76,7 @@ func build(r, vel: Vector3) -> void:
 		rb.linear_velocity = vel
 		bodies[p[0]] = rb
 		bones[p[0]] = b
+		lengths[p[0]] = L
 		offsets[p[0]] = bx.affine_inverse() * (sxf * sk.get_bone_global_pose(b))
 	# keep a body's own parts from fighting each other
 	var list := bodies.values()
@@ -237,6 +239,7 @@ func _set_world(on: bool) -> void:
 ## Knocked flat (true): every part lets go. Getting up (false): the strength comes back from nothing
 func go_limp(on: bool) -> void:
 	limp = on
+	stun = 0.35 if on else 0.0
 	for p in strength: strength[p] = 0.0
 	_set_world(true)
 	wake()
@@ -347,18 +350,23 @@ func _power_tick(dt: float) -> void:
 		return
 	if targets.is_empty(): return
 	var _t0 := Time.get_ticks_usec()
+	var src: Dictionary = targets
+	if limp:
+		_active_fall(dt)
+		src = _fall_t
 	var core := 1.0
 	for p in bodies:
 		var rb: RigidBody3D = bodies[p]
 		if not is_instance_valid(rb) or cut.has(p): continue
 		var s: float = 0.0 if limp else minf(float(strength.get(p, 1.0)) + dt * REGEN, 1.0)
 		strength[p] = s
+		if limp: s = float(_fall_s.get(p, 0.0))
 		if p == "pelvis" or p == "chest": core = minf(core, s)
 		var want_show := 1.0 if limp else clampf((1.0 - s) * 1.7, 0.0, 1.0)
 		var sh: float = show.get(p, 0.0)
 		show[p] = move_toward(sh, want_show, dt * (14.0 if want_show > sh else 2.5))
-		if s <= 0.01 or not targets.has(p): continue
-		var T: Transform3D = targets[p]
+		if s <= 0.01 or not src.has(p): continue
+		var T: Transform3D = src[p]
 		var gap := T.origin - rb.global_position
 		# teleported (or a long way off after a get-up): there, not dragged there
 		if gap.length() > 1.5 and not _world:
@@ -378,3 +386,98 @@ func _power_tick(dt: float) -> void:
 	# back on its feet with the core and legs strong again: off the ragdoll layer (the capsule's the body again)
 	if not limp and _world and core > 0.85 and _legs_min() > 0.85: _set_world(false)
 	pow_us += Time.get_ticks_usec() - _t0
+
+# ---------------------------------------------------------------- 0.2.134: the fall (Overgrowth's active ragdoll)
+## Overgrowth (aschar.as, SetActiveRagdollFallPose): a body that's been knocked over isn't dead weight. Its strength
+## is its speed x 0.1 (at most 0.8) less a stun that fades off the blow (0.9 there, 1 a second), so it's limp at the
+## hit, braces while it's tumbling, and goes slack once it's stopped. The pose it's after depends on what's coming:
+## facing the ground, the arms go out ahead to catch it (r_catchfallfront); otherwise it curls up to protect itself
+## (r_fetal), the more so the nearer the ground. We've no such clips, so the pose is built here from the bodies
+## themselves: the arms aimed, the head tucked, the knees drawn up. Our zombies fall shorter and slower than
+## Overgrowth's rabbits, so the stun is shorter (0.35, 1.5 a second) and the speed counts for more (0.15).
+var stun := 0.0
+var fall_k := 0.0                    # (tests: the strength it's falling with)
+var _fall_t := {}                    # part -> where the fall pose wants it (world)
+var _fall_s := {}                    # part -> how hard
+
+## a body's transform pointed along dir from top (its joint end): the least turn from where it is now
+func _aim(rb: RigidBody3D, top: Vector3, dir: Vector3, L: float) -> Transform3D:
+	var y := rb.global_transform.basis.y.normalized()
+	var b := rb.global_transform.basis.orthonormalized()
+	if y.dot(dir) < 0.9999:
+		var ax := y.cross(dir)
+		if ax.length() < 0.0001: ax = b.x
+		b = Basis(ax.normalized(), y.angle_to(dir)) * b
+	return Transform3D(b, top + dir * L * 0.5)
+
+func _top(p: String) -> Vector3:
+	var rb: RigidBody3D = bodies[p]
+	return rb.global_position - rb.global_transform.basis.y.normalized() * float(lengths.get(p, 0.3)) * 0.5
+
+func _ok(p: String) -> bool:
+	return bodies.has(p) and not cut.has(p) and is_instance_valid(bodies[p])
+
+func _active_fall(dt: float) -> void:
+	stun = maxf(stun - dt * 1.5, 0.0)
+	_fall_t.clear()
+	_fall_s.clear()
+	fall_k = 0.0
+	if not (_ok("pelvis") and _ok("chest")): return
+	var pel: RigidBody3D = bodies["pelvis"]
+	var ch: RigidBody3D = bodies["chest"]
+	var v := pel.linear_velocity
+	var k := clampf(v.length() * 0.15, 0.0, 0.7) - stun
+	# how near the ground the chest is (the closer, the harder it braces)
+	var near := 1.0
+	var q := PhysicsRayQueryParameters3D.create(ch.global_position, ch.global_position + Vector3.DOWN * 3.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit: near = 1.0 - smoothstep(0.3, 1.4, ch.global_position.y - (hit.position as Vector3).y)
+	else: near = 0.3
+	k *= 0.45 + 0.55 * near
+	if k <= 0.02: return
+	fall_k = k
+	var cb: Transform3D = ch.global_transform * (offsets["chest"] as Transform3D)
+	var fwd := cb.basis.z.normalized()           # the way the chest faces (the skeleton's +Z)
+	var up := cb.basis.y.normalized()            # up the spine
+	var left := cb.basis.x.normalized()          # (the skeleton's +X is the body's left)
+	var flat := Vector3(v.x, 0.0, v.z)
+	flat = flat.normalized() if flat.length() > 0.2 else Vector3.ZERO
+	var catch := fwd.dot(Vector3.DOWN) > -0.25   # facing the ground (or falling on its side): hands out to catch it
+	for side in [["l_upperarm", "l_forearm", 1.0], ["r_upperarm", "r_forearm", -1.0]]:
+		var ua: String = side[0]
+		var fa: String = side[1]
+		if not _ok(ua): continue
+		var out: Vector3 = left * float(side[2])
+		var rd: Vector3
+		var fd: Vector3
+		if catch:
+			# out ahead and down at the ground, a little wide, the elbows nearly straight
+			rd = (fwd * 0.55 + Vector3.DOWN * 0.85 + flat * 0.35 + out * 0.3).normalized()
+			fd = (rd + Vector3.DOWN * 0.25).normalized()
+		else:
+			# up in front of the face and chest, the forearms folded in across
+			rd = (fwd * 0.85 + up * 0.35 + out * 0.15).normalized()
+			fd = (rd * 0.5 + up * 0.55 - out * 0.5).normalized()
+		var top := _top(ua)
+		_fall_t[ua] = _aim(bodies[ua], top, rd, float(lengths[ua]))
+		_fall_s[ua] = k
+		if _ok(fa):
+			_fall_t[fa] = _aim(bodies[fa], top + rd * float(lengths[ua]), fd, float(lengths[fa]))
+			_fall_s[fa] = k * 0.8
+	# the head tucked down onto the chest
+	if _ok("head"):
+		var hd := (up * 0.75 + fwd * 0.6).normalized()
+		_fall_t["head"] = _aim(bodies["head"], _top("head"), hd, float(lengths["head"]))
+		_fall_s["head"] = k * 0.8
+	# on its back or side, near the ground: the knees come up a little (Overgrowth's fetal layer; any more and a body
+	# going over backwards flips heels over head)
+	if not catch and near > 0.5:
+		for e in [["l_thigh", "l_shin"], ["r_thigh", "r_shin"]]:
+			if not _ok(e[0]): continue
+			var td := (-up * 0.55 + fwd * 0.75).normalized()
+			var top2 := _top(e[0])
+			_fall_t[e[0]] = _aim(bodies[e[0]], top2, td, float(lengths[e[0]]))
+			_fall_s[e[0]] = k * 0.3 * near
+			if _ok(e[1]):
+				_fall_t[e[1]] = _aim(bodies[e[1]], top2 + td * float(lengths[e[0]]), (-up * 0.9 - fwd * 0.2).normalized(), float(lengths[e[1]]))
+				_fall_s[e[1]] = k * 0.25 * near
