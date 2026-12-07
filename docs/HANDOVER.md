@@ -961,3 +961,14 @@ From the user's lists and the docs:
   lean_keep (residual stoop), shoulder_roll (both clavicles about +Z), arm_reach (upper arms about -X after the
   spine; reach_skip / IK / crushed skipped), set in npc._animate by state. Test: tools/_crawltest.gd as an autoload
   (CRAWL_SHOTS=1 GL pictures; CRAWL_MELEE_ONLY=1 headless timing).
+- 0132 (the user's powered-ragdoll spec): melee: a click's way is nudge_deg() from _nudge (player.gd feeds every mouse
+  motion through melee.nudge; decays over ~0.17 s): right 0, left 180, down 270, still = the other way from _last_side;
+  swing_deg / swing_vec() turn it into the push in _land (55 % swing way, 30 % facing, 15 % edge motion). The tap
+  combo is gone. Ragdoll powered mode: power_up / go_limp / go_dead / drop / hit / legs_gone / capture / drive_blend /
+  _power_tick (velocity matching: v = target vel + gap / FOLLOW_T, lerped by strength; same for spin). BodyMods runs
+  the normal pose then capture() + drive_blend() when its ragdoll is powered. Standing bodies are on no layer (the
+  capsule and the bone sweep do hits); limp or getting up they're on the ragdoll layer (npc.corpse_hit sends those
+  hits to take_hit). NPC: powered_set, MAX_POWERED 6, POWER_R 6 m, UNPOWER_R 9 m (_power_lod, nearest win);
+  knock_down / _stand_up / die reuse the powered body; _react: Ragdoll.hit instead of mods.react and the
+  stumble/flinch clips, knock-down also when legs_gone(). NO_POWERED=1 turns it off (tests). Test tools/_powtest.gd
+  (autoload; POW_SHOTS=1 pictures; prints Ragdoll.pow_us, the cost of driving the bodies).

@@ -87,10 +87,9 @@ const SWING_CLASS := {"fists": "fists", "knife": "knife", "tyre_iron": "one", "p
 	"baseball_bat": "two", "nail_baseball": "two", "shock_bat": "two", "baton": "one", "shock_baton": "one", "cleaver": "one", "sickle": "one",
 	"pickaxe": "two", "katana": "two", "tomahawk": "one", "rebar_machete": "one", "fire_machete": "one"}
 ## 0.2.131: aimed swings and the combo (the user's melee spec). A swing has a way it goes, in degrees round the screen:
-## 0 left to right, 90 rising, 180 right to left, 270 chopping down, the diagonals between. Tapping the button runs the
-## combo: right to left, left to right, then overhead on the diagonal. Holding the right button readies the weapon
-## instead: the mouse stops turning you and moves a mark round a ring (8 ways), and letting go swings that way.
-const COMBO := [180, 0, 315]
+## 0 left to right, 90 rising, 180 right to left, 270 chopping down, the diagonals between. A click swings the way the
+## mouse last moved (0.2.132, was a set combo; nudge_deg). Holding the right button readies the weapon instead: the
+## mouse stops turning you and moves a mark round a ring (8 ways), and letting go swings that way.
 ## the body's clip for each way, by swing class (from SWINGS: the nearest it has)
 const DIR_CLIPS := {
 	"one": {0: "mx_swing_back", 45: "mx2_torch_02", 90: "mx2_torch_02", 135: "mx2_axe_360", 180: "mx_swing_side", 225: "mx_swing_down", 270: "mx_swing_down", 315: "mx2_torch_01"},
@@ -101,8 +100,13 @@ const DIR_CLIPS := {
 var readying := false            # the right button held: aiming the swing
 var swing_buffer := Vector2.ZERO # where the mouse has put the mark (unit circle, screen: x right, y down)
 var aim_deg := -1                # the way this swing goes (-1: not aimed)
-var _combo_i := 0
 var _since_swing := 9.0
+## 0.2.132 (the powered-ragdoll spec): a plain click swings the way you last moved the mouse: moved right, the swing
+## goes left to right; moved left, right to left; pulled down, it chops down. Barely moved, it comes back the other
+## way from the last one. How high you're looking still picks the height
+var _nudge := Vector2.ZERO
+var _last_side := 180
+var swing_deg := -1               # the way the swing in hand is going (degrees, as aim_deg)
 var _queued := false             # pressed in the last 0.15 s of a swing: the next one goes as this ends
 var _tired := false              # out of puff: the swing goes at 0.65 of its speed and lands half as hard
 var _tk := 1.0                   # this swing's speed
@@ -240,6 +244,7 @@ func tick(dt: float) -> void:
 	if debug_on: _debug_draw(dt)
 	var free: bool = not player.armed() and player.carried == null and player.vehicle == null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BaseBuild.busy
 	_since_swing += dt
+	_nudge *= exp(-dt * 6.0)          # (the last sixth of a second or so of mouse movement)
 	_ready_tick(free, dt)
 	# 0.2.131: pressed in the last 0.15 s of a swing, the next one's queued (earlier than that it's ignored: you can't
 	# hurry a swing); out of stamina it still swings, slowly and weakly
@@ -358,6 +363,25 @@ static func snap_deg(v: Vector2) -> int:
 	var a := rad_to_deg(atan2(-v.y, v.x))
 	return int(posmod(roundi(a / 45.0) * 45, 360))
 
+## the mouse while you're looking about (player.gd): what a click's swing goes by
+func nudge(rel: Vector2) -> void:
+	_nudge += rel
+
+## the way a plain click swings, from the last bit of mouse movement
+func nudge_deg() -> int:
+	if _nudge.length() < 4.0:
+		return 0 if _last_side == 180 else 180
+	if _nudge.y > absf(_nudge.x) * 1.5: return 270
+	return 0 if _nudge.x > 0.0 else 180
+
+## the swing's way as a push in the world: across the camera (left to right is to your right), a chop down and on
+func swing_vec() -> Vector3:
+	if swing_deg < 0: return Vector3.ZERO
+	var cb := player.active_camera().global_transform.basis
+	var a := deg_to_rad(float(swing_deg))
+	var v := cb.x * cos(a) + Vector3.UP * sin(a)
+	return v.normalized()
+
 ## the mouse while readying (player.gd sends it here instead of turning)
 func ready_mouse(rel: Vector2) -> void:
 	swing_buffer = (swing_buffer + rel * 0.006).limit_length(1.0)
@@ -467,7 +491,6 @@ func start_swing(w: Dictionary) -> void:
 	# 0.2.131: out of puff: slow and weak
 	_tired = not Settings.creative() and stamina < float(w.stam)
 	_tk = 0.65 if _tired else 1.0
-	if _since_swing > 1.2 and aim_deg < 0: _combo_i = 0
 	_spend(float(w.stam))
 	_body_clip = _play_swing(w)
 	aim_deg = -1
@@ -639,6 +662,9 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	var fwd := Vector3(aim.x, 0.0, aim.z).normalized()
 	var mv := Vector3(motion.x, 0.0, motion.z)
 	var push := (mv.normalized() * 0.6 + fwd * 0.4).normalized() if mv.length() > 0.001 else fwd
+	# 0.2.132: a swing with a known way pushes that way (and on, away from you): the force vector the body takes
+	var sv := swing_vec()
+	if sv != Vector3.ZERO: push = (sv * 0.55 + fwd * 0.3 + (mv.normalized() if mv.length() > 0.001 else fwd) * 0.15).normalized()
 	_impact(w, pt, push, n)
 	if w.blunt: n.set("hit_kind", "spiked" if w.get("spikes", false) else "blunt")
 	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k * (0.5 if _tired else 1.0))
@@ -888,9 +914,11 @@ func _next_clip() -> Array:
 	var all: Array = SWINGS.get(cls, [])
 	var deg := aim_deg
 	if deg < 0:
+		deg = nudge_deg()
 		if aim_band() == "l":
+			swing_deg = deg
 			return opts[_swing_n % opts.size()]
-		deg = COMBO[_combo_i % COMBO.size()]
+	swing_deg = deg
 	var want: String = (DIR_CLIPS.get(cls, DIR_CLIPS.one) as Dictionary).get(deg, "")
 	for c in all:
 		if c[0] == want and player.rig.has_clip(c[0]): return c
@@ -902,7 +930,7 @@ func _play_swing(w: Dictionary) -> bool:
 	_pending = []
 	if c.is_empty(): return false
 	_swing_n += 1
-	if aim_deg < 0: _combo_i += 1
+	if swing_deg == 0 or swing_deg == 180: _last_side = swing_deg
 	_arc_key = weapon + ":" + str(c[0])
 	if not player.rig.has_clip(c[0]): return false
 	var lands: float = float(w.time) * LANDS / _tk

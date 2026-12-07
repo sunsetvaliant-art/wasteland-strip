@@ -47,7 +47,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if gib_root >= 0:
 		_gib_pose(sk)
 		return
-	if ragdoll:
+	if ragdoll and is_instance_valid(ragdoll) and not ragdoll.powered:
 		ragdoll.drive(sk, crushed)
 		_blend_t = -1.0
 		_last_rot = []
@@ -61,6 +61,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 		for side in ik:
 			_arm_ik(sk, side, ik[side])
 		if not limp.is_empty(): _limp(sk)
+		# 0.2.132: a powered zombie: this pose is where its bodies are pushed; what's shown has the weak parts' bodies
+		# over it
+		if ragdoll and is_instance_valid(ragdoll):
+			ragdoll.capture(sk, _delta)
+			ragdoll.drive_blend(sk, crushed)
 	for b in severed:
 		var g := sk.get_bone_global_pose(b)
 		sk.set_bone_global_pose(b, Transform3D(g.basis.scaled(Vector3.ONE * 0.001), g.origin))

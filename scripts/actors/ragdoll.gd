@@ -42,10 +42,12 @@ func build(r, vel: Vector3) -> void:
 	for p in PARTS:
 		var b: int = rig.bone(p[1])
 		var e: int = rig.bone(p[2])
-		if b < 0 or e < 0:
+		if b < 0 or (e < 0 and p[0] != "head"):
 			continue
 		var a: Vector3 = sxf * sk.get_bone_global_pose(b).origin
-		var z: Vector3 = sxf * sk.get_bone_global_pose(e).origin
+		# 0.2.132: some models have no head-top bone: the head runs 20 cm on up its own bone (it was left without a
+		# body, so a head blow could only move the chest)
+		var z: Vector3 = sxf * sk.get_bone_global_pose(e).origin if e >= 0 else a + (sxf.basis * sk.get_bone_global_pose(b).basis.y).normalized() * 0.2
 		var axis := (z - a)
 		var L: float = max(axis.length() * float(p[6]), float(p[3]) * 2.2)
 		axis = axis.normalized() if axis.length() > 0.001 else Vector3.UP
@@ -107,6 +109,9 @@ var _posed := false
 
 func _physics_process(dt: float) -> void:
 	age += dt
+	if powered:
+		_power_tick(dt)
+		return
 	if not resting and age > 1.5:
 		var moving := false
 		for b in bodies.values():
@@ -190,3 +195,160 @@ func sever(part: String, impulse: Vector3) -> Node3D:
 			rb.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 2.0)
 			gib_bodies[bones[c]] = [rb, offsets[c]]
 	return Gore.make_gib(rig, bones[part], gib_bodies, get_parent())
+
+# ---------------------------------------------------------------- 0.2.132: powered (the user's spec)
+## A zombie near you is a body all the time: these same capsules and joints, each part pushed every physics step
+## toward where the animation has that part (velocity matching: the gap closed over FOLLOW_T, a PD drive that can't wind
+## itself up and blow apart on Jolt), as hard as that part's strength. What you see is the animation where a part's
+## strong and the body where it isn't, so a blow that drains the head's strength lets the head go with the blow and
+## then the neck pulls it back as the strength comes back. Legs and the core gone: it falls (limp, every part's
+## strength nil, the old knock-down) and gets up with the strength coming back while the get-up clip plays.
+## Standing, the parts collide with nothing (the zombie's capsule does that and the weapons find the bones); limp or
+## getting up they're on the ragdoll layer like any body.
+var powered := false
+var limp := false
+var strength := {}                   # part -> 0..1
+var show := {}                       # part -> 0..1: how much of what you see is the body (the rest the animation)
+var targets := {}                    # part -> Transform3D (world): where the animation has this body
+var _world := true
+var tvel := {}                       # part -> how fast its pose is moving (m/s): followed, not chased
+static var pow_us := 0               # (tests: microseconds spent driving the bodies)
+const REGEN := 0.75                  # strength back a second (none to full in 1.3 s)
+const FOLLOW_T := 1.0 / 30.0       # how quickly a part closes the gap to its pose (s)
+const PART_MAX_DV := 3.5             # a blow moves a part at most this fast (m/s) before its joint takes it
+
+func power_up() -> void:
+	powered = true
+	limp = false
+	for p in bodies:
+		strength[p] = 1.0
+		show[p] = 0.0
+		(bodies[p] as RigidBody3D).angular_damp = 4.0
+	_set_world(false)
+
+func _set_world(on: bool) -> void:
+	if on == _world: return
+	_world = on
+	for b in bodies.values():
+		if is_instance_valid(b):
+			(b as RigidBody3D).collision_layer = layer_bits() if on else 0
+			(b as RigidBody3D).collision_mask = (1 | layer_bits()) if on else 0
+
+## Knocked flat (true): every part lets go. Getting up (false): the strength comes back from nothing
+func go_limp(on: bool) -> void:
+	limp = on
+	for p in strength: strength[p] = 0.0
+	_set_world(true)
+	wake()
+
+## Dead: an ordinary ragdoll from here (it comes to rest, it can be cut up)
+func go_dead() -> void:
+	powered = false
+	limp = true
+	_set_world(true)
+	age = 0.0
+	for b in bodies.values():
+		if is_instance_valid(b): (b as RigidBody3D).angular_damp = 1.2
+
+## A limb taken off a living zombie: its bodies go (the gib carries the limb)
+func drop(part: String) -> void:
+	if not CHAIN.has(part): return
+	if joints.has(part) and is_instance_valid(joints[part]):
+		joints[part].queue_free()
+		joints.erase(part)
+	for c in CHAIN[part]:
+		cut[c] = true
+		if bodies.has(c) and is_instance_valid(bodies[c]): bodies[c].queue_free()
+		bodies.erase(c)
+
+## A blow: the part's knocked the way the weapon went and loses its strength (the legs' going is the balance going)
+func hit(part: String, impulse: Vector3, at: Vector3, dv: float) -> void:
+	if not bodies.has(part) or not is_instance_valid(bodies[part]): part = "chest"
+	if not bodies.has(part) or not is_instance_valid(bodies[part]): return
+	var rb: RigidBody3D = bodies[part]
+	var leg := part.ends_with("thigh") or part.ends_with("shin")
+	var drain := clampf(0.3 + dv * 0.5, 0.2, 1.0) * (1.3 if leg else 1.0)
+	strength[part] = maxf(float(strength.get(part, 1.0)) - drain, 0.0)
+	# it carries up the chain: the parent gives a bit, the core a little
+	for pp in PARTS:
+		if pp[0] == part and pp[4] != "" and strength.has(pp[4]):
+			strength[pp[4]] = maxf(float(strength[pp[4]]) - drain * (0.5 if pp[4] != "pelvis" else 0.3), 0.0)
+	if part != "chest" and strength.has("chest"): strength["chest"] = maxf(float(strength["chest"]) - drain * 0.25, 0.0)
+	var imp := impulse.limit_length(rb.mass * PART_MAX_DV)
+	rb.apply_impulse(imp, at - rb.global_position)
+
+## Out on its feet: the legs (or the core) have nothing left
+func legs_gone() -> bool:
+	var legs := 0.0
+	var n := 0
+	for p in ["l_thigh", "l_shin", "r_thigh", "r_shin"]:
+		if strength.has(p) and not cut.has(p):
+			legs += float(strength[p])
+			n += 1
+	var core := minf(float(strength.get("pelvis", 1.0)), float(strength.get("chest", 1.0)))
+	return (n > 0 and legs / n < 0.08) or core < 0.05
+
+## Where the animation has each body (BodyMods, from the finished pose, before it's shown)
+func capture(sk: Skeleton3D, dt := 0.0) -> void:
+	var sxf := sk.global_transform
+	for p in bodies:
+		if cut.has(p): continue
+		var t: Transform3D = sxf * sk.get_bone_global_pose(bones[p]) * (offsets[p] as Transform3D).affine_inverse()
+		if dt > 0.0005 and targets.has(p):
+			tvel[p] = ((t.origin - (targets[p] as Transform3D).origin) / dt).limit_length(10.0)
+		targets[p] = t
+
+## What you see: the animation, with the bodies of the weak parts blended over it
+func drive_blend(sk: Skeleton3D, skip: Dictionary) -> void:
+	var sxf := sk.global_transform
+	var inv := sxf.affine_inverse()
+	for p in PARTS:
+		var n: String = p[0]
+		if not bodies.has(n) or cut.has(n) or skip.has(bones[n]): continue
+		var w: float = show.get(n, 0.0)
+		if w < 0.01: continue
+		var rb: RigidBody3D = bodies[n]
+		if not is_instance_valid(rb): continue
+		var b: int = bones[n]
+		var at := sxf * sk.get_bone_global_pose(b)
+		var bt: Transform3D = rb.global_transform * (offsets[n] as Transform3D)
+		var g: Transform3D = at.interpolate_with(bt, w) if w < 0.99 else bt
+		sk.set_bone_global_pose(b, inv * g)
+
+func _power_tick(dt: float) -> void:
+	if owner_actor == null or not is_instance_valid(owner_actor):
+		queue_free()
+		return
+	if targets.is_empty(): return
+	var _t0 := Time.get_ticks_usec()
+	var core := 1.0
+	for p in bodies:
+		var rb: RigidBody3D = bodies[p]
+		if not is_instance_valid(rb) or cut.has(p): continue
+		var s: float = 0.0 if limp else minf(float(strength.get(p, 1.0)) + dt * REGEN, 1.0)
+		strength[p] = s
+		if p == "pelvis" or p == "chest": core = minf(core, s)
+		var want_show := 1.0 if limp else clampf((1.0 - s) * 1.7, 0.0, 1.0)
+		var sh: float = show.get(p, 0.0)
+		show[p] = move_toward(sh, want_show, dt * (14.0 if want_show > sh else 2.5))
+		if s <= 0.01 or not targets.has(p): continue
+		var T: Transform3D = targets[p]
+		var gap := T.origin - rb.global_position
+		# teleported (or a long way off after a get-up): there, not dragged there
+		if gap.length() > 1.5 and not _world:
+			rb.global_transform = T
+			rb.linear_velocity = Vector3.ZERO
+			rb.angular_velocity = Vector3.ZERO
+			continue
+		var k := clampf(s * (0.75 if p == "pelvis" else 0.5), 0.0, 1.0)
+		rb.linear_velocity = rb.linear_velocity.lerp((tvel.get(p, Vector3.ZERO) + gap / FOLLOW_T).limit_length(20.0), k)
+		var q := (T.basis.orthonormalized() * rb.global_transform.basis.orthonormalized().inverse()).get_rotation_quaternion()
+		var ang := q.get_angle()
+		if ang > PI: ang -= 2.0 * PI
+		var av := Vector3.ZERO
+		if absf(ang) > 0.0005: av = (q.get_axis() * ang / FOLLOW_T).limit_length(40.0)
+		rb.angular_velocity = rb.angular_velocity.lerp(av, k)
+		if rb.sleeping: rb.sleeping = false
+	# back on its feet with the core strong again: off the ragdoll layer (the capsule's the body again)
+	if not limp and _world and core > 0.85: _set_world(false)
+	pow_us += Time.get_ticks_usec() - _t0

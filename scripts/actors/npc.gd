@@ -277,6 +277,7 @@ func _physics_process_inner(dt: float) -> void:
 	_check_cars()
 	if dead:
 		return
+	if kind == "zombie": _power_lod(pd)
 	if not far:
 		_perceive(dt)
 	_think(dt)
@@ -1050,6 +1051,7 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 	# still up: a zombie loses an arm and keeps walking
 	for c in cuts:
 		if rig.sever(c):
+			if powered(): ragdoll.drop(c)
 			Gore.sever_live(rig, c, dir * force * 3.0 + Vector3.UP * 2.0, get_parent())
 			if rig.mods.ik.has("L") and c.begins_with("l_"): rig.mods.ik["L"].w = 0.0
 			if rig.mods.ik.has("R") and c.begins_with("r_"): rig.mods.ik["R"].w = 0.0
@@ -1099,12 +1101,17 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.01 else -global_transform.basis.z
 	var legs := part.ends_with("thigh") or part.ends_with("shin")
-	rig.mods.react(part, dir, point, dv * (1.4 if part.ends_with("arm") else 1.0))      # (the arm itself swings hard)
+	var pw := powered()
+	if pw:
+		# 0.2.132: the part's knocked the way the blow went and goes weak (it shows the body till it's back)
+		ragdoll.hit(part, dir.normalized() * dv * MASS * 0.35, point, dv)
+	else:
+		rig.mods.react(part, dir, point, dv * (1.4 if part.ends_with("arm") else 1.0))      # (the arm itself swings hard)
 	dv *= float(PART_PUSH.get(part, 1.0))
 	# (the body gives where it was hit, above: BodyMods: the head snaps back, a shoulder spins the chest round, a leg
 	# kicks out)
 	balance -= dv * (2.2 if legs else 1.0)
-	if kind == "zombie" and (balance <= 0.0 or dv >= 2.4):
+	if kind == "zombie" and (balance <= 0.0 or dv >= 2.4 or (pw and ragdoll.legs_gone())):
 		balance = BALANCE * 0.6
 		knock_down(flat * clampf(dv * 1.5, 1.5, 6.0) + Vector3.UP * (0.6 if not legs else 0.2), 1.4 + randf() * 1.2)
 		return
@@ -1116,7 +1123,7 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		velocity += flat * minf(dv * 1.7, 4.5)
 		stagger = maxf(stagger, knock_t * 0.85)          # it isn't walking at you while it's catching its feet
 		swing_t = -1.0                                     # and a hit knocks it out of a swing
-		if kind == "zombie" and rise_t <= 0.0 and not crawler:
+		if kind == "zombie" and rise_t <= 0.0 and not crawler and not pw:
 			if dv >= 1.1 and rig.has_clip("mx_z_stumble"):
 				rig.act_seg("mx_z_stumble", 0.15, 1.6, 1.35, 0.06)
 			elif dv >= 0.55 and rig.has_clip("mx_z_flinch"):
@@ -1125,6 +1132,56 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		stagger = maxf(stagger, 0.3)
 		velocity *= 0.5
 		velocity += flat * dv
+
+# ---------------------------------------------------------------- 0.2.132: powered ragdolls (the user's spec)
+## The zombies near you (6 m) are bodies all the time (Ragdoll, powered): a handful at once (MAX_POWERED, the nearest
+## win), the rest just animated. Hits knock their parts about and take the strength out of them (Ragdoll.hit); it
+## falls when the legs or the core have nothing left, and gets up as it comes back.
+static var powered_set: Array = []
+const MAX_POWERED := 6
+const POWER_R := 6.0
+const UNPOWER_R := 9.0
+
+func powered() -> bool:
+	return ragdoll != null and is_instance_valid(ragdoll) and ragdoll.powered
+
+func _power_lod(pd: float) -> void:
+	if puppet or ride_car != null or down_t > 0.0 or rise_t > 0.0: return
+	if powered():
+		if pd > UNPOWER_R: _power_down()
+		return
+	if pd > POWER_R or OS.get_environment("NO_POWERED") != "": return
+	powered_set = powered_set.filter(func(n): return is_instance_valid(n) and n.powered())
+	if powered_set.size() >= MAX_POWERED:
+		# full: the one furthest off gives its place to this nearer one
+		var far_n = null
+		var fd := pd + 1.0
+		for n in powered_set:
+			var d: float = (n as Node3D).global_position.distance_to(player.global_position) if player else 0.0
+			if d > fd and n.down_t <= 0.0 and n.rise_t <= 0.0:
+				fd = d
+				far_n = n
+		if far_n == null: return
+		far_n._power_down()
+	_power_up()
+
+func _power_up() -> void:
+	ragdoll = Ragdoll.new()
+	ragdoll.name = "Powered"
+	get_parent().add_child(ragdoll)
+	ragdoll.owner_actor = self
+	ragdoll.build(rig, velocity)
+	for part in Ragdoll.CHAIN:
+		if rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])): ragdoll.drop(part)
+	ragdoll.power_up()
+	rig.mods.ragdoll = ragdoll
+	powered_set.append(self)
+
+func _power_down() -> void:
+	powered_set.erase(self)
+	if ragdoll and is_instance_valid(ragdoll): ragdoll.queue_free()
+	ragdoll = null
+	rig.mods.ragdoll = null
 
 var down_t := 0.0              # knocked off its feet: a ragdoll for this long, then it gets up
 var rise_t := 0.0
@@ -1144,12 +1201,16 @@ func knock_down(vel: Vector3, secs: float) -> void:
 	shape.disabled = true
 	rig.frozen = true
 	rig.mods.ik.clear()
-	ragdoll = Ragdoll.new()
-	ragdoll.name = "Ragdoll"
-	get_parent().add_child(ragdoll)
-	ragdoll.owner_actor = self
-	ragdoll.build(rig, vel)
-	rig.mods.ragdoll = ragdoll
+	if powered():
+		# 0.2.132: no new body: the one it has lets go
+		ragdoll.go_limp(true)
+	else:
+		ragdoll = Ragdoll.new()
+		ragdoll.name = "Ragdoll"
+		get_parent().add_child(ragdoll)
+		ragdoll.owner_actor = self
+		ragdoll.build(rig, vel)
+		rig.mods.ragdoll = ragdoll
 	ragdoll.push("chest" if ragdoll.bodies.has("chest") else "pelvis", vel * 14.0, global_position + Vector3(0, 1.2, 0))
 	_say("zattack_%d" % (randi() % 3))
 
@@ -1176,9 +1237,12 @@ func _down_tick(dt: float) -> void:
 
 func _stand_up(at: Vector3, lie: Vector3) -> void:
 	down_t = 0.0
-	if ragdoll and is_instance_valid(ragdoll): ragdoll.queue_free()
-	ragdoll = null
-	rig.mods.ragdoll = null
+	if powered():
+		ragdoll.go_limp(false)          # 0.2.132: the strength comes back while it gets up
+	else:
+		if ragdoll and is_instance_valid(ragdoll): ragdoll.queue_free()
+		ragdoll = null
+		rig.mods.ragdoll = null
 	rig.frozen = false
 	var gy: float = main.height_at(at.x, at.z) if main and main.has_method("height_at") else at.y
 	global_position = Vector3(at.x, maxf(at.y - 0.25, gy) if absf(at.y - gy) > 0.6 else gy, at.z)
@@ -1226,6 +1290,9 @@ func die(impulse: Vector3, point: Vector3, part: String, cuts: Array, launch := 
 		if label: label.text = ""
 		_say("zdie" if kind == "zombie" else "hit_flesh")
 		_pockets()
+		if ragdoll.powered:
+			ragdoll.go_dead()
+			powered_set.erase(self)
 		ragdoll.push(part if ragdoll.bodies.has(part) else "chest", impulse, point)
 		for c in cuts:
 			_cut_corpse(c, impulse * 0.08 + Vector3.UP * 3.0)
@@ -1249,12 +1316,19 @@ func die(impulse: Vector3, point: Vector3, part: String, cuts: Array, launch := 
 	rig.mods.ik.clear()
 	rig.mods.look_yaw = 0.0
 	rig.mods.look_pitch = 0.0
-	ragdoll = Ragdoll.new()
-	ragdoll.name = "Ragdoll"
-	get_parent().add_child(ragdoll)
-	ragdoll.owner_actor = self
-	ragdoll.build(rig, velocity)
-	rig.mods.ragdoll = ragdoll
+	if powered():
+		# 0.2.132: it's already a body: that's the corpse (moving the way the blow had it going)
+		ragdoll.go_dead()
+		powered_set.erase(self)
+		for b in ragdoll.bodies.values():
+			if is_instance_valid(b): (b as RigidBody3D).linear_velocity += velocity * 0.5
+	else:
+		ragdoll = Ragdoll.new()
+		ragdoll.name = "Ragdoll"
+		get_parent().add_child(ragdoll)
+		ragdoll.owner_actor = self
+		ragdoll.build(rig, velocity)
+		rig.mods.ragdoll = ragdoll
 	ragdoll.push(part if ragdoll.bodies.has(part) else "chest", impulse, point)
 	for c in cuts:
 		_cut_corpse(c, impulse * 0.08 + Vector3.UP * 3.0)
@@ -1285,8 +1359,9 @@ func _cut_corpse(part: String, imp: Vector3) -> void:
 
 ## Shooting a body that's already down: it moves, and enough of it comes apart
 func corpse_hit(part: String, dmg: float, dir: Vector3) -> void:
-	if not dead and down_t > 0.0:
-		# hit while it's on the floor: it's still alive and it still hurts
+	if not dead and (down_t > 0.0 or rise_t > 0.0 or powered()):
+		# hit while it's on the floor (or getting up, its powered body still on the ragdoll layer): it's still alive
+		# and it still hurts
 		take_hit({part: dmg}, dir, global_position, 2.0, null)
 		return
 	corpse_dmg[part] = float(corpse_dmg.get(part, 0.0)) + dmg

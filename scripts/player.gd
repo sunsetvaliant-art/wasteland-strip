@@ -232,6 +232,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		melee.ready_mouse(e.relative)
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if melee: melee.nudge(e.relative)      # 0.2.132: which way a click swings
 		var sens: float = SENS * float(Settings.get_v("motion_sensitivity"))
 		yaw -= e.relative.x * sens
 		pitch = clamp(pitch - e.relative.y * sens * (-1.0 if Settings.get_v("invert_y") else 1.0), -1.45, 1.35)

@@ -2,7 +2,20 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0131, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0132, 2026-12-07.
+
+## Asked 2026-12-07 late: powered ragdolls (the user's spec)
+User picked: a click swings the way the mouse last moved; replace outright (no toggle).
+- [x] (0132: a click swings the way you last moved the mouse (right: left to right, left: right to left, pulled down:
+  a chop); barely moved, it comes back the other way. Looking high or low still picks the height. Right-click aiming
+  stays. Each swing pushes along its own way) Swing direction (replaces 0131's tap combo)
+- [x] (0132: the nearest 6 zombies within 6 m are bodies all the time, every part pushed toward the animation as
+  hard as its strength; already on Jolt) Powered ragdolls
+- [x] (0132: a blow knocks the part the way the swing went and drains its strength (legs most); it comes back in about
+  1.3 s; you see the body where a part's weak. Legs or core drained: it falls with no switch-over, and gets up with
+  the strength returning during the get-up clip. The flinch/stumble clips and the fake recoil are gone for these)
+  Hits, knockdown, get-up
+- [x] (0132: zombies further off stay plain animated; driving 6 bodies costs about 0.2 ms a physics step) LOD
 
 ## Asked 2026-12-07 night: the physics-driven melee spec (the parts picked)
 User picked: weightier timing, crawlers + flinches, upright walkers, aimed swings + combo; hit-stop: keep ours.
