@@ -599,7 +599,17 @@ func _tooltip(s: Dictionary) -> void:
 		"med", "food":
 			lines.append("Heals %d · right click to use" % int(d.get("heal", 0)))
 		"misc":
-			if Melee.is_weapon(str(s.id)): lines.append("Melee weapon · right click to put it in a hand slot (1 / 2 takes it up)")
+			if Melee.is_weapon(str(s.id)):
+				# 0.2.130: what kind of weapon, Dead Island-style
+				var w: Dictionary = Melee.WEAPONS.get(str(s.id), {})
+				if not w.is_empty():
+					var tags: Array = ["Blunt" if w.blunt else "Sharp"]
+					if w.get("spikes", false): tags.append("spiked")
+					if w.has("shock"): tags.append("electric")
+					if w.has("burn"): tags.append("burning")
+					if w.get("charge", false): tags.append("hold to charge")
+					lines.append("%s · %d damage · %.1f m reach · %s" % [", ".join(tags), int(w.dmg), float(w.reach), "fast" if float(w.time) < 0.5 else ("heavy" if float(w.time) > 0.9 else "steady")])
+				lines.append("Melee weapon · right click to put it in a hand slot (1 / 2 takes it up)")
 		"clothing", "pack":
 			if d.has("grid"): lines.append("Adds %d x %d of storage" % [d.grid[0], d.grid[1]])
 	if s.n > 1: lines.append("%d of %d in this stack" % [s.n, int(d.stack)])

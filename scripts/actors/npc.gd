@@ -15,7 +15,9 @@ extends CharacterBody3D
 const ZOMBIE_MODELS := ["zombie_hollow", "zombie_hollow", "zombie_mx", "zombie_mx", "zombie_fuse", "zombie_female", "zombie_female",
 	# 0.2.75: and the MakeHuman people, turned (Outfit.MH_PEOPLE): every sort of person, in everyday clothes
 	"mh_m_young", "mh_m_mid", "mh_m_old", "mh_m_lean", "mh_m_african", "mh_m_asian", "mh_f_young", "mh_f_mid", "mh_f_african",
-	"mh_f_asian", "mh_f_old"]
+	"mh_f_asian", "mh_f_old",
+	# 0.2.130: four more from Sketchfab (CC-BY, assets/characters/ZOMBIES_0130.txt), in their own clothes
+	"zombie_detective", "zombie_jonatan", "zombie_police", "zombie_scary"]
 ## Load every body on a worker thread at the start, so the first of each kind doesn't hitch the game when it walks in
 ## Loaded up front and held. 0.2.75: these used to be threaded loads, but a plain load() of a model still loading on a
 ## thread (the player's own body, the clothes shells) deadlocks under Vulkan: the game froze after Play

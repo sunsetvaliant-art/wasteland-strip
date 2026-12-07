@@ -938,3 +938,14 @@ From the user's lists and the docs:
   replace the scavs' match in npc._think_scav (NPC_BT_OFF goes back); cover via rays from candidate spots (3.5-14 m)
   to the target's head; F9 npcs_near.brain / in_cover; test tools/_covertest.gd (as an autoload). LimboAI not used: a
   GDExtension needs a new base build. Floods are off on the tropic worlds (the sheet showed over the shallows).
+- 0130: slope sinks: fine_lift_sunk(org, base, r) in shaders/fine_lift.gdshaderinc (the half-metre ground's steepness
+  under it: foliage r = 0.55 x scale, grass clumps 0.4 x scale); veg.gd trees/canes sink 0.08 + 0.55 sc tg + 0.35 of
+  the drop over 1.2 sc; grass/scan/small add 0.25-0.3 sc gl; grass blades sink 0.05 + 0.3 slope (from the data).
+  Melee: 12 new WEAPONS (melee.gd: "shock" s stagger + _spark, "burn" chance Fire.light; burning ones get flames on
+  the held model), models assets/sf/melee2 (tools/glb_repack.py --max 512; tools/glb_prune.py keeps/drops nodes and
+  zeroes a root's matrix), Items defs, RECIPES (barbed_wire, nail_baseball, shock_bat, shock_baton, fire_machete,
+  rebar_machete), LOOT rows; tooltip shows Blunt/Sharp/spiked/electric/burning. Thumbnails: res://tools/_melee_thumbs.tscn.
+  Zombies: zombie_detective / _jonatan / _police / _scary (tools/mixamo_rename.py, glb_repack --prefix, tools/
+  glb_specgloss.py: spec-gloss materials drew black, BLEND -> OPAQUE except hair; .import retarget subresource with
+  the Skeleton3D path, copied from zombie_fuse's), in Outfit.UNDRESSED. Thumbnails: res://tools/_zthumbs.tscn.
+  CharacterScreen rewritten (PEOPLE: key, name, man?); test tools/_charshot.gd (as an autoload).

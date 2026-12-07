@@ -1,0 +1,7 @@
+Zombies added in 0.2.130 (Sketchfab, CC Attribution 4.0 - https://creativecommons.org/licenses/by/4.0/). Bones renamed
+to Mixamo's (tools/mixamo_rename.py), textures shrunk to 1024 px (tools/glb_repack.py); otherwise unchanged.
+
+zombie_detective.glb  "Zombie Detective" by trevBeat              https://sketchfab.com/3d-models/7099d659048f4214a00eb984deb66e13
+zombie_jonatan.glb    "Zombi Model" by JonatanSantana             https://sketchfab.com/3d-models/8a6ba408df1c42ac8a3fc8d07989b2a0
+zombie_police.glb     "Thriller zombie police" by snake2881       https://sketchfab.com/3d-models/86e3d6cf08084e69985ed2df1744e372
+zombie_scary.glb      "Animated Scary Zombie Walking Loop" by LasquetiSpice https://sketchfab.com/3d-models/132147e5f16847c68e8e80a1805e678d

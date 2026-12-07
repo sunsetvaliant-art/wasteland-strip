@@ -1028,11 +1028,20 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				# sit it by the lower of the two ways the square it's in can be split
 				var low := minf(0.0, minf(mid - h, _tri_low(x, z) - h))
 				match layer:
-					"grass": sink = (0.015 if kind.begins_with("_litter_") else 0.04 + 0.02 * sc) - low
-					"scan": sink = 0.03 + 0.02 * sc - low
-					"small": sink = 0.06 - low
+					"grass": sink = (0.015 if kind.begins_with("_litter_") else 0.06 + 0.02 * sc + 0.25 * sc * gl) - low
+					"scan": sink = 0.05 + 0.02 * sc + 0.25 * sc * gl - low
+					"small": sink = 0.08 + 0.3 * sc * gl - low
 				if kind.begins_with("_litter_") and absf(h - mid) > 0.08 * sc: basis = basis.scaled(Vector3(0.6, 1.0, 0.6))
 			if layer == "tree" and felled.has(Vector3i(roundi(x * 2.0), 0, roundi(z * 2.0))): continue
+			# 0.2.130: trees and canes sunk by the slope too (their trunks' downhill side hung off it: "they need to go
+			# further down into the ground if they're on a slope"), by the steepness over their trunk's reach
+			if layer == "tree" or layer == "cane":
+				var tr: float = 1.2 * sc
+				var ax0: float = _height(x - tr, z); var ax1: float = _height(x + tr, z)
+				var az0: float = _height(x, z - tr); var az1: float = _height(x, z + tr)
+				if not (is_nan(ax0) or is_nan(ax1) or is_nan(az0) or is_nan(az1)):
+					var tg := minf(Vector2(ax1 - ax0, az1 - az0).length() / (2.0 * tr), 1.5)
+					sink = 0.08 + 0.55 * sc * tg + maxf(0.0, h - minf(minf(ax0, ax1), minf(az0, az1))) * 0.35
 			per[kind].append(Transform3D(basis, Vector3(x, h - sink, z)))
 			# 0.2.102: vines in the island's rainforest: lianas hanging out of the crowns, climbers wound up the trunks
 			if island and layer == "tree" and VINE_HOST.has(kind) and forest_type(x, z, m) in ["lowland", "upland", "rain"]:

@@ -760,5 +760,17 @@
   "author": "wojtekpil (Godot-Octahedral-Impostors)",
   "license": "MIT",
   "url": "https://github.com/wojtekpil/Godot-Octahedral-Impostors"
+ },
+ "melee2_0130": {
+  "title": "Melee weapons 0.2.130: baseball bat, nailed baseball bat, shock bat, police baton, cleaver, sickle, pickaxe, katana, tomahawk, rebar machete, tyre iron, knife, cricket bat (see assets/sf/melee2/CREDITS.txt for each author)",
+  "author": "k_dvlt, rynnytry, FrozenFs, Brandon.McRae, 3dsofsan, piercebranch6, farsmok, Wawann, sirerdees, excelapocalypse, Planetrix23, Kirill_Rostovtsev, omkar.jawake (Sketchfab)",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/"
+ },
+ "zombies_0130": {
+  "title": "Zombies 0.2.130: Zombie Detective, Zombi Model, Thriller zombie police, Animated Scary Zombie Walking Loop (assets/characters/ZOMBIES_0130.txt)",
+  "author": "trevBeat, JonatanSantana, snake2881, LasquetiSpice (Sketchfab)",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/"
  }
 }

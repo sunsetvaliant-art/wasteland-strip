@@ -1,17 +1,20 @@
 extends Node
-## 0.2.75: the character screen on its own (no world): /tmp/shots/charscreen.png
-var player = null
-var pause_menu = null
-func _ready():
-	await get_tree().process_frame
-	var cs := CharacterScreen.new(); add_child(cs); cs.setup(self)
+## test (0.2.130): the survivor screen open, a picture of it: as it opens, after > twice, after Woman, the face view
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var main = null
+	for i in 600:
+		await get_tree().create_timer(0.5).timeout
+		main = get_tree().current_scene
+		if main and main.get("char_screen") and main.get("player"): break
+	for i in 30: await get_tree().process_frame
+	var cs = main.char_screen
 	cs.show_screen()
-	cs._choose("height", 1.04); cs._choose("width", 1.1)
-	for i in 20: await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("/tmp/shots/charscreen.png")
-	cs._choose("body", "mh_f_african")
-	for i in 20: await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("/tmp/shots/charscreen2.png")
+	var steps := [["open", func(): pass], ["next2", func(): cs._step(1); cs._step(1)], ["woman", func(): cs._pick_sex("f")], ["face", func(): cs._set_view(true)]]
+	for s in steps:
+		s[1].call()
+		for i in 40: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/shots/char_%s.png" % s[0])
+		print("CHARSHOT ", s[0], " ", cs.ch)
 	get_tree().quit()

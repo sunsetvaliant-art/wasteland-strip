@@ -32,7 +32,7 @@ void vertex() {
 	VERTEX.z += s * 0.6 * k * k * height * 4.0;
 	VERTEX *= keep;
 	// 0.2.129: onto the half-metre ground where it is drawn
-	{ float fl = fine_lift((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz); VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, fl == 0.0 ? 0.0 : fl - 0.04, 0.0); }
+	{ float fl = fine_lift_sunk((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, 0.06, 0.4 * length(MODEL_MATRIX[0].xyz)); VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, fl, 0.0); }
 	// lit as ground cover (up-facing), not blade by blade: two-sided blades went black on their backs
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.85));
 }

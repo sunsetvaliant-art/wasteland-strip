@@ -39,6 +39,12 @@ void vertex() {
 		VERTEX = vec3(root.x, -10000.0, root.z);         // not grown here: off below the world, culled
 	} else {
 		float h = (0.22 + 0.38 * COLOR.g) * g.b * tall;
+		// 0.2.130: the root a little into the ground, more on a slope (the steepness from the data a metre each way)
+		vec2 e = vec2(1.0 / grect.z, 0.0);
+		float gx = texture(gdata, guv + e.xy).r - g.r, gz = texture(gdata, guv + e.yx).r - g.r;
+		float sink = 0.05 + 0.3 * min(length(vec2(gx, gz)), 1.5);
+		g.r -= sink;
+		h += sink;
 		float a = COLOR.b * 6.2831853;
 		vec3 wd = vec3(cos(a), 0.0, sin(a));                 // across the blade
 		vec3 fd = vec3(-wd.z, 0.0, wd.x);                    // the way it leans

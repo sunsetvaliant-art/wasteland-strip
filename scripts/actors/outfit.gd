@@ -50,7 +50,8 @@ const LOOKS := {
 const FEMALE := ["survivor_female", "zombie_female"]
 ## raiders keep their painted gear (Mad Max kit), and the hooded scav his pack and hood (they're part of his body);
 ## everyone else gets dressed
-const UNDRESSED := ["warboy", "warboy_enforcer", "warbringer", "scav_hooded"]
+const UNDRESSED := ["warboy", "warboy_enforcer", "warbringer", "scav_hooded",
+	"zombie_detective", "zombie_jonatan", "zombie_police", "zombie_scary"]       # 0.2.130: dressed already
 
 static var _shells := {}         # model path | mesh node path -> ArrayMesh
 static var _skins := {}          # model path -> Color (the painted hands' tone)

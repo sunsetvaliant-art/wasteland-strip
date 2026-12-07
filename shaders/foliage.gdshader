@@ -38,8 +38,9 @@ void vertex() {
 		off += vec3(sin(t * 7.3 + ph * 3.0 + VERTEX.x), sin(t * 6.1 + ph * 2.0 + VERTEX.z) * 0.6, cos(t * 6.7 + ph + VERTEX.y)) * flutter * flex * gust;
 	}
 	// 0.2.129: onto the half-metre ground where it's drawn (the plants are put on the 5 m ground)
-	float fl = fine_lift(org);
-	VERTEX += inverse(mat3(MODEL_MATRIX)) * (off * wind * veg_wind + vec3(0.0, fl == 0.0 ? 0.0 : fl - 0.03, 0.0));
+	// (0.2.130: sunk by the slope: the trunk's or the clump's downhill side into the ground)
+	float fl = fine_lift_sunk(org, 0.05, 0.55 * length(MODEL_MATRIX[0].xyz));
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * (off * wind * veg_wind + vec3(0.0, fl, 0.0));
 	v_flex = flex;
 }
 

@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0129, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0130, 2026-12-07.
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
@@ -61,6 +61,20 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Weather and light: cloud caps on the windward peaks, rain shadow on the lee, sea haze
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
+
+## Asked 2026-12-07 evening
+User: "The game is looking pretty swimmingly. The key is the render scale. 50% baller."
+- [x] (0130: trees, scrub, grass clumps and the new grass blades sunk deeper the steeper the ground, on both the
+      5 m and the half-metre ground) The new grass still floats, trees still float: "they need to go further down into the ground if they're on a
+      slope. Same with grass"
+- [x] (0130: 10 new from Sketchfab: baseball bat, nailed baseball bat, shock bat, police baton, cattle-prod baton,
+      meat cleaver, sickle, pick, katana, tomahawk, rebar machete, burning machete; proper models for the knife and the
+      tyre iron. Blunt/sharp/spiked/electric/burning shown on each; made ones from barbed wire, car batteries, wire,
+      nails, rags and fuel, found in sheds, hardware shops, kitchens, security rooms and the army's) More craftable melee items, their base ingredients spawning in containers in the right places, "sorta like dead
+      island where there's Blunt and sharp weapons"; make the weapons look good; 10 more melee weapons from Sketchfab
+- [x] (0130: four more: a detective, a shirtless one, a cop, one in a jacket and jeans) More zombie models
+- [x] (0130: man or woman, then who (one at a time, < >), then skin tone, height in metres and build; plain work
+      gear on till you've got clothes; a face view; Random) The player model selection screen "doesn't make a lot of sense": fix it
 
 ## Bug reports 2026-12-07
 - [x] (0129) Leaf litter, the new grass and almost all the trees floating up to a metre on slopes (user, with

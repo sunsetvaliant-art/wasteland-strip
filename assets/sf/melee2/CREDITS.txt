@@ -1,0 +1,16 @@
+Melee weapon models, 0.2.130 (Sketchfab, CC Attribution 4.0 - https://creativecommons.org/licenses/by/4.0/)
+Textures shrunk to 512 px for the game (tools/glb_repack.py); otherwise unchanged.
+
+baseball_bat.glb   "Baseball bat" by k_dvlt                     https://sketchfab.com/3d-models/2669cf86386747449611396c0409db47
+nail_baseball.glb  "Bloody Baseball Bat with Nails" by rynnytry https://sketchfab.com/3d-models/425e6efd8d81408fa63ff2c2962840d1
+shock_bat.glb      "Baseball bat with electric barbed wire" by FrozenFs  https://sketchfab.com/3d-models/7c8783e30a214258bbd1f03e09ec644b
+baton.glb          "Police Baton" by Brandon.McRae              https://sketchfab.com/3d-models/2e77ff440b6a4bb3b272793fb0b5c57a
+cleaver.glb        "Cleaver - Butcher's Best Friend" by 3dsofsan https://sketchfab.com/3d-models/8b3a394b1e6741e187e15b8dc5075b54
+sickle.glb         "Sickle model" by piercebranch6              https://sketchfab.com/3d-models/13f53b62bd304565b48cb19040e33471
+pickaxe.glb        "Old pickaxe" by farsmok                     https://sketchfab.com/3d-models/1583447683c94ed482a71e92bac4056a
+katana.glb         "No Name - Katana" by Wawann                 https://sketchfab.com/3d-models/80d9caaa1fa04502af666135196456e1
+tomahawk.glb       "Tomahawk M48" by sirerdees                  https://sketchfab.com/3d-models/852af675c8984aa4bbaf0358005b8caf
+rebar_machete.glb  "Rebar machete" by excelapocalypse           https://sketchfab.com/3d-models/48521eba39ff461393e129dceaadfe3a
+tyre_iron.glb      "Tire Iron (Rusted)" by Planetrix23          https://sketchfab.com/3d-models/1deceb5c03d14a2e902d5ff618cc91a6
+knife.glb          "BUCK 120 General Knife" by Kirill_Rostovtsev https://sketchfab.com/3d-models/e854d824feb14900b6963729ae122f55
+cricket_bat.glb    "Cricket Bat" by omkar.jawake                https://sketchfab.com/3d-models/354bb14074cd4d83985d391f94619e08

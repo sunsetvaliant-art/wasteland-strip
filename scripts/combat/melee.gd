@@ -39,6 +39,21 @@ const WEAPONS := {
 	"knuckles": {"name": "Knuckle duster", "dmg": 22.0, "reach": 1.5, "time": 0.36, "stam": 6.0, "p": 9.0, "force": 4.0, "blunt": true, "wide": 1, "mat": "metal"},
 	"cane_knife": {"name": "Cane knife", "dmg": 68.0, "reach": 1.85, "time": 0.52, "stam": 10.0, "p": 13.0, "force": 4.0, "blunt": false, "wide": 2},
 	"spear": {"name": "Spear", "dmg": 50.0, "reach": 2.6, "time": 0.6, "stam": 9.0, "p": 12.0, "force": 4.0, "blunt": false, "wide": 1, "stab": true},
+	# 0.2.130: ten more from Sketchfab (CC-BY, assets/sf/melee2/CREDITS.txt), Dead Island-style: blunt ones break
+	# bones and knock them about, sharp ones cut and take limbs; and the made ones: nails (they tear), electric (a
+	# car battery wired to barbed wire: it locks them up for a second and a half), burning (it sets them alight)
+	"baseball_bat": {"name": "Baseball bat", "dmg": 50.0, "reach": 2.0, "time": 0.74, "stam": 11.0, "p": 30.0, "force": 9.0, "blunt": true, "wide": 2, "mat": "wood", "charge": true},
+	"nail_baseball": {"name": "Nailed baseball bat", "dmg": 62.0, "reach": 2.0, "time": 0.76, "stam": 12.0, "p": 31.0, "force": 9.0, "blunt": true, "wide": 2, "mat": "wood", "spikes": true, "charge": true},
+	"shock_bat": {"name": "Shock bat", "dmg": 60.0, "reach": 2.0, "time": 0.78, "stam": 12.0, "p": 31.0, "force": 9.0, "blunt": true, "wide": 2, "mat": "wood", "spikes": true, "shock": 1.5, "charge": true},
+	"baton": {"name": "Police baton", "dmg": 32.0, "reach": 1.7, "time": 0.42, "stam": 6.0, "p": 14.0, "force": 5.0, "blunt": true, "wide": 1},
+	"shock_baton": {"name": "Cattle-prod baton", "dmg": 34.0, "reach": 1.7, "time": 0.44, "stam": 7.0, "p": 14.0, "force": 5.0, "blunt": true, "wide": 1, "shock": 1.2},
+	"cleaver": {"name": "Meat cleaver", "dmg": 58.0, "reach": 1.55, "time": 0.44, "stam": 8.0, "p": 12.0, "force": 4.0, "blunt": false, "wide": 1},
+	"sickle": {"name": "Sickle", "dmg": 52.0, "reach": 1.65, "time": 0.42, "stam": 7.0, "p": 10.0, "force": 3.0, "blunt": false, "wide": 2},
+	"pickaxe": {"name": "Pick", "dmg": 96.0, "reach": 2.1, "time": 1.15, "stam": 18.0, "p": 40.0, "force": 10.0, "blunt": false, "wide": 1, "mat": "metal", "charge": true},
+	"katana": {"name": "Katana", "dmg": 88.0, "reach": 2.05, "time": 0.55, "stam": 10.0, "p": 14.0, "force": 4.0, "blunt": false, "wide": 2},
+	"tomahawk": {"name": "Tomahawk", "dmg": 66.0, "reach": 1.75, "time": 0.58, "stam": 10.0, "p": 16.0, "force": 5.0, "blunt": false, "wide": 1},
+	"rebar_machete": {"name": "Rebar machete", "dmg": 74.0, "reach": 1.95, "time": 0.56, "stam": 11.0, "p": 16.0, "force": 5.0, "blunt": false, "wide": 2},
+	"fire_machete": {"name": "Burning machete", "dmg": 70.0, "reach": 1.9, "time": 0.5, "stam": 10.0, "p": 14.0, "force": 4.0, "blunt": false, "wide": 2, "burn": 0.35},
 	# 0.2.74: hand tools you take in hand from the inventory (right-click > Hold). They swing like anything else, and
 	# right-click opens the tool's own menu (TOOL_MENUS). Never picked on their own: only when you're holding one.
 	"hammer": {"name": "Hammer", "dmg": 30.0, "reach": 1.6, "time": 0.5, "stam": 8.0, "p": 12.0, "force": 4.0, "blunt": true, "wide": 1, "tool": true, "mat": "metal"},
@@ -68,7 +83,9 @@ const SWING_CLASS := {"fists": "fists", "knife": "knife", "tyre_iron": "one", "p
 	"hatchet": "two", "bat": "two", "sledge": "two",
 	"nail_bat": "two", "spiked_plank": "two", "shovel": "two", "pipe": "one", "golf_club": "one", "cane_knife": "one",
 	"pitchfork": "knife", "spear": "knife",
-	"post_axe": "two", "fire_axe": "two", "wrench_knife": "one", "scrap_knife": "knife", "kukri": "one", "frying_pan": "one", "knuckles": "fists"}
+	"post_axe": "two", "fire_axe": "two", "wrench_knife": "one", "scrap_knife": "knife", "kukri": "one", "frying_pan": "one", "knuckles": "fists",
+	"baseball_bat": "two", "nail_baseball": "two", "shock_bat": "two", "baton": "one", "shock_baton": "one", "cleaver": "one", "sickle": "one",
+	"pickaxe": "two", "katana": "two", "tomahawk": "one", "rebar_machete": "one", "fire_machete": "one"}
 const KICK_CLIP := ["mx_kick", 1.0, 0.36]             # the boot's furthest out a second in
 const FLYKICK_CLIP := ["mx_flying_kick", 0.5, 0.3]
 const KICK_LANDS := 0.2                               # seconds after Q that the boot arrives
@@ -516,6 +533,47 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	_impact(w, pt, push, n)
 	if w.blunt: n.set("hit_kind", "spiked" if w.get("spikes", false) else "blunt")
 	n.take_hit(parts, push, pt, float(w.force), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k)
+	# 0.2.130: the made ones' extras: electric locks them up where they stand; burning sets them alight
+	if w.has("shock") and is_instance_valid(n) and not n.get("dead"):
+		n.stagger = maxf(float(n.stagger), float(w.shock))
+		_spark(pt)
+	if w.has("burn") and is_instance_valid(n) and randf() < float(w.burn):
+		Fire.light(n.get_parent(), n.global_position, player)
+
+## a blue crack of sparks and light where the shock weapon lands
+func _spark(pt: Vector3) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.55, 0.75, 1.0)
+	l.light_energy = 4.0
+	l.omni_range = 4.0
+	get_tree().current_scene.add_child(l)
+	l.global_position = pt
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 24
+	p.lifetime = 0.25
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 5.0
+	p.scale_amount_min = 0.02
+	p.scale_amount_max = 0.04
+	var q := SphereMesh.new()
+	q.radius = 0.5; q.height = 1.0; q.radial_segments = 4; q.rings = 2
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.7, 0.85, 1.0)
+	m.emission_enabled = true
+	m.emission = Color(0.6, 0.8, 1.0)
+	m.emission_energy_multiplier = 4.0
+	q.material = m
+	p.mesh = q
+	l.add_child(p)
+	p.emitting = true
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
 
 ## Sound, the camera, the noise it makes (each blow that lands), and the hit-stop: you and what you hit stop dead
 ## for a few hundredths of a second (longer the heavier the weapon: 0.04 s a punch, 0.14 s the sledge) while the
@@ -858,12 +916,21 @@ const MODELS := {"machete": "res://assets/ph/weapons/machete/machete.gltf", "cro
 	"post_axe": "res://assets/sf/melee/post_axe.glb", "fire_axe": "res://assets/sf/melee/fire_axe.glb",
 	"wrench_knife": "res://assets/sf/melee/wrench_knives.glb#defaultMaterial", "scrap_knife": "res://assets/sf/melee/scrap_knife.glb",
 	"kukri": "res://assets/sf/melee/kukri.glb#defaultMaterial", "frying_pan": "res://assets/sf/melee/frying_pan.glb",
-	"knuckles": "res://assets/sf/melee/knuckles.glb#Brass_Knuckles_Brass_Knuckle_0"}
+	"knuckles": "res://assets/sf/melee/knuckles.glb#Brass_Knuckles_Brass_Knuckle_0",
+	# 0.2.130: Sketchfab, CC-BY (assets/sf/melee2/CREDITS.txt); the knife and the tyre iron get proper ones too
+	"baseball_bat": "res://assets/sf/melee2/baseball_bat.glb", "nail_baseball": "res://assets/sf/melee2/nail_baseball.glb",
+	"shock_bat": "res://assets/sf/melee2/shock_bat.glb", "baton": "res://assets/sf/melee2/baton.glb", "shock_baton": "res://assets/sf/melee2/baton.glb",
+	"cleaver": "res://assets/sf/melee2/cleaver.glb", "sickle": "res://assets/sf/melee2/sickle.glb", "pickaxe": "res://assets/sf/melee2/pickaxe.glb",
+	"katana": "res://assets/sf/melee2/katana.glb", "tomahawk": "res://assets/sf/melee2/tomahawk.glb", "rebar_machete": "res://assets/sf/melee2/rebar_machete.glb",
+	"fire_machete": "res://assets/ph/weapons/machete/machete.gltf",
+	"knife": "res://assets/sf/melee2/knife.glb", "tyre_iron": "res://assets/sf/melee2/tyre_iron.glb"}
 ## which end's the business end, when the file has it the other way round (flipped end for end)
-const MODEL_FLIP := {"shovel": true, "pitchfork": true, "golf_club": false, "pipe": false}
+const MODEL_FLIP := {"shovel": true, "pitchfork": true, "golf_club": false, "pipe": false, "sickle": true}
 const LEN := {"hammer": 0.33, "wrench": 0.26, "spanner": 0.22, "ratchet": 0.26, "knife": 0.3, "tyre_iron": 0.5, "pipe_wrench": 0.45, "bat": 0.85, "crowbar": 0.7, "machete": 0.6, "hatchet": 0.7, "sledge": 0.95,
 	"nail_bat": 0.85, "spiked_plank": 0.9, "pipe": 0.75, "golf_club": 0.95, "shovel": 1.05, "pitchfork": 1.35, "cane_knife": 0.65, "spear": 1.55,
-	"post_axe": 0.85, "fire_axe": 0.9, "wrench_knife": 0.38, "scrap_knife": 0.32, "kukri": 0.45, "frying_pan": 0.5, "knuckles": 0.12}
+	"post_axe": 0.85, "fire_axe": 0.9, "wrench_knife": 0.38, "scrap_knife": 0.32, "kukri": 0.45, "frying_pan": 0.5, "knuckles": 0.12,
+	"baseball_bat": 0.86, "nail_baseball": 0.86, "shock_bat": 0.86, "baton": 0.6, "shock_baton": 0.6, "cleaver": 0.33, "sickle": 0.45,
+	"pickaxe": 0.9, "katana": 1.0, "tomahawk": 0.48, "rebar_machete": 0.62, "fire_machete": 0.6}
 
 func _show_weapon() -> void:
 	var want: String = weapon if (not player.armed() and player.carried == null and player.vehicle == null and not player.dead and weapon != "fists") else ""
@@ -1021,7 +1088,54 @@ static func _model(id: String) -> Node3D:
 		root.add_child(mi)
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 0.2.130: the burning one: fuel-soaked rag round the blade, alight
+	if WEAPONS.has(id) and WEAPONS[id].has("burn"):
+		var fl := CPUParticles3D.new()
+		fl.amount = 28
+		fl.lifetime = 0.45
+		fl.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		fl.emission_box_extents = Vector3(0.02, 0.02, L * 0.28)
+		fl.direction = Vector3.UP
+		fl.spread = 15.0
+		fl.gravity = Vector3(0, 1.5, 0)
+		fl.initial_velocity_min = 0.2
+		fl.initial_velocity_max = 0.6
+		fl.scale_amount_min = 0.6
+		fl.scale_amount_max = 1.3
+		var g := Gradient.new()
+		g.set_color(0, Color(1.0, 0.8, 0.3, 1.0)); g.set_color(1, Color(0.6, 0.15, 0.02, 0.0))
+		fl.color_ramp = g
+		var q := QuadMesh.new()
+		q.size = Vector2(0.06, 0.06)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_texture = _flame_dot()
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		q.material = m
+		fl.mesh = q
+		fl.position = Vector3(0, 0, -L * 0.62)
+		root.add_child(fl)
+		var lt := OmniLight3D.new()
+		lt.light_color = Color(1.0, 0.6, 0.25)
+		lt.light_energy = 1.2
+		lt.omni_range = 3.5
+		lt.position = fl.position
+		root.add_child(lt)
 	return root
+
+static var _flame_tex: Texture2D
+static func _flame_dot() -> Texture2D:
+	if _flame_tex: return _flame_tex
+	var im := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			var d := Vector2(x - 7.5, y - 7.5).length() / 7.5
+			im.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0) ** 1.5))
+	_flame_tex = ImageTexture.create_from_image(im)
+	return _flame_tex
 
 ## 0.2.120: the melee sounds (assets/audio/melee, CC0 mixes): a set per kind of weapon, and the gore ones. A random
 ## one of the set, at the point, a touch of pitch either way

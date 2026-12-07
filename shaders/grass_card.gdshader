@@ -33,7 +33,7 @@ void vertex() {
 	float outer = 1.0 - smoothstep(far_hide * 0.45, far_hide - 1.0, dc);
 	VERTEX *= step(h2, inner) * step(h2, outer);
 	// 0.2.129: onto the half-metre ground where it is drawn
-	{ float fl = fine_lift((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz); VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, fl == 0.0 ? 0.0 : fl - 0.04, 0.0); }
+	{ float fl = fine_lift_sunk((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, 0.06, 0.4 * length(MODEL_MATRIX[0].xyz)); VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, fl, 0.0); }
 	// light it like ground cover: mostly up-facing, so it sits in with the terrain instead of flashing per card
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.75));
 }
