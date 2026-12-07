@@ -930,6 +930,13 @@
    "date": "2026-12-07",
    "size": 5167192,
    "notes": "Plants, litter and grass no longer float on slopes; no flood sheet over the island shallows (the dark still band); far forests as impostor trees out to 4 km; the real sun, moon phases, Milky Way and southern stars for Magnetic's date and place; afternoon cumulus in the tropics; bandits take cover when hurt, hit or reloading"
+  },
+  {
+   "file": "patch_0.2.0_0130.pck",
+   "version": "0.2.130",
+   "date": "2026-12-07",
+   "size": 38071072,
+   "notes": "Trees, scrub and grass sunk into slopes; 10 new melee weapons from Sketchfab (baseball bats, shock bat, baton, cleaver, sickle, pick, katana, tomahawk, rebar machete) plus burning and electric made ones, blunt/sharp shown, parts in sheds, hardware, kitchens and security rooms; four new zombies; the survivor screen redone"
   }
  ],
  "full": {
