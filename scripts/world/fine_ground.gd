@@ -100,6 +100,10 @@ func _process(_dt: float) -> void:
 		_job = WorkerThreadPool.add_task(_build_window.bind(want))
 	if shaded:
 		RenderingServer.material_set_param(terrain.material.get_material_rid(), "_fine_centre", Vector2(p.x, p.z))
+		if Vector2(p.x, p.z).distance_squared_to(_g_centre) > 0.25:
+			_g_centre = Vector2(p.x, p.z)
+			var o := Vector2(_win_tile.x * TILE, _win_tile.y * TILE)
+			RenderingServer.global_shader_parameter_set("fine_g_rect", Vector4(o.x, o.y, p.x, p.z))
 		if _wet_set: RenderingServer.material_set_param(terrain.material.get_material_rid(), "_wet_swell", Ocean.swell)
 		if OS.get_environment("FINE_DEBUG") != "" and Engine.get_process_frames() % 120 == 0:
 			var rid: RID = terrain.material.get_material_rid()
@@ -144,7 +148,31 @@ func _take_window() -> void:
 	_apply_params(any)
 	_refresh_chunks()
 
+## 0.2.129: the window for the plants too (global shader parameters, shaders/fine_lift.gdshaderinc): they're put on the
+## 5 m ground and lifted onto this one where the terrain draws it
+static var _g_placeholder: ImageTexture
+static func ensure_globals() -> void:
+	var have := RenderingServer.global_shader_parameter_get_list()
+	if "fine_g_par" in have: return
+	_g_placeholder = ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RF))
+	RenderingServer.global_shader_parameter_add("fine_g_tex", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, _g_placeholder.get_rid())
+	RenderingServer.global_shader_parameter_add("fine_g_mask", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, _g_placeholder.get_rid())
+	RenderingServer.global_shader_parameter_add("fine_g_rect", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	RenderingServer.global_shader_parameter_add("fine_g_par", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+
+var win_ver := 0                  # (GrassBlades: a new window, its heights change)
+func _globals(on: bool) -> void:
+	if _win_tex == null: return
+	RenderingServer.global_shader_parameter_set("fine_g_tex", _win_tex.get_rid())
+	RenderingServer.global_shader_parameter_set("fine_g_mask", _mask_tex.get_rid())
+	var o := Vector2(_win_tile.x * TILE, _win_tile.y * TILE)
+	RenderingServer.global_shader_parameter_set("fine_g_rect", Vector4(o.x, o.y, _g_centre.x, _g_centre.y))
+	RenderingServer.global_shader_parameter_set("fine_g_par", Vector4(1.0 if on and shaded else 0.0, FADE.x, FADE.y, 1.0 / SP))
+var _g_centre := Vector2.ZERO
+
 func _apply_params(on: bool) -> void:
+	win_ver += 1
+	_globals(on)
 	if not shaded or _win_tex == null: return
 	_param("_fine_tex", _win_tex)
 	_param("_fine_mask", _mask_tex)
@@ -287,6 +315,7 @@ func _build_chunk(key: Vector2i) -> void:
 	_dirty = true
 
 func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("fine_g_par", Vector4.ZERO)
 	for e in _chunks.values():
 		PhysicsServer3D.free_rid(e[0]); PhysicsServer3D.free_rid(e[1])
 	_chunks.clear()
@@ -357,7 +386,10 @@ const WET_FRAG := """
 			// the glisten the backwash leaves: just above the falling water, where this wave reached
 			float sheen = (1.0 - smoothstep(0.0, 0.09, wy - sw)) * (1.0 - smoothstep(top + 0.02, top + 0.08, wy)) * smoothstep(0.1, 0.2, ph);
 			float near = 1.0 - smoothstep(35.0, 70.0, inland);
-			damp *= near; sheen *= near;
+			// (0.2.129: only out of the water: under it the sea's own colour; wetting the sea floor made it a dark mirror,
+			// bug_20261207_085116)
+			float dry_side = smoothstep(sw - 0.03, sw + 0.02, wy) * smoothstep(-0.35, -0.1, wy);
+			damp *= near * dry_side; sheen *= near * dry_side;
 			ALBEDO *= mix(1.0, 0.58, damp);
 			ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.96, 0.98, 1.04), sheen);
 			ROUGHNESS = mix(ROUGHNESS, 0.42, damp);

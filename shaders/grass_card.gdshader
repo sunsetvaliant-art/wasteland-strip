@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/fine_lift.gdshaderinc"
 // Grass beyond the real clumps: crossed cards showing photographs of four grass_medium_01 clumps (taken at load
 // time in flat light, so this lights them). Same wind, dry patches and hand-over ring as the real clumps.
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -31,6 +32,8 @@ void vertex() {
 	float inner = smoothstep(near_hide - 4.0, near_hide + 3.0, dc);
 	float outer = 1.0 - smoothstep(far_hide * 0.45, far_hide - 1.0, dc);
 	VERTEX *= step(h2, inner) * step(h2, outer);
+	// 0.2.129: onto the half-metre ground where it is drawn
+	{ float fl = fine_lift((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz); VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, fl == 0.0 ? 0.0 : fl - 0.04, 0.0); }
 	// light it like ground cover: mostly up-facing, so it sits in with the terrain instead of flashing per card
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.75));
 }

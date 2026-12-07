@@ -736,5 +736,29 @@
   "license": "MIT",
   "url": "https://github.com/2Retr0/GodotGrass",
   "used": "shaders/grass_blade.gdshader (written for this game, after its approach)"
+ },
+ "sky3d": {
+  "title": "Sky3D (the sun's and moon's positions: TimeOfDay's orbital calculations, ported to scripts/world/astronomy.gd)",
+  "author": "Cory Petkovsek and Contributors, J. Cuéllar (TokisanGames)",
+  "license": "MIT",
+  "url": "https://github.com/TokisanGames/Sky3D"
+ },
+ "sky_milkyway": {
+  "title": "The Milky Way panorama (eso0932a), scaled to 2048 x 1024: assets/sky/milkyway.jpg",
+  "author": "ESO/S. Brunier",
+  "license": "CC BY 4.0",
+  "url": "https://www.eso.org/public/images/eso0932a/"
+ },
+ "sky_moon": {
+  "title": "MoonMap (from Sky3D), scaled: assets/sky/moon.jpg",
+  "author": "GPoSM",
+  "license": "MIT",
+  "url": "https://github.com/TokisanGames/Sky3D"
+ },
+ "impostors_ref": {
+  "title": "Octahedral impostors (technique reference for the far trees: tools/bake_impostors.gd, shaders/impostor.gdshader)",
+  "author": "wojtekpil (Godot-Octahedral-Impostors)",
+  "license": "MIT",
+  "url": "https://github.com/wojtekpil/Godot-Octahedral-Impostors"
  }
 }

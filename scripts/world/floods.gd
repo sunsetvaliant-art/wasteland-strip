@@ -61,6 +61,13 @@ func _process(dt: float) -> void:
 	Prof.add("floods", _pt)
 
 func _process_timed(dt: float) -> void:
+	# 0.2.129: not on the islands: their creeks are short and steep, there's no flood plain, and the sheet (one flat
+	# level, cut off the open sea in 10 m squares) showed as a dark still band over the shallows among the waves in
+	# a storm (bug_20261207_085116). The Forge can still hold one there
+	if WorldDef.tropic() and hold < 0.0:
+		level = 0.0
+		_apply()
+		return
 	if hold >= 0.0:
 		level = hold
 	else:

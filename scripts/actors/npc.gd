@@ -90,6 +90,14 @@ var reach_r: Node3D
 var corpse_dmg := {}
 var main
 var player                 # the nearest player (you, or someone on the LAN when you're hosting)
+# 0.2.129: the scavs' behaviour tree (scripts/ai/scav_brain.gd) and what it keeps
+static var _scav_tree: BT.BTNode
+var hit_at := -100.0
+var cover_hold := 0.0
+var cover_pt := Vector3.INF
+var cover_until := 0.0
+var regroup_to: Node3D
+var bt_trace: Array = []
 var puppet := false        # LAN client: a copy of the host's NPC that follows its snapshots
 var net_id := 0
 var puppet_gun := ""
@@ -572,6 +580,12 @@ func _think_scav(dt: float) -> void:
 		suspicion = max(suspicion - dt * (0.06 if state == "combat" else 0.12), 0.0)
 	if suspicion >= 1.0 and state != "combat":
 		_alert()
+	if OS.get_environment("NPC_BT_OFF") == "":
+		if _scav_tree == null: _scav_tree = ScavBrain.build()
+		bt_trace.clear()
+		_scav_tree.tick(self, dt)
+		_scav_label()
+		return
 	match state:
 		"patrol":
 			# walk to a spot round the camp, or stop a while and have a look about
@@ -612,6 +626,9 @@ func _think_scav(dt: float) -> void:
 				goal = home
 		"combat":
 			_combat(dt)
+	_scav_label()
+
+func _scav_label() -> void:
 	if label:
 		if state == "combat":
 			label.text = "!"
@@ -981,6 +998,7 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		if part == "head" and dmg >= (60.0 if kind == "zombie" else 40.0):
 			killing = true
 	hp -= total
+	hit_at = Time.get_ticks_msec() / 1000.0
 	var main_part: String = parts.keys()[0]
 	for c in cuts:
 		if c == "head" or c.ends_with("thigh") or c.ends_with("shin"):

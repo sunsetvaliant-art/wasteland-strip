@@ -144,6 +144,15 @@ func _gather() -> Dictionary:
 		d.grass_blades = {"on": GrassBlades.inst.visible, "radius": GrassBlades.inst.radius, "density": GrassBlades.inst.density,
 			"patches": GrassBlades.inst.mm_near.multimesh.instance_count + GrassBlades.inst.mm_far.multimesh.instance_count}
 	if HeatHaze.inst: d.heat_haze = snappedf(HeatHaze.inst._k, 0.01)
+	if SkyCycle.inst and SkyCycle.inst.astro:
+		var sk: SkyCycle = SkyCycle.inst
+		d.sky = {"date0": sk.date0, "days": sk.day_n, "moon_phase": snappedf(sk.moon_phase, 0.01), "moon_lit": snappedf(sk.moon_lit, 0.01),
+			"sun": str(sk._astro.get("sun", Vector3.ZERO)), "moon": str(sk._astro.get("moon", Vector3.ZERO))}
+	if FarTrees.inst:
+		var nt := 0
+		for k in FarTrees.inst._cells:
+			if FarTrees.inst._cells[k]: nt += FarTrees.inst._cells[k].multimesh.instance_count
+		d.far_trees = {"squares": FarTrees.inst._cells.size(), "trees": nt, "from_m": FarTrees.inst.near_r, "to_m": FarTrees.inst.far_r}
 	if main.get("veg") and main.veg and main.player:
 		var pv: Vector3 = main.player.global_position
 		d.plants_here = {"community": main.veg.forest_type(pv.x, pv.z), "mask": str(main.veg.sample(pv.x, pv.z))}
@@ -210,7 +219,8 @@ func _gather() -> Dictionary:
 			var dist: float = (n as Node3D).global_position.distance_to(p.global_position)
 			if dist < 150.0:
 				near.append({"kind": n.kind, "model": n.model_key, "state": n.state, "dist": snappedf(dist, 0.1), "hp": snappedf(n.hp, 0.1), "dead": n.dead,
-					"suspicion": snappedf(n.suspicion, 0.01), "anim": n.rig.anim.current_animation if n.rig and n.rig.anim else ""})
+					"suspicion": snappedf(n.suspicion, 0.01), "anim": n.rig.anim.current_animation if n.rig and n.rig.anim else "",
+					"brain": "/".join(n.bt_trace) if n.get("bt_trace") else "", "in_cover": n.get("cover_pt") != null and n.cover_pt != Vector3.INF and n._flat_dist(n.cover_pt) < 1.0})
 		near.sort_custom(func(a, b): return a.dist < b.dist)
 		d.npcs_near = near.slice(0, 30)
 		d.npc_total = get_tree().get_nodes_in_group("npcs").size()

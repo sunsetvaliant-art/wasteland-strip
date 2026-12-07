@@ -17,6 +17,15 @@ uniform vec3 ground : source_color = vec3(0.16, 0.2, 0.15);
 uniform vec3 cloud_col : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.95, 0.85);
 uniform vec3 moon_dir = vec3(0.3, 0.8, 0.4);
+// 0.2.129: the real sky (scripts/world/astronomy.gd, after Sky3D): the Milky Way panorama (ESO/S. Brunier, CC BY
+// 4.0) turned with the sky, and the moon's face (GPoSM, MIT) lit from where the sun really is: its phases
+uniform float astro_on = 0.0;
+uniform sampler2D milkyway : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D moon_tex : filter_linear_mipmap, repeat_disable;
+uniform mat3 sky_eq = mat3(1.0);          // the game's directions -> equatorial (x RA 0, z the north pole)
+uniform vec3 sun_w = vec3(0.0, 1.0, 0.0); // where the sun is (below the horizon too)
+uniform float moon_r = 0.012;              // the moon's radius (radians: about twice the real one, to be seen)
+uniform float moon_lit = 0.5;              // how much of the disc is lit (for its glow)
 uniform float night = 0.0;
 uniform float cover_here = 0.2;    // ... and over you (the sun and the stars hide behind this)
 uniform float wind = 1.0;
@@ -91,7 +100,17 @@ void sky() {
 	if (h < 0.0) col = mix(mix(horizon, col, 0.3), ground, clamp(-h * 5.0, 0.0, 1.0));
 
 	// ---- night: stars (coloured, a few bright), the Milky Way's band, washed out low down and by the moon
-	if (night > 0.05 && h > 0.0) {
+	if (astro_on > 0.5 && night > 0.05 && h > 0.0) {
+		// the real stars and the Milky Way: this direction in galactic coordinates, then the panorama
+		vec3 eq = sky_eq * d;
+		const mat3 AG = mat3(vec3(-0.0548755604, 0.4941094279, -0.8676661490), vec3(-0.8734370902, -0.4448296300, -0.1980763734),
+			vec3(-0.4838350155, 0.7469822445, 0.4559837762));
+		vec3 gal = AG * eq;
+		vec2 guv = vec2(0.5 - atan(gal.y, gal.x) / 6.2831853, 0.5 - asin(clamp(gal.z, -1.0, 1.0)) / 3.1415927);
+		vec3 sky = texture(milkyway, guv).rgb;
+		float vis = night * clear * smoothstep(0.0, 0.25, h);
+		col += sky * vis * 1.1 * (1.0 - 0.6 * moon_lit * night);
+	} else if (night > 0.05 && h > 0.0) {
 		vec3 cell = floor(d * 260.0);
 		float r = hash(cell);
 		float star = smoothstep(0.9965, 1.0, r) * (0.65 + 0.35 * sin(TIME * 1.7 + r * 400.0));
@@ -116,8 +135,32 @@ void sky() {
 		col += (sdisc + sun_col * pow(max(mu, 0.0), 900.0) * 0.9) * (1.0 - cover_here * 0.92) * (1.0 - night) * smoothstep(-0.02, 0.01, h);
 	}
 
-	// ---- the moon: a pale disc with a soft ring of light
-	float md = dot(d, normalize(moon_dir));
+	// ---- 0.2.129: the moon: its face, lit by the sun where it really is (its phase), a little earthshine on the dark part
+	if (astro_on > 0.5) {
+		vec3 mdir = normalize(moon_dir);
+		float mdd = dot(d, mdir);
+		if (mdd > cos(moon_r * 1.3) && h > -0.02) {
+			vec3 rt = cross(vec3(0.0, 1.0, 0.0), mdir);
+			rt = length(rt) < 0.01 ? vec3(1.0, 0.0, 0.0) : normalize(rt);
+			vec3 upv = cross(mdir, rt);
+			vec3 o = d - mdir * mdd;
+			float px = dot(o, rt) / moon_r, py = dot(o, upv) / moon_r;
+			float rr = px * px + py * py;
+			if (rr < 1.0) {
+				float pz = sqrt(1.0 - rr);
+				vec3 nw = rt * px + upv * py - mdir * pz;
+				float litk = smoothstep(-0.06, 0.1, dot(nw, normalize(sun_w)));
+				vec2 muv = vec2(0.5 + atan(px, pz) / 6.2831853, 0.5 - asin(py) / 3.1415927);
+				float alb = texture(moon_tex, muv).r;
+				vec3 mc = vec3(0.96, 0.95, 0.9) * (0.35 + 0.85 * alb) * (litk + 0.03);
+				float edge = 1.0 - smoothstep(0.93, 1.0, rr);
+				float vism = (1.0 - cover_here * 0.85) * smoothstep(-0.02, 0.02, h);
+				col = mix(col, max(col, mc * mix(1.1, 1.7, night)), edge * vism * mix(0.5, 1.0, night) * mix(litk, 1.0, night));
+			}
+		}
+		col += vec3(0.5, 0.6, 0.8) * pow(max(mdd, 0.0), 300.0) * 0.3 * night * clear * moon_lit;
+	}
+	float md = dot(d, normalize(moon_dir)) * (1.0 - astro_on * 2.0);
 	float mdisc = smoothstep(0.99925, 0.9995, md);
 	float mare = 0.82 + 0.18 * texture(noise, d.xz * 9.0 + d.y * 4.0).r;
 	col = mix(col, vec3(0.92, 0.94, 1.0) * mare * 1.3, mdisc * night * (1.0 - cover_here * 0.75));

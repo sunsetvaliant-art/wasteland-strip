@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0128, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0129, 2026-12-07.
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
@@ -62,6 +62,15 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 - [ ] Rock-face kit: scanned cliff, boulder and stack meshes (CC0/CC-BY) and a tool that places them on steep,
       exposed coast and escarpments
 
+## Bug reports 2026-12-07
+- [x] (0129) Leaf litter, the new grass and almost all the trees floating up to a metre on slopes (user, with
+      bug_20261207_085116): they were put on the half-metre ground near you, and floated once the terrain went back to
+      drawing the 5 m ground there. Now they're put on the 5 m ground and the shaders lift them onto whichever ground
+      is drawn; litter lies corner by corner; the grass rebuilds when new half-metre ground loads
+- [x] (0129) A dark unmoving band in the shallows among the waves (bug_20261207_085116; user: "I think the dark band is
+      actually a fixed water line level"): it was, the Tweed's flood sheet (one flat level, rising in a storm) showing
+      over the shallows; no floods on the islands now. Also the wet-sand effect no longer darkens the sea floor
+
 ## Realism and immersion, approved 2026-12-06 night
 User: "I'm gonna be greedy and get you to do all of it tonight" (with the bug reports below and the four projects)
 - [x] Terrain3D features (0128): 3D projection on now (faces steeper than 45 degrees textured from the side). Height
@@ -92,14 +101,17 @@ User: "I'm gonna be greedy and get you to do all of it tonight" (with the bug re
 
 ## Projects for the game 2026-12-06
 User: "What other projects do you think our game deserves?" ... "1-4 can go on the list."
-- [ ] Far trees as octahedral impostors (one card that looks 3D from any angle): godot-imposter (Godot 4 port of
+- [x] (0129) Far trees as octahedral impostors (one card that looks 3D from any angle): godot-imposter (Godot 4 port of
       wojtekpil's Godot-Octahedral-Impostors, MIT). Bake our trees; draw them island-wide beyond the real trees
-- [ ] Sky3D (TokisanGames, MIT; the Terrain3D makers): sky, sun, moon and stars, clouds and atmosphere through the
+- [x] (0129: its astronomy, star map and moon; our own clouds and storms kept) Sky3D (TokisanGames, MIT; the Terrain3D makers): sky, sun, moon and stars, clouds and atmosphere through the
       day; tropical cloud build-ups and storms for Magnetic
 - [x] Spatial sound (0128, our own): anything behind a wall, a house or a hill is heard muffled; a room's reverb from
       rays round your head (the hills' echoes were already there since 0.2.90). Was: SpatialAudio3D (MIT, from the level's geometry: delays, reverb, occlusion) or Steam Audio
       (godot-steam-audio): shots echoing off the hills, sound muffled through walls
-- [ ] LimboAI (MIT): behaviour trees and state machines with an editor and debugger, for the bandits and zombies
+- [x] (0129: our own behaviour trees, scripts/ai: LimboAI is a native library the patches can't deliver, it needs a
+      new base build) LimboAI (MIT): behaviour trees and state machines with an editor and debugger, for the bandits and zombies.
+      The scavs and bandits are a tree now: they take cover behind walls, rocks and rises when hurt, hit or reloading
+      and shoot from it, a lone hurt one falls back to its mates; the zombies keep their old brain for now
 
 ## Grid on the sand, beaches and surf, all species, far canopy, tracks 2026-12-06 (0127)
 User (bug reports 212904, 213329, 213518, 213813): "the textures are stuck to a .5m grid"; "Make sure we have generated
@@ -1073,7 +1085,7 @@ game lead artist, and make changes till its right."
 - [x] 0080 The weather drives the wind: trees and cane barely move on a still clear day, sway in the rain, thrash in a
       storm
 - [x] 0080 The new trees' textures had no mipmaps (0078): they shimmered in the distance. Fixed (and compressed)
-- [ ] Far trees: impostor cards past ~300 m (draw calls)
+- [x] (0129: from where the real trees stop, out to 1.8-4.5 km by the tree distance) Far trees: impostor cards past ~300 m (draw calls)
 
 ## Beach shape and waves 2026-11-24 (0077)
 User (bug report at Kings Reef): "Whats wrong with the coastline? its not a smooth beach. Also the waves are so uniform

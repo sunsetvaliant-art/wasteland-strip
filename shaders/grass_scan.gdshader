@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;   // 0.2.84: opaque pass (was depth_prepass_alpha)
+#include "res://shaders/fine_lift.gdshaderinc"
 // Scanned grass clumps (Poly Haven, CC0): the photo texture with alpha cut-out, normal map, wind that bends the tips
 // more than the roots, light coming through the blades, and a per-clump dry / green variation.
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
@@ -30,6 +31,8 @@ void vertex() {
 	VERTEX.x += s * k * k * height * 4.0;
 	VERTEX.z += s * 0.6 * k * k * height * 4.0;
 	VERTEX *= keep;
+	// 0.2.129: onto the half-metre ground where it is drawn
+	{ float fl = fine_lift((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz); VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, fl == 0.0 ? 0.0 : fl - 0.04, 0.0); }
 	// lit as ground cover (up-facing), not blade by blade: two-sided blades went black on their backs
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), 0.85));
 }

@@ -924,3 +924,17 @@ From the user's lists and the docs:
   lots, tall, dry; GRASS_BLADES_OFF). WindFX (dust, leaves, blown sand GPU particles; WIND_FX_OFF), HeatHaze (canvas
   layer -20, horizon band; setting heat_haze, HEAT_HAZE_OFF), SpatialSound (Muffled bus with a low-pass for anything
   behind walls or hills, Master reverb from 14 rays; SPATIAL_SOUND_OFF). F9: sound, grass_blades, heat_haze.
+- 0129: plants are put on the 5 m ground (veg._height / _tri_low no longer read FineGround) and lifted in their shaders
+  onto the half-metre ground where the terrain draws it: shaders/fine_lift.gdshaderinc (global uniforms fine_g_tex,
+  fine_g_mask, fine_g_rect, fine_g_par: FineGround.ensure_globals() from main.ensure_globals(), set in _globals() and
+  _process; included by foliage, grass_scan, grass_card, litter). Litter cards are shaders/litter.gdshader, 3x3.
+  GrassBlades rebuilds on FineGround.win_ver. FarTrees (scripts/world/far_trees.gd, shaders/impostor.gdshader):
+  impostors baked by tools/bake_impostors.gd (needs xvfb GL: assets/veg/imp/trees.png + trees.json, 8 kinds x 8x8
+  hemi-octahedral views); 512 m squares on a worker, TREE_R .. 4 x TREE_R (1.8-4.5 km); FAR_TREES_OFF.
+  Astronomy (scripts/world/astronomy.gd, Sky3D's TimeOfDay maths): SkyCycle.astro, date0 (today's date) + day_n;
+  sky.gdshader astro_on: assets/sky/milkyway.jpg (ESO, CC BY 4.0) via sky_eq (Astronomy.sky_to_equatorial) and the
+  galactic matrix, moon.jpg (GPoSM, MIT) lit by sun_w (phases); ASTRO_OFF. Tropic fair-weather cumulus builds in the
+  afternoon (_base_cover). BT (scripts/ai/bt.gd: Selector/Sequence/Cond/Act) and ScavBrain (scripts/ai/scav_brain.gd)
+  replace the scavs' match in npc._think_scav (NPC_BT_OFF goes back); cover via rays from candidate spots (3.5-14 m)
+  to the target's head; F9 npcs_near.brain / in_cover; test tools/_covertest.gd (as an autoload). LimboAI not used: a
+  GDExtension needs a new base build. Floods are off on the tropic worlds (the sheet showed over the shallows).

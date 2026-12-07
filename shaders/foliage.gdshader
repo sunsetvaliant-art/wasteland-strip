@@ -20,6 +20,7 @@ uniform float sway = 0.18;               // metres the crown moves at full bend 
 uniform float flutter = 0.06;
 uniform float wind = 1.0;                // this plant's own share
 global uniform float veg_wind;           // the weather's (sky_cycle.gd: ~0.6 still .. 2.4 storm)
+#include "res://shaders/fine_lift.gdshaderinc"
 
 varying float v_flex;
 
@@ -36,7 +37,9 @@ void vertex() {
 	if (leaf) {
 		off += vec3(sin(t * 7.3 + ph * 3.0 + VERTEX.x), sin(t * 6.1 + ph * 2.0 + VERTEX.z) * 0.6, cos(t * 6.7 + ph + VERTEX.y)) * flutter * flex * gust;
 	}
-	VERTEX += (inverse(mat3(MODEL_MATRIX)) * off) * wind * veg_wind;
+	// 0.2.129: onto the half-metre ground where it's drawn (the plants are put on the 5 m ground)
+	float fl = fine_lift(org);
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * (off * wind * veg_wind + vec3(0.0, fl == 0.0 ? 0.0 : fl - 0.03, 0.0));
 	v_flex = flex;
 }
 

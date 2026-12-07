@@ -26,6 +26,7 @@ var _job_img: Image
 var _job_origin := Vector2.ZERO
 var _cell := Vector2i(1 << 30, 0)
 var _wind_tex: NoiseTexture2D
+var _fver := -1
 static var inst: GrassBlades
 
 func setup(m) -> void:
@@ -131,6 +132,10 @@ func _process(dt: float) -> void:
 		_job = -1
 		data_tex.update(_job_img)
 		for mt in [mat_near, mat_far]: mt.set_shader_parameter("grect", Vector4(_job_origin.x, _job_origin.y, N, 1))
+	# (a new half-metre window: its heights are the ground now, build again: bug_20261207_085116, grass floating)
+	if FineGround.inst and FineGround.inst.win_ver != _fver:
+		_fver = FineGround.inst.win_ver
+		_centre = Vector2(INF, INF)
 	if _job < 0 and Vector2(c.x, c.z).distance_to(_centre) > RECENTRE:
 		_centre = Vector2(snappedf(c.x, 4.0), snappedf(c.z, 4.0))
 		_job_origin = _centre - Vector2(N, N) * 0.5

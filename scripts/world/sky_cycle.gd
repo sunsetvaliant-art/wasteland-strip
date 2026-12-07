@@ -42,6 +42,12 @@ var _indoor_t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _sky: ProceduralSkyMaterial
 var sky_sh: ShaderMaterial
+var astro := false                    # 0.2.129: the sun, moon and stars from Astronomy
+var date0 := [2026, 12, 7]
+var day_n := 0                        # days gone by since date0
+var moon_phase := 0.0                 # (F9) 0 new .. 0.5 full
+var moon_lit := 0.0
+var _astro: Dictionary = {}
 
 func setup(m) -> void:
 	main = m
@@ -51,6 +57,14 @@ func setup(m) -> void:
 	# our own sky over the top of it: clouds that move, stars, a moon
 	sky_sh = ShaderMaterial.new()
 	sky_sh.shader = load("res://shaders/sky.gdshader")
+	# 0.2.129: the real sun, moon and stars (Astronomy, after Sky3D): the date starts as today's
+	if OS.get_environment("ASTRO_OFF") == "":
+		astro = true
+		var dd := Time.get_date_dict_from_system()
+		date0 = [int(dd.year), int(dd.month), int(dd.day)]
+		sky_sh.set_shader_parameter("astro_on", 1.0)
+		sky_sh.set_shader_parameter("milkyway", load("res://assets/sky/milkyway.jpg"))
+		sky_sh.set_shader_parameter("moon_tex", load("res://assets/sky/moon.jpg"))
 	var fn := FastNoiseLite.new()
 	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	fn.fractal_octaves = 5
@@ -177,6 +191,10 @@ func _target_cloud() -> float:
 func _base_cover() -> float:
 	if manual: return _manual_cover()
 	var base: float = {"clear": 0.05, "cloudy": 0.7, "rain": 0.9, "storm": 1.0, "fog": 0.1}.get(weather, 0.0)
+	# 0.2.129: in the tropics the fair-weather cumulus builds through the late morning and afternoon (the sea breeze and
+	# the heat off the land) and melts away toward evening: clear dawns, cloudy afternoons
+	if WorldDef.tropic() and weather in ["clear", "fog"]:
+		base += 0.22 * exp(-pow((tod - 14.5) / 3.2, 2.0))
 	if Storms.inst and Storms.inst.enabled:
 		if weather == "storm": base = 0.45
 		elif weather == "rain": base = 0.55
@@ -243,7 +261,9 @@ func _process_inner(dt: float) -> void:
 		var day := tod >= 6.0 and tod < 18.0
 		if not frozen:
 			tod += dt * (12.0 / DAY_S if day else 12.0 / NIGHT_S) * _rate
-		if tod >= 24.0: tod -= 24.0
+		if tod >= 24.0:
+			tod -= 24.0
+			day_n += 1
 		weather_left -= dt
 		if weather_left <= 0.0 and not manual:
 			_next_weather()
@@ -273,7 +293,15 @@ func _apply_light(dt: float) -> void:
 	var el := sin(u) * deg_to_rad(64.0)
 	var az := deg_to_rad(90.0) - u                  # from north, clockwise: east 90 -> north 0 -> west -90
 	var s := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))
-	var up := sin(el)                                # below zero: down under the horizon
+	# 0.2.129: or where it really is, for the world's place and the date
+	if astro:
+		var dt0 := Time.get_unix_time_from_datetime_dict({"year": date0[0], "month": date0[1], "day": date0[2], "hour": 12}) + day_n * 86400
+		var dd := Time.get_datetime_dict_from_unix_time(int(dt0))
+		_astro = Astronomy.compute(int(dd.year), int(dd.month), int(dd.day), tod)
+		s = _astro.sun
+		moon_phase = _astro.phase
+		moon_lit = _astro.lit
+	var up := s.y                                    # below zero: down under the horizon
 	var day_amt := clampf((up + 0.06) / 0.2, 0.0, 1.0)
 	night = 1.0 - day_amt
 	if up > -0.2:
@@ -286,6 +314,16 @@ func _apply_light(dt: float) -> void:
 	main.sun.visible = main.sun.light_energy > 0.01
 	moon.visible = night > 0.05
 	moon.light_energy = 0.32 * night * (1.0 - 0.55 * cloud)
+	if astro and not _astro.is_empty():
+		# the moonlight from where the moon is, as bright as its phase (none when it's down)
+		var mv: Vector3 = _astro.moon
+		var mup := clampf((mv.y + 0.02) / 0.15, 0.0, 1.0)
+		moon.light_energy = 0.42 * night * (1.0 - 0.55 * cloud) * (0.1 + 0.9 * moon_lit) * mup
+		moon.visible = moon.light_energy > 0.01
+		if mv.y > -0.1:
+			var md := -mv
+			if absf(md.y) > 0.99: md = Vector3(0.05, md.y, 0.05).normalized()
+			moon.global_basis = Basis.looking_at(md, Vector3.UP)
 	# sky colours: day, dusk, night, and grey under cloud
 	var top := Color(0.13, 0.36, 0.78)
 	var hor := Color(0.62, 0.76, 0.9)
@@ -320,6 +358,11 @@ func _apply_light(dt: float) -> void:
 		sky_sh.set_shader_parameter("cloud_col", cc.lerp(Color(0.06, 0.07, 0.1), night) + Color(_flash, _flash, _flash) * 0.6)
 		sky_sh.set_shader_parameter("sun_col", main.sun.light_color)
 		sky_sh.set_shader_parameter("moon_dir", moon.global_basis.z)
+		if astro and not _astro.is_empty():
+			sky_sh.set_shader_parameter("moon_dir", _astro.moon)
+			sky_sh.set_shader_parameter("sun_w", _astro.sun)
+			sky_sh.set_shader_parameter("moon_lit", moon_lit)
+			sky_sh.set_shader_parameter("sky_eq", Astronomy.sky_to_equatorial(float(_astro.lst), float(_astro.lat)))
 	var env: Environment = main.env
 	env.ambient_light_energy = lerpf(1.0, 0.34, night) * (1.0 - 0.15 * cloud) + _flash * 1.5
 	# 0.2.89: smoke and dust puffs are lit by hand: the sun, and the sky's light

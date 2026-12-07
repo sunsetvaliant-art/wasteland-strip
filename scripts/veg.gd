@@ -223,6 +223,7 @@ func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 	if OS.get_environment("VEG_TREE_R") != "": tree_r = float(OS.get_environment("VEG_TREE_R"))      # (shots: the sandbox's memory)
 	TREE_R = tree_r
 	GRASS_R = grass_r
+	for lm in litter_mats: lm.set_shader_parameter("fade_to", grass_r)
 	UNDER_R = max(grass_r * 1.8, 80.0)
 	if layers.is_empty():
 		return
@@ -618,6 +619,7 @@ func _normal(x: float, z: float) -> Vector3:
 	return Vector3(-hx * 0.5, 1.0, -hz * 0.5).normalized()
 
 var litter_meshes := {}
+var litter_mats: Array = []
 ## Flat cards of leaf litter, bark and twigs, or pine needles (tools/make_litter.py)
 func _make_litter() -> void:
 	for k in ["rain", "dry", "pine"]:
@@ -625,15 +627,14 @@ func _make_litter() -> void:
 		if not ResourceLoader.exists(p): continue
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(0.95, 0.95)      # 0.2.90: was 1.7 m (big flat cards stood off any bend in the ground)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = load(p)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.5
-		mat.roughness = 0.95
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-		mat.distance_fade_min_distance = GRASS_R
-		mat.distance_fade_max_distance = GRASS_R - 15.0
+		# 0.2.129: cut 3 x 3 and laid corner by corner on the half-metre ground (shaders/litter.gdshader)
+		pm.subdivide_width = 2
+		pm.subdivide_depth = 2
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/litter.gdshader")
+		mat.set_shader_parameter("albedo_tex", load(p))
+		mat.set_shader_parameter("fade_to", GRASS_R)
+		litter_mats.append(mat)
 		pm.material = mat
 		litter_meshes[k] = pm
 
@@ -771,19 +772,16 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 		if card_mat and OS.get_environment("GRASS_NOHIDE") == "":
 			card_mat.set_shader_parameter("near_hide", SCAN_R if full else 0.0)
 
+## (0.2.129: on the 5 m ground always: the shaders lift them onto the half-metre ground where the terrain draws it,
+## shaders/fine_lift.gdshaderinc. Put on the half-metre ground they floated once you'd walked away and the terrain
+## went back to drawing the 5 m ground there: bug_20261207_085116)
 func _height(x: float, z: float) -> float:
-	if FineGround.inst and FineGround.inst.ok:          # 0.2.124: on the half-metre ground where it's loaded
-		var hf := FineGround.inst.height_at(x, z)
-		if not is_nan(hf): return hf
 	var h := terrain.data.get_height(Vector3(x, 0, z))
 	return h
 
 ## 0.2.96: the ground as Terrain3D draws it: its squares (vertex_spacing across) are two flat triangles each, and
 ## which diagonal depends on its mesh; the lower of the two (get_height is the smooth surface through the corners)
 func _tri_low(x: float, z: float) -> float:
-	if FineGround.inst and FineGround.inst.ok:
-		var hf := FineGround.inst.height_at(x, z)
-		if not is_nan(hf): return hf
 	var vs: float = terrain.vertex_spacing
 	var i := floorf(x / vs)
 	var j := floorf(z / vs)

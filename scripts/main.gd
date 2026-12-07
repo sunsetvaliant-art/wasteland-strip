@@ -86,6 +86,8 @@ static func ensure_globals() -> void:
 	# 0.2.98: how wet the ground is (SkyCycle.wet), for the puddles on the roads (roads.gd's terrain blend)
 	if not "ground_wet" in RenderingServer.global_shader_parameter_get_list():
 		RenderingServer.global_shader_parameter_add("ground_wet", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	# 0.2.129: the half-metre ground for the plants' shaders (shaders/fine_lift.gdshaderinc; FineGround fills them in)
+	FineGround.ensure_globals()
 
 func _ready() -> void:
 	WorldDef.refresh()
@@ -199,6 +201,12 @@ func _ready() -> void:
 	hz.name = "HeatHaze"
 	add_child(hz)
 	hz.setup(self)
+	# 0.2.129: the forest past the real trees, as impostors
+	if OS.get_environment("FAR_TREES_OFF") == "" and OS.get_environment("VEG_OFF") == "":
+		var ft := FarTrees.new()
+		ft.name = "FarTrees"
+		add_child(ft)
+		ft.setup(self)
 	# 0.2.128: the carpet of grass blades round the camera
 	if OS.get_environment("GRASS_BLADES_OFF") == "" and OS.get_environment("VEG_OFF") == "":
 		grass_blades = GrassBlades.new()

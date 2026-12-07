@@ -1,0 +1,46 @@
+{
+ "grid": 8,
+ "kinds": {
+  "bloodwood0": {
+   "centre_y": 9.00000095367432,
+   "index": 1,
+   "radius": 9.36000099182129
+  },
+  "brushbox0": {
+   "centre_y": 11.0,
+   "index": 3,
+   "radius": 11.44
+  },
+  "casuarina0": {
+   "centre_y": 7.00000047683716,
+   "index": 7,
+   "radius": 7.28000049591064
+  },
+  "fig0": {
+   "centre_y": 10.0,
+   "index": 5,
+   "radius": 10.9221175384521
+  },
+  "hooppine0": {
+   "centre_y": 15.0000009536743,
+   "index": 4,
+   "radius": 15.6000009918213
+  },
+  "ironbark0": {
+   "centre_y": 11.0,
+   "index": 0,
+   "radius": 11.44
+  },
+  "moretonash0": {
+   "centre_y": 11.0,
+   "index": 2,
+   "radius": 11.44
+  },
+  "paperbark0": {
+   "centre_y": 6.0,
+   "index": 6,
+   "radius": 6.24
+  }
+ },
+ "px": 64
+}
