@@ -937,6 +937,13 @@
    "date": "2026-12-07",
    "size": 38071072,
    "notes": "Trees, scrub and grass sunk into slopes; 10 new melee weapons from Sketchfab (baseball bats, shock bat, baton, cleaver, sickle, pick, katana, tomahawk, rebar machete) plus burning and electric made ones, blunt/sharp shown, parts in sheds, hardware, kitchens and security rooms; four new zombies; the survivor screen redone"
+  },
+  {
+   "file": "patch_0.2.0_0131.pck",
+   "version": "0.2.131",
+   "date": "2026-12-07",
+   "size": 244636,
+   "notes": "Melee spec: weightier swings (wind-up, strike, follow-through), a combo on taps and aimed swings on right-click, zombies that crawl when a leg's broken or gone, upright walkers reaching for you"
   }
  ],
  "full": {
