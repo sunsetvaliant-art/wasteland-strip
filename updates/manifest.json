@@ -944,6 +944,13 @@
    "date": "2026-12-07",
    "size": 244636,
    "notes": "Melee spec: weightier swings (wind-up, strike, follow-through), a combo on taps and aimed swings on right-click, zombies that crawl when a leg's broken or gone, upright walkers reaching for you"
+  },
+  {
+   "file": "patch_0.2.0_0132.pck",
+   "version": "0.2.132",
+   "date": "2026-12-07",
+   "size": 230348,
+   "notes": "Powered ragdolls: nearby zombies are physical bodies that follow their animation, hits knock parts about and drain their strength, they fall when the legs go and get up as it returns. A click swings the way you last moved the mouse"
   }
  ],
  "full": {
