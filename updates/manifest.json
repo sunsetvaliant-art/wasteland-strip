@@ -972,6 +972,13 @@
    "date": "2026-12-07",
    "size": 625668,
    "notes": "Weapon bench and weapon mods: barbed wire, nails, shock packs and fuel rags on any suitable melee weapon, with the parts in the loot. Missing weapon pictures made, and seven weapons that were held by the wrong end fixed"
+  },
+  {
+   "file": "patch_0.2.0_0136.pck",
+   "version": "0.2.136",
+   "date": "2026-12-08",
+   "size": 139056,
+   "notes": "Weapon mods sit in the right place on every weapon: wire and nails on the business end (or just under the head on axes, sledges and picks), a slimmer fuel rag, the scrap axe held straight"
   }
  ],
  "full": {
