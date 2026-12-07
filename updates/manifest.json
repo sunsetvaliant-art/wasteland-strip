@@ -916,6 +916,13 @@
    "date": "2026-12-06",
    "size": 47058628,
    "notes": "Fixed the fine grid lines on the ground at a low sun (the sun's shadows on the terrain). New beach sand: fine pale sand and damp sand of the same grain, the wet band only as high as the waves run up, nothing speckled over the beach. Surf after Crest: each wave runs up the sand and drains back, its foam made as it arrives and thinning to lace as it drains. Smoother sea floor. Far canopy: past the trees the forested hills take the canopy's colour. Magnetic's tracks are pale decomposed granite with no asphalt cracks. Every Magnetic species now has its own model: bloodwood, Moreton Bay ash, kapok, Burdekin plum, native cycad, weeping fan palm, kangaroo grass, black spear grass, samphire, salt couch."
+  },
+  {
+   "file": "patch_0.2.0_0128.pck",
+   "version": "0.2.128",
+   "date": "2026-12-07",
+   "size": 36306488,
+   "notes": "Wet sand from the waves (no brown blotches), surf and wind sound, grass blades, Magnetic's own ground (leaf litter, granite grit and faces), less tiling, wind-blown dust/leaves/sand, heat haze, muffled sound through walls and hills, room reverb"
   }
  ],
  "full": {
