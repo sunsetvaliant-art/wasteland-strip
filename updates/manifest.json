@@ -951,6 +951,13 @@
    "date": "2026-12-07",
    "size": 230348,
    "notes": "Powered ragdolls: nearby zombies are physical bodies that follow their animation, hits knock parts about and drain their strength, they fall when the legs go and get up as it returns. A click swings the way you last moved the mouse"
+  },
+  {
+   "file": "patch_0.2.0_0133.pck",
+   "version": "0.2.133",
+   "date": "2026-12-07",
+   "size": 131916,
+   "notes": "Zombies that lose a leg crawl instead of dying, a sledgehammer to the body staggers them (body thrown, knees buckle, stumble back) instead of flooring or killing them, fuller powered-ragdoll reactions"
   }
  ],
  "full": {
