@@ -2,7 +2,22 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0132, 2026-12-07.
+Newest requests at the top of each section. Last updated: patch 0133, 2026-12-07.
+
+## Bug reports 2026-12-07 late (after 0132)
+User: "They're not powered ragdolls OR they're dying immediately and just staying ragdolls. Upon a leg removal, they
+don't crawl. And when I hit them with a sledgehammer in the mid body they just go lying instead of a powered ragdoll
+half animated stagger." Also asked whether Overgrowth's code was looked at (it hadn't been: the web fetch was blocked;
+0133 cloned its aschar.as from GitHub and read the ragdoll/recovery code).
+- [x] (0133: cutting a leg off killed the zombie outright (a rule from 0120); now it goes down and crawls) Leg off: crawl
+- [x] (0133: one big blow always knocked a zombie flat (anything over a set push), and emptying its chest counted as its
+  legs going; now a powered zombie only falls when its legs or hips run out or its balance goes. A sledgehammer to the
+  middle throws its upper body and arms, buckles its knees and stumbles it back; a wound-up one or a second soon after
+  puts it down) Sledgehammer stagger
+- [x] (0133: a blunt blow to a zombie's body or limbs takes at most 40 % of its health, so sledges and bats stagger
+  and break things and the head finishes it) Dying from one body blow
+- [x] (0133: a blow now spreads through the body (a body blow throws the head and arms; a head blow rocks the chest; a
+  leg takes the hips and the other leg), and weak legs stand on the ground instead of through it) Fuller reactions
 
 ## Asked 2026-12-07 late: powered ragdolls (the user's spec)
 User picked: a click swings the way the mouse last moved; replace outright (no toggle).

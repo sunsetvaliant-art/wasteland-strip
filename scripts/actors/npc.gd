@@ -192,6 +192,7 @@ func _setup_zombie() -> void:
 		hit_dmg = 1.9
 		scale = Vector3.ONE * 1.16
 	rig.anim.speed_scale = 1.0
+	hp_max = hp
 
 func _setup_scav() -> void:
 	hp = 100.0
@@ -1031,11 +1032,17 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 			cuts.append(part)
 		if part == "head" and dmg >= (60.0 if kind == "zombie" else 40.0):
 			killing = true
+	# 0.2.133 (the user: a sledgehammer to the middle should stagger it, not kill it): a blunt blow to a zombie's body
+	# or limbs takes at most 40 % of what it had; the head's still the way to finish one
+	if kind == "zombie" and blunt and not parts.has("head"):
+		total = minf(total, hp_max * 0.4)
 	hp -= total
 	hit_at = Time.get_ticks_msec() / 1000.0
 	var main_part: String = parts.keys()[0]
 	for c in cuts:
-		if c == "head" or c.ends_with("thigh") or c.ends_with("shin"):
+		# 0.2.133: a zombie that loses a leg isn't dead: it goes down and crawls (0.2.131's crawlers only came from
+		# broken legs; a cut one killed it outright since 0.2.120)
+		if c == "head" or (kind != "zombie" and (c.ends_with("thigh") or c.ends_with("shin"))):
 			killing = true
 	var biggest := main_part
 	for pp in parts:
@@ -1110,8 +1117,11 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	dv *= float(PART_PUSH.get(part, 1.0))
 	# (the body gives where it was hit, above: BodyMods: the head snaps back, a shoulder spins the chest round, a leg
 	# kicks out)
-	balance -= dv * (2.2 if legs else 1.0)
-	if kind == "zombie" and (balance <= 0.0 or dv >= 2.4 or (pw and ragdoll.legs_gone())):
+	# 0.2.133: a powered one is knocked off its feet by its legs giving (Ragdoll strength) or its balance going, not
+	# by one big number: a sledgehammer to the middle staggers it (its body thrown, its knees going, a stumble back),
+	# a wound-up one or a second soon after puts it down
+	balance -= dv * ((2.0 if legs else 0.6) if pw else (2.2 if legs else 1.0))
+	if kind == "zombie" and (balance <= 0.0 or (dv >= 2.4 and not pw) or (pw and ragdoll.legs_gone())):
 		balance = BALANCE * 0.6
 		knock_down(flat * clampf(dv * 1.5, 1.5, 6.0) + Vector3.UP * (0.6 if not legs else 0.2), 1.4 + randf() * 1.2)
 		return
@@ -1123,7 +1133,11 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		velocity += flat * minf(dv * 1.7, 4.5)
 		stagger = maxf(stagger, knock_t * 0.85)          # it isn't walking at you while it's catching its feet
 		swing_t = -1.0                                     # and a hit knocks it out of a swing
-		if kind == "zombie" and rise_t <= 0.0 and not crawler and not pw:
+		if kind == "zombie" and rise_t <= 0.0 and not crawler and pw:
+			# 0.2.133: the legs stumble back (the clip's the pose the body's pushed toward; the weak parts are the body)
+			if dv >= 0.9 and rig.has_clip("mx_z_stumble"):
+				rig.act_seg("mx_z_stumble", 0.15, 1.6, 1.35, 0.06)
+		elif kind == "zombie" and rise_t <= 0.0 and not crawler:
 			if dv >= 1.1 and rig.has_clip("mx_z_stumble"):
 				rig.act_seg("mx_z_stumble", 0.15, 1.6, 1.35, 0.06)
 			elif dv >= 0.55 and rig.has_clip("mx_z_flinch"):

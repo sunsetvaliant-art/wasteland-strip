@@ -268,14 +268,39 @@ func hit(part: String, impulse: Vector3, at: Vector3, dv: float) -> void:
 	var rb: RigidBody3D = bodies[part]
 	var leg := part.ends_with("thigh") or part.ends_with("shin")
 	var drain := clampf(0.3 + dv * 0.5, 0.2, 1.0) * (1.3 if leg else 1.0)
-	strength[part] = maxf(float(strength.get(part, 1.0)) - drain, 0.0)
-	# it carries up the chain: the parent gives a bit, the core a little
-	for pp in PARTS:
-		if pp[0] == part and pp[4] != "" and strength.has(pp[4]):
-			strength[pp[4]] = maxf(float(strength[pp[4]]) - drain * (0.5 if pp[4] != "pelvis" else 0.3), 0.0)
-	if part != "chest" and strength.has("chest"): strength["chest"] = maxf(float(strength["chest"]) - drain * 0.25, 0.0)
+	# 0.2.133: how much of the blow each other part feels (a blow to the middle throws the head and arms and buckles
+	# the knees; one to the head rocks the chest; a leg takes the other leg and the hips with it)
+	var spread: Dictionary = SPREAD.get(part, SPREAD.chest)
+	_drain(part, drain)
+	for q in spread: _drain(q, drain * float(spread[q]))
 	var imp := impulse.limit_length(rb.mass * PART_MAX_DV)
 	rb.apply_impulse(imp, at - rb.global_position)
+	# the parts that went with it get a share of the shove (so the arms fly with a body blow)
+	for q in spread:
+		if float(spread[q]) >= 0.5 and bodies.has(q) and is_instance_valid(bodies[q]):
+			var qb: RigidBody3D = bodies[q]
+			qb.apply_central_impulse((impulse * float(spread[q]) * 0.3).limit_length(qb.mass * PART_MAX_DV * 0.7))
+	_set_world(true)
+
+const SPREAD := {
+	"head": {"chest": 0.45, "l_upperarm": 0.3, "r_upperarm": 0.3},
+	"chest": {"head": 0.7, "pelvis": 0.4, "l_upperarm": 0.6, "r_upperarm": 0.6, "l_forearm": 0.6, "r_forearm": 0.6, "l_thigh": 0.3, "r_thigh": 0.3, "l_shin": 0.25, "r_shin": 0.25},
+	"pelvis": {"chest": 0.6, "head": 0.4, "l_thigh": 0.5, "r_thigh": 0.5, "l_shin": 0.4, "r_shin": 0.4},
+	"l_upperarm": {"l_forearm": 0.9, "chest": 0.35}, "r_upperarm": {"r_forearm": 0.9, "chest": 0.35},
+	"l_forearm": {"l_upperarm": 0.6}, "r_forearm": {"r_upperarm": 0.6},
+	"l_thigh": {"l_shin": 0.9, "pelvis": 0.45, "r_thigh": 0.3, "r_shin": 0.3, "chest": 0.25},
+	"r_thigh": {"r_shin": 0.9, "pelvis": 0.45, "l_thigh": 0.3, "l_shin": 0.3, "chest": 0.25},
+	"l_shin": {"l_thigh": 0.7, "pelvis": 0.3, "r_shin": 0.25, "chest": 0.2},
+	"r_shin": {"r_thigh": 0.7, "pelvis": 0.3, "l_shin": 0.25, "chest": 0.2},
+}
+func _legs_min() -> float:
+	var m := 1.0
+	for p in ["l_thigh", "l_shin", "r_thigh", "r_shin"]:
+		if strength.has(p) and not cut.has(p): m = minf(m, float(strength[p]))
+	return m
+
+func _drain(p: String, d: float) -> void:
+	if strength.has(p): strength[p] = maxf(float(strength[p]) - d, 0.0)
 
 ## Out on its feet: the legs (or the core) have nothing left
 func legs_gone() -> bool:
@@ -285,8 +310,9 @@ func legs_gone() -> bool:
 		if strength.has(p) and not cut.has(p):
 			legs += float(strength[p])
 			n += 1
-	var core := minf(float(strength.get("pelvis", 1.0)), float(strength.get("chest", 1.0)))
-	return (n > 0 and legs / n < 0.08) or core < 0.05
+	# (0.2.133: the hips, not the chest: a body blow that empties the chest is the upper body thrown back, a stagger,
+	# not a fall)
+	return (n > 0 and legs / n < 0.08) or float(strength.get("pelvis", 1.0)) < 0.05
 
 ## Where the animation has each body (BodyMods, from the finished pose, before it's shown)
 func capture(sk: Skeleton3D, dt := 0.0) -> void:
@@ -349,6 +375,6 @@ func _power_tick(dt: float) -> void:
 		if absf(ang) > 0.0005: av = (q.get_axis() * ang / FOLLOW_T).limit_length(40.0)
 		rb.angular_velocity = rb.angular_velocity.lerp(av, k)
 		if rb.sleeping: rb.sleeping = false
-	# back on its feet with the core strong again: off the ragdoll layer (the capsule's the body again)
-	if not limp and _world and core > 0.85: _set_world(false)
+	# back on its feet with the core and legs strong again: off the ragdoll layer (the capsule's the body again)
+	if not limp and _world and core > 0.85 and _legs_min() > 0.85: _set_world(false)
 	pow_us += Time.get_ticks_usec() - _t0

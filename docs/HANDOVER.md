@@ -972,3 +972,13 @@ From the user's lists and the docs:
   knock_down / _stand_up / die reuse the powered body; _react: Ragdoll.hit instead of mods.react and the
   stumble/flinch clips, knock-down also when legs_gone(). NO_POWERED=1 turns it off (tests). Test tools/_powtest.gd
   (autoload; POW_SHOTS=1 pictures; prints Ragdoll.pow_us, the cost of driving the bodies).
+- 0133 (the user's bug report on 0132): npc.take_hit: a leg cut no longer sets killing for zombies (they crawl);
+  blunt non-head blows on zombies capped at 40 % of hp_max. _react: powered zombies fall on balance <= 0 (torso
+  blows take dv * 0.6, legs dv * 2.0) or Ragdoll.legs_gone() (legs average < 0.08 or the pelvis empty; the chest no
+  longer counts), not on dv >= 2.4; the stumble clip plays as the pose the body's pushed toward (dv >= 0.9).
+  Ragdoll.hit spreads the drain by SPREAD and shoves the parts that went with it; any hit puts the bodies on the
+  ragdoll layer until core and legs are back over 0.85. Overgrowth (Apache 2.0) aschar.as read for reference:
+  knocked over -> GoLimp with limp_stun 0.9 decaying 1/s, strength = 0.1 x body speed (max 0.8) toward flail/
+  catch-fall poses, wake after recovery_time 1 s once slow, ragdoll_fade_speed 1-4 for the blend back. Test:
+  tools/_powswing.gd (autoload; PS_CASES sledge, sledge_charged, machete_leg, bat_head, sledge_direct,
+  charged_direct; PS_D distance; PS_SHOTS=1).
