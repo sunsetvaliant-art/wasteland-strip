@@ -965,6 +965,13 @@
    "date": "2026-12-07",
    "size": 135500,
    "notes": "Catch and fall: knocked-down zombies brace as they go, hands out to catch themselves falling forwards, arms over the face and head tucked going over backwards, then go slack"
+  },
+  {
+   "file": "patch_0.2.0_0135.pck",
+   "version": "0.2.135",
+   "date": "2026-12-07",
+   "size": 625668,
+   "notes": "Weapon bench and weapon mods: barbed wire, nails, shock packs and fuel rags on any suitable melee weapon, with the parts in the loot. Missing weapon pictures made, and seven weapons that were held by the wrong end fixed"
   }
  ],
  "full": {
