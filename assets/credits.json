@@ -464,7 +464,7 @@
   "url": "https://www.mixamo.com"
  },
  "boat_tinny": {
-  "title": "\u00abProgress\u00bb motorboat",
+  "title": "«Progress» motorboat",
   "author": "isiosiusin",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/progress-motorboat-4d0e69bb45a34f669709c416eec37b15"
@@ -708,5 +708,33 @@
   "author": "Poly Haven",
   "license": "CC0",
   "url": "https://polyhaven.com/textures"
+ },
+ "snd_sse_water_surf": {
+  "title": "SSE Library: WATER (SURF: medium surf on a flat beach, close up surf, surf medium distance)",
+  "author": "Sound effects library (SSE)",
+  "license": "CC0 1.0",
+  "url": "https://archive.org/details/SSE_Library_WATER",
+  "used": "assets/audio/nature/surf_near.ogg, surf_lap.ogg, bed_surf_far.ogg (looped, levelled)"
+ },
+ "snd_sse_wind": {
+  "title": "SSE Library: WIND (steady wind; Jim Cook's wind, bluster, prairie wind)",
+  "author": "Sound effects library (SSE)",
+  "license": "CC0 1.0",
+  "url": "https://archive.org/details/SSE_Library_WIND",
+  "used": "assets/audio/nature/bed_wind.ogg, bed_wind_gust.ogg (looped, levelled)"
+ },
+ "tex_mag_ground": {
+  "title": "Magnetic Island ground: dry_decay_leaves, dry_ground_rocks, rock_face (Poly Haven)",
+  "author": "Poly Haven",
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/",
+  "used": "assets/ground/mag_litter_*, mag_grit_*, mag_granite_* (tools/fetch_ground.py)"
+ },
+ "ref_godotgrass": {
+  "title": "GodotGrass (technique reference for the grass blades: Ghost of Tsushima-style GPU blades)",
+  "author": "2Retr0",
+  "license": "MIT",
+  "url": "https://github.com/2Retr0/GodotGrass",
+  "used": "shaders/grass_blade.gdshader (written for this game, after its approach)"
  }
 }

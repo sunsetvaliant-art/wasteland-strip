@@ -125,7 +125,8 @@ func _process(dt: float) -> void:
 	far_mat.set_shader_parameter("cam", c)
 	# the weather lifts the sea
 	var sw := 1.0
-	if main and main.get("sky") and main.sky.get("wind") != null: sw = clampf(0.7 + float(main.sky.wind) * 0.5, 0.6, 1.8)
+	# (0.2.128: the sky's wind is _wind; this read "wind", never there, so the swell never followed the weather)
+	if main and main.get("sky") and main.sky.get("_wind") != null: sw = clampf(0.7 + float(main.sky.get("_wind")) * 0.5, 0.6, 1.8)
 	swell = lerpf(swell, sw, clampf(dt * 0.1, 0.0, 1.0))
 	mat.set_shader_parameter("swell", swell)
 

@@ -192,6 +192,7 @@ func _build_settings() -> void:
 	_check(g, "ssr", "Screen-space reflections")
 	_check(g, "volumetric_fog", "Volumetric fog and light shafts")
 	_check(g, "glow", "Bloom")
+	_check(g, "heat_haze", "Heat haze")
 	_slider(g, "brightness", "Brightness", 0.6, 1.6, 0.05, "%d%%", 100.0)
 	var d := _page(tabs, "Display")
 	_option(d, "window_mode", "Window", ["Windowed", "Borderless fullscreen", "Fullscreen"])

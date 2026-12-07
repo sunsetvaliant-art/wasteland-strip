@@ -29,6 +29,7 @@ var v := {
 	"god_mode": false,
 	"drift_assist": true,      # 0.2.59: the front wheels follow the slide, like BeamNG's steering assist
 	"traction_foot": true,     # 0.2.59: W feathers the throttle short of wheelspin; Shift+W floors it
+	"heat_haze": true,         # 0.2.128: the shimmer over hot ground in the middle of the day
 }
 
 func _init() -> void:

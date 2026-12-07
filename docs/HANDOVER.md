@@ -911,3 +911,16 @@ From the user's lists and the docs:
   Magnetic). Road overlay alpha 0.955 for unsealed pieces = "no seal" for the terrain's crack code. FineGround also
   patches the far canopy (CANOPY/CANOPY_FRAG; vegmask.r; CANOPY_OFF=1). Ocean: v_swash run-up phase, edge foam from it.
   Sun shadow_normal_bias 2.6 (the "0.5 m grid" was shadow acne at a low sun); SUN_SHADOW_OFF / SUN_NBIAS for tests.
+- 0128: FineGround's patch also wets the sand from the waves (WET / WET_FRAG: the ocean's run-up phase and height
+  from ocean_t, sea_depth.png's exposure, sea_dist.png's inland metres; WET_OFF=1); out_magnetic.py no longer paints
+  wet_sand on land. Textures go to Terrain3D's set_shader_param as RIDs (an object there logs material_set_param
+  errors). Ambience: surf (3 AudioStreamPlayer3D on the nearest shore, from Ocean._out every 30 m to 420 m), beds
+  surf_far / wind / gust (SSE Library, CC0). Ocean's swell now follows sky._wind (it read a "wind" that wasn't there).
+  Magnetic ground slots 0/2/3 = mag_litter / mag_granite / mag_grit (main.gd GROUND_MAG, Car.set_world_ground,
+  out_magnetic.py GROUND); their .import files must match sand_*'s (VRAM s3tc, mipmaps) or Terrain3D shows a
+  checkerboard. Terrain3D projection_enabled (steep faces) and macro variation (noise_texture RID + two tints;
+  MACRO_OFF / PROJ_OFF). GrassBlades (scripts/world/grass_blades.gd + shaders/grass_blade.gdshader: two MultiMeshes of
+  4 m blade patches, data texture 96 m round the camera from a worker: height, density by ground kind/community/roads/
+  lots, tall, dry; GRASS_BLADES_OFF). WindFX (dust, leaves, blown sand GPU particles; WIND_FX_OFF), HeatHaze (canvas
+  layer -20, horizon band; setting heat_haze, HEAT_HAZE_OFF), SpatialSound (Muffled bus with a low-pass for anything
+  behind walls or hills, Master reverb from 14 rays; SPATIAL_SOUND_OFF). F9: sound, grass_blades, heat_haze.

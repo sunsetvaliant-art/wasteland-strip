@@ -24,7 +24,8 @@ SIZE = 15360.0
 N = 3072
 SEA_L = 0.1
 SPAWN = (400.0, -4880.0)          # Horseshoe Bay, behind the beach
-GROUND = ["pasture", "forest_floor", "cane_mud", "farm_soil", "sand", "hill_earth", "paddock_soil", "river_mud",
+# (0.2.128: slots 0, 2, 3 are Magnetic's own: dry gum litter, bare granite, granite grit; scripts/main.gd GROUND_MAG)
+GROUND = ["mag_litter", "forest_floor", "mag_granite", "mag_grit", "sand", "hill_earth", "paddock_soil", "river_mud",
           "rough_grass", "wet_sand", "wet_mud", "mossy_rock"]
 GI = {k: i for i, k in enumerate(GROUND)}
 FT = {"rain": 1, "wetscl": 2, "dryscl": 3, "swamp": 4, "lowland": 6, "upland": 7, "littoral": 8}
@@ -80,9 +81,10 @@ def main():
     w["hill_earth"] = (shrub * 0.5 + trees * 0.25 * smoothstep(0.35, 0.8, slope) + bare * 0.4) * (1 - beach) + 0.04
     w["mossy_rock"] = steep * 1.2 + bare * 0.8 * smoothstep(0.3, 0.7, slope)
     w["paddock_soil"] = built * 0.6
-    # (0.2.127: the wet band only as high as the run-up reaches, ~0.5 m above the sea; dry sand above it)
-    w["sand"] = beach * smoothstep(0.35, 0.75, h) * 1.5
-    w["wet_sand"] = beach * (1 - smoothstep(0.35, 0.75, h)) * 1.5
+    # (0.2.128: no painted wet band on the beach: the terrain's shader wets the sand where the waves reach it,
+    # with the ocean's own run-up (scripts/world/fine_ground.gd WET); the painted one came out as brown blotches)
+    w["sand"] = beach * 1.5
+    w["wet_sand"] = beach * 0.0
     w["wet_mud"] = (mang + wetl) * 1.3
     w["river_mud"] = water * land * 1.2
     # the sea floor: sand, a little rock off the steep shores
@@ -112,6 +114,17 @@ def main():
     w["wet_mud"] = w["wet_mud"] + ms * 1.6
     w["rough_grass"] = w["rough_grass"] + tw * 0.9
     w["forest_floor"] = w["forest_floor"] * (1 - tw * 0.7) * (1 - cb * 0.7)
+    # 0.2.128: Magnetic's own ground: dry gum leaf litter in patches under the ironbark and the low woodland (the
+    # grass between), granite grit and stones on the open and steeper hillsides (the pine-forest earth only a little),
+    # bare granite on the steep faces inland (the seaside rock kept for the rocky shores and the reef)
+    lit_n = smoothstep(-0.3, 0.6, ndimage.gaussian_filter(np.random.default_rng(129).standard_normal((N, N)).astype(np.float32), 3) * 4.0)
+    w["mag_litter"] = wood * trees * (1 - steep) * (0.35 + 0.65 * lit_n) * 0.9
+    w["rough_grass"] = w["rough_grass"] * (1 - wood * trees * 0.35 * lit_n)
+    w["mag_grit"] = w["hill_earth"] * 0.85 + bare * 0.6 + wood * smoothstep(0.3, 0.75, slope) * 0.45
+    w["hill_earth"] = w["hill_earth"] * 0.2
+    gran = (steep * 1.25 + bare * 0.8 * smoothstep(0.3, 0.7, slope)) * land * (1 - rs)
+    w["mag_granite"] = gran
+    w["mossy_rock"] = np.clip(w["mossy_rock"] - gran * 0.95, 0, None)
     # 0.2.127: the beach is sand: nothing else (grass, town lawns, leaf litter) speckled over it
     bz = blur(beachz & ~F["rockshore"], 1.2)
     for k in w:

@@ -34,9 +34,15 @@ PICK = {
     "paddock_soil": ("ph", "farm_soil", (1.12, 1.1, 1.08), 0.0),
     # 0.2.127: not a terrain kind: Magnetic's dirt tracks (scripts/roads.gd), decomposed granite
     "dg_gravel": ("ph", "gravelly_sand", (1.12, 1.12, 1.12), 0.35),
+    # 0.2.128: Magnetic Island's own ground in the Tweed's unused slots there (scripts/main.gd GROUND_MAG): dry gum
+    # leaf litter under the open ironbark woodland, granite grit and stones on the hillsides between the tors, and bare
+    # granite (Namaqualand's, the same rock as the boulder kit) on the steep faces, projected on the vertical
+    "mag_litter": ("ph", "dry_decay_leaves", (1.0, 0.98, 1.0), 0.1),
+    "mag_grit": ("ph", "dry_ground_rocks", (1.0, 0.98, 0.95), 0.0),
+    "mag_granite": ("ph", "rock_face", (1.3, 1.26, 1.26), 0.0),
 }
 KEEP = ["cane_mud", "concrete"]
-SAT = {"paddock_soil": 0.5, "hill_earth": 0.8, "dg_gravel": 0.5}
+SAT = {"paddock_soil": 0.5, "hill_earth": 0.8, "dg_gravel": 0.5, "mag_grit": 0.75, "mag_litter": 0.45, "mag_granite": 0.55}
 
 
 def get(u):
@@ -90,7 +96,7 @@ def build(slot, src, aid, mul, rough_add):
     nrm = np.asarray(arr(m["normal"], "RGB")).astype(np.float32) / 255.0
     r = np.asarray(arr(m["rough"], "L")).astype(np.float32) / 255.0 if "rough" in m else np.full((N, N), 0.85, np.float32)
     r = np.clip(r + rough_add, 0.05, 1.0)
-    if slot in ("pasture", "rough_grass", "forest_floor"):
+    if slot in ("pasture", "rough_grass", "forest_floor", "mag_litter"):
         r = 0.72 + 0.28 * r          # (the grass scans' roughness reads glossy: grass and litter are matt)
     a = np.dstack([alb, h])
     b = np.dstack([nrm, r])

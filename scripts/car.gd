@@ -1297,7 +1297,18 @@ func _read_controls(dt: float) -> void:
 ## Grip by ground: [peak mu, sliding / peak, rolling resistance, kind]. Terrain by its texture slot (main.GROUND).
 ## Loose stuff grips a lot less than bitumen and gives up more once the tyre's spinning (grass polishes, mud smears).
 # [peak grip, share of it left when sliding, rolling drag, kind]: grass grips (it's slower, not ice)
-const TERRAIN_SURF := [
+static var TERRAIN_SURF := TERRAIN_SURF_BASE.duplicate(true)
+static var TERRAIN_SOFT := TERRAIN_SOFT_BASE.duplicate()
+## 0.2.128: Magnetic Island's own ground in slots 0, 2, 3 (main.gd GROUND_MAG): leaf litter, bare granite, granite grit
+static func set_world_ground(mag: bool) -> void:
+	TERRAIN_SURF = TERRAIN_SURF_BASE.duplicate(true)
+	TERRAIN_SOFT = TERRAIN_SOFT_BASE.duplicate()
+	if mag:
+		TERRAIN_SURF[0] = [0.78, 0.8, 0.08, "dirt"]      # dry leaf litter
+		TERRAIN_SURF[2] = [0.7, 0.72, 0.02, "rock"]      # bare granite
+		TERRAIN_SURF[3] = [0.72, 0.8, 0.075, "gravel"]   # granite grit and stones
+		TERRAIN_SOFT.erase(2)
+const TERRAIN_SURF_BASE := [
 	[0.8, 0.8, 0.085, "grass"],    # pasture
 	[0.78, 0.8, 0.08, "dirt"],     # forest floor
 	[0.74, 0.78, 0.08, "dirt"],    # cane trash
@@ -1314,7 +1325,7 @@ const TERRAIN_SURF := [
 ## 0.2.74: terrain textures that give like SoftGround's kinds (without its ruts): the tyre sinks as far as its pressure
 ## and load say, and gets the kind's grip and drag. Cane ground and river mud are mud; beach sand is soft above the
 ## swash and firm in it.
-const TERRAIN_SOFT := {2: "mud", 4: "soft_sand", 7: "mud", 9: "wet_sand", 10: "mud"}
+const TERRAIN_SOFT_BASE := {2: "mud", 4: "soft_sand", 7: "mud", 9: "wet_sand", 10: "mud"}
 var _terrain: Terrain3D
 
 func _surface(w: Dictionary) -> void:

@@ -100,6 +100,7 @@ func _process(_dt: float) -> void:
 		_job = WorkerThreadPool.add_task(_build_window.bind(want))
 	if shaded:
 		RenderingServer.material_set_param(terrain.material.get_material_rid(), "_fine_centre", Vector2(p.x, p.z))
+		if _wet_set: RenderingServer.material_set_param(terrain.material.get_material_rid(), "_wet_swell", Ocean.swell)
 		if OS.get_environment("FINE_DEBUG") != "" and Engine.get_process_frames() % 120 == 0:
 			var rid: RID = terrain.material.get_material_rid()
 			print("FINE dbg on=%s origin=%s centre=%s tex=%s" % [RenderingServer.material_get_param(rid, "_fine_on"), RenderingServer.material_get_param(rid, "_fine_origin"), RenderingServer.material_get_param(rid, "_fine_centre"), RenderingServer.material_get_param(rid, "_fine_tex")])
@@ -151,13 +152,17 @@ func _apply_params(on: bool) -> void:
 	_param("_fine_on", 1.0 if on else 0.0)
 	_param("_fine_fade", FADE)
 	_canopy_params()
+	_wet_params()
 	if OS.get_environment("FINE_EXAG") != "": _param("_fine_k", float(OS.get_environment("FINE_EXAG")))      # (tests)
 
 ## through Terrain3DMaterial (it keeps them and sends them again whenever it rebuilds) and straight to the material
 func _param(k: String, v) -> void:
 	var mat: Terrain3DMaterial = terrain.material
-	mat.set_shader_param(k, v)
-	RenderingServer.material_set_param(mat.get_material_rid(), k, v.get_rid() if v is Texture2D else v)
+	# (0.2.128: textures as their RIDs to Terrain3D as well: it hands its params straight to the RenderingServer,
+	# which won't take an object: "material_set_param: p_value.get_type() == Variant::OBJECT" in the log)
+	var vv = v.get_rid() if v is Texture2D else v
+	mat.set_shader_param(k, vv)
+	RenderingServer.material_set_param(mat.get_material_rid(), k, vv)
 
 var _canopy_tex: ImageTexture
 func _canopy_params() -> void:
@@ -172,6 +177,23 @@ func _canopy_params() -> void:
 	_param("_canopy_rect", Vector3(WorldDef.X0, WorldDef.Z0, WorldDef.SIZE))
 	_param("_canopy_d", Vector2(tr * 0.55, tr * 0.9))
 	_param("_canopy_on", 1.0)
+
+## the waves' wet sand needs the ocean (its clock) and the sea maps
+func _wet_ready() -> bool:
+	if OS.get_environment("WET_OFF") != "": return false
+	if not Ocean.active(): return false          # (it registers the ocean's clock, ocean_t)
+	return ResourceLoader.exists(WorldDef.DIR + "sea_depth.png") and ResourceLoader.exists(WorldDef.DIR + "sea_dist.png")
+
+var _wet_set := false
+func _wet_params() -> void:
+	if _wet_set or not _wet_ready(): return
+	_wet_set = true
+	var sd: Texture2D = load(WorldDef.DIR + "sea_dist.png")
+	var so := WorldDef.sea_origin()
+	_param("_wet_sea", load(WorldDef.DIR + "sea_depth.png"))
+	_param("_wet_dist", sd)
+	_param("_wet_rect", Vector4(so.x, so.y, sd.get_width() * 10.0, sd.get_height() * 10.0))
+	_param("_wet_on", 1.0)
 
 # ---------------------------------------------------------------- collision
 var _rt := 0.0
@@ -303,6 +325,46 @@ const CANOPY_FRAG := """
 		}
 	}
 """
+## 0.2.128: the sand wet where the waves reach it, from the ocean's own run-up (shaders/ocean.gdshader: the same
+## phase, height and exposure), instead of a painted band: the beach face below the run-up's reach is damp and dark,
+## the sand the backwash has just left glistens, and above the reach it's dry. Clean edges along the real ground
+const WET := """
+global uniform float ocean_t;
+uniform sampler2D _wet_sea : filter_linear, repeat_disable;
+uniform sampler2D _wet_dist : filter_linear, repeat_disable;
+uniform vec4 _wet_rect = vec4(-10240.0, -10240.0, 15360.0, 15360.0);
+uniform float _wet_swell = 1.0;
+uniform float _wet_on = 0.0;
+"""
+const WET_FRAG := """
+	if (_wet_on > 0.5) {
+		vec2 wq = v_vertex.xz;
+		float wy = v_vertex.y;
+		vec2 wuv = (wq - _wet_rect.xy) / _wet_rect.zw;
+		float inland = texture(_wet_dist, wuv).b * 255.0;
+		if (wy < 1.6 && inland < 70.0) {
+			float expo = mix(0.25, 1.0, texture(_wet_sea, wuv).a);
+			float ph = fract(ocean_t / 9.0 + wq.x * 0.0011 + wq.y * 0.0007 + 0.15 * sin(wq.x * 0.013 + wq.y * 0.009));
+			float rmax = 0.18 + 0.34 * _wet_swell * expo;
+			float rise = smoothstep(0.0, 0.12, ph);
+			float drain = pow(1.0 - smoothstep(0.12, 1.0, ph), 1.6);
+			float wob = 0.04 * sin(ocean_t * 0.41 + wq.x * 0.0017 + 1.3) - 0.06;
+			float sw = rmax * rise * drain + wob;          // the water's edge right now (the ocean's swash)
+			float top = rmax - 0.06;                         // how high the waves reach, on average
+			// the damp line: a little ragged, not a contour drawn with a ruler
+			float edge = (cn_noise(wq * 0.8) - 0.5) * 0.07 + (cn_noise(wq * 0.13 + 3.1) - 0.5) * 0.12;
+			float damp = 1.0 - smoothstep(top, top + 0.32, wy + edge);
+			// the glisten the backwash leaves: just above the falling water, where this wave reached
+			float sheen = (1.0 - smoothstep(0.0, 0.09, wy - sw)) * (1.0 - smoothstep(top + 0.02, top + 0.08, wy)) * smoothstep(0.1, 0.2, ph);
+			float near = 1.0 - smoothstep(35.0, 70.0, inland);
+			damp *= near; sheen *= near;
+			ALBEDO *= mix(1.0, 0.58, damp);
+			ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.96, 0.98, 1.04), sheen);
+			ROUGHNESS = mix(ROUGHNESS, 0.42, damp);
+			ROUGHNESS = mix(ROUGHNESS, 0.07, sheen);
+		}
+	}
+"""
 const UNI := """
 uniform highp sampler2D _fine_tex : filter_nearest, repeat_disable;
 uniform highp sampler2D _fine_mask : filter_nearest, repeat_disable;
@@ -378,12 +440,13 @@ func _patch_shader() -> void:
 		if OS.get_environment("FINE_FORCE") == "": ok = false      # (tests: keep the collision headless)
 		return
 	var uni := UNI % [WN, WN, NS, NS, 1.0 / SP, 1.0 / SP, SP]
-	code = code.substr(0, rm_end + 1) + "\n" + uni + CANOPY + code.substr(rm_end + 1)
+	var wet := _wet_ready()
+	code = code.substr(0, rm_end + 1) + "\n" + uni + CANOPY + (WET if wet else "") + code.substr(rm_end + 1)
 	# the far canopy, ahead of the roads' paint (a road shows through the trees)
 	var ao := code.rfind("AO_LIGHT_AFFECT = mat.ao_affect;")
 	if ao >= 0:
 		var nl := code.find("\n", ao)
-		code = code.substr(0, nl + 1) + CANOPY_FRAG + code.substr(nl + 1)
+		code = code.substr(0, nl + 1) + (WET_FRAG if wet else "") + CANOPY_FRAG + code.substr(nl + 1)
 	code = code.replace(v_old, "h = fine_height(start_pos * _vertex_spacing, end_pos * _vertex_spacing, vertex_lerp, v_vertex.xz, h);\n\t\t" + v_old)
 	code = code.replace(n_old, "w_normal = fine_normal(v_vertex.xz, w_normal);\n\t" + n_old)
 	var sh := Shader.new()

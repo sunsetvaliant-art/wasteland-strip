@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0127, 2026-12-06.
+Newest requests at the top of each section. Last updated: patch 0128, 2026-12-07.
 
 ## Island map to-do: an accurate tropical island, summit to reef (asked 2026-12-06)
 User: "Put it on a map to do list. We need that. The current generator is too weak for all of that."
@@ -64,25 +64,30 @@ blowouts), the Coastal Dune Model (CSDMS), real data: Copernicus 30 m DEM, GEBCO
 
 ## Realism and immersion, approved 2026-12-06 night
 User: "I'm gonna be greedy and get you to do all of it tonight" (with the bug reports below and the four projects)
-- [ ] Terrain3D features we don't use: 3D projection on cliffs and steep faces, height blending (sand in the cracks
-      between rocks), AO from the height textures
-- [ ] Macro variation: a large-scale colour/brightness layer over the tiled ground (kills the repeats and splotches)
-- [ ] More scanned ground textures (Poly Haven / ambientCG, CC0) matched to the plant communities
-- [ ] Grass: GrassPro if it's free (Terrain3D support, trampling, flatten for explosions); otherwise GodotGrass's
-      Ghost of Tsushima-style shader in our own grass
-- [ ] Surf and wind sound
-- [ ] Magnetic's own animals: koalas, rock wallabies (Geoffrey Bay / Arthur Bay rocks), bush stone-curlews at night
-- [ ] Wind VFX (Vefects, free): blowing dust, leaves, grass blades
-- [ ] Heat haze over hot roads and sand, with a setting to turn it off
+- [x] Terrain3D features (0128): 3D projection on now (faces steeper than 45 degrees textured from the side). Height
+      blending and AO from the height textures were already on
+- [x] Macro variation (0128): two big soft noises tint the ground (a cooler greener cast, a warmer drier one)
+- [x] More scanned ground (0128): Magnetic's own: dry gum leaf litter under the open woodland, granite grit and stones
+      on the hillsides, bare granite on the steep faces (Poly Haven, CC0; the car and footsteps know them)
+- [x] Grass (0128): our own Ghost of Tsushima-style blades (after GodotGrass): a carpet of single blades to the grass
+      distance, bending in the gusts, pushed aside by you and the cars, by ground kind and plant community, none on
+      sand, rock, roads or lots. (GrassPro: its price couldn't be checked; it would need buying)
+- [x] Surf and wind sound (0128): the waves breaking on the nearest beach from where it is (bigger on open beaches and
+      in a swell, lapping in a sheltered bay), the sea from further off, the wind in the open and up high
+- [ ] Later (user: "Forget the animals for now"): Magnetic's own animals: koalas, rock wallabies (Geoffrey Bay /
+      Arthur Bay rocks), bush stone-curlews at night
+- [x] Wind effects (0128): dust motes in the open and town, leaves torn off under the trees, sand skimming the beach in
+      a strong wind. Our own: the Vefects pack's licence forbids putting it in a public repository
+- [x] Heat haze (0128): the shimmer along the ground near the horizon on a hot clear still day; Esc > Graphics > Heat haze
 - (not wanted: footprints and tyre ruts in sand; motion blur)
 
 ## Bug reports after 0127 (2026-12-06)
-- [ ] Wet sand: dark brown blotches up the beach at Horseshoe Bay (bug_20261206_223351, Magnetic, v0.2.127).
-      User: "These dark brown splotches of sand probably don't need to be here if the water is painting the dry sand
+- [x] (0128: the waves wet the sand themselves now; no painted band) Wet sand: dark brown blotches up the beach at
+      Horseshoe Bay (bug_20261206_223351, Magnetic, v0.2.127). User: "These dark brown splotches of sand probably don't need to be here if the water is painting the dry sand
       texture wet and dark by itself." The waves are better now (user, after 0127). Fix: drop the painted wet_sand
       band (or keep only a narrow, clean-edged strip at the swash line) and darken the sand from the ocean's run-up
       instead, so it's wet exactly where the water reaches, drying as it drains; no noisy blotchy edge
-- [ ] Same report's log: repeated "material_set_param: p_value.get_type() == Variant::OBJECT" errors, most likely a
+- [x] (0128) Same report's log: repeated "material_set_param: p_value.get_type() == Variant::OBJECT" errors, most likely a
       texture handed to the terrain material as an object instead of its RID (fine ground / far canopy params)
 
 ## Projects for the game 2026-12-06
@@ -91,7 +96,8 @@ User: "What other projects do you think our game deserves?" ... "1-4 can go on t
       wojtekpil's Godot-Octahedral-Impostors, MIT). Bake our trees; draw them island-wide beyond the real trees
 - [ ] Sky3D (TokisanGames, MIT; the Terrain3D makers): sky, sun, moon and stars, clouds and atmosphere through the
       day; tropical cloud build-ups and storms for Magnetic
-- [ ] Spatial sound: SpatialAudio3D (MIT, from the level's geometry: delays, reverb, occlusion) or Steam Audio
+- [x] Spatial sound (0128, our own): anything behind a wall, a house or a hill is heard muffled; a room's reverb from
+      rays round your head (the hills' echoes were already there since 0.2.90). Was: SpatialAudio3D (MIT, from the level's geometry: delays, reverb, occlusion) or Steam Audio
       (godot-steam-audio): shots echoing off the hills, sound muffled through walls
 - [ ] LimboAI (MIT): behaviour trees and state machines with an editor and debugger, for the bandits and zombies
 

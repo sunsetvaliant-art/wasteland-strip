@@ -18,8 +18,13 @@ const TINT := [Color(0.97, 1.0, 0.95), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 1.
 # texture repeats per metre = 1 / the scan's real size (lawn 2.5 m, litter 2 m, cane 2 m, soil 2.5 m, sand 2 m, rock 3 m,
 # concrete 3 m, river mud 2 m, paddock 2.5 m, damp sand 2 m, wet mud 2 m)
 const UV_SCALE := [0.4, 0.5, 0.5, 0.4, 0.5, 0.4, 0.4, 0.5, 0.4, 0.5, 0.5, 0.333]
+## 0.2.128: Magnetic Island's own ground in the slots it doesn't use (lawn, cane trash, red farm soil): dry gum leaf
+## litter, bare granite (projected on the steep faces), granite grit (tools/fetch_ground.py, Poly Haven CC0)
+const GROUND_MAG := {0: ["mag_litter", 0.5], 2: ["mag_granite", 0.25], 3: ["mag_grit", 0.4]}
 
 var terrain: Terrain3D
+var _macro_noise: NoiseTexture2D      # (kept: the terrain material only holds its RID)
+var grass_blades: GrassBlades
 var player: Player
 var car: Car
 var sun: DirectionalLight3D
@@ -178,6 +183,28 @@ func _ready() -> void:
 	veg.setup(terrain)
 	if OS.get_environment("VEG_OFF") != "":
 		veg.layers.clear()
+	# 0.2.128: what the wind carries (dust, leaves, blown sand), and the heat haze
+	if OS.get_environment("WIND_FX_OFF") == "":
+		var wfx := WindFX.new()
+		wfx.name = "WindFX"
+		add_child(wfx)
+		wfx.setup(self)
+	# 0.2.128: sound through walls and hills muffled, the room's reverb
+	if OS.get_environment("SPATIAL_SOUND_OFF") == "":
+		var ss := SpatialSound.new()
+		ss.name = "SpatialSound"
+		add_child(ss)
+		ss.setup(self)
+	var hz := HeatHaze.new()
+	hz.name = "HeatHaze"
+	add_child(hz)
+	hz.setup(self)
+	# 0.2.128: the carpet of grass blades round the camera
+	if OS.get_environment("GRASS_BLADES_OFF") == "" and OS.get_environment("VEG_OFF") == "":
+		grass_blades = GrassBlades.new()
+		grass_blades.name = "GrassBlades"
+		add_child(grass_blades)
+		grass_blades.setup(self)
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
@@ -641,13 +668,19 @@ func _build_terrain() -> void:
 	mat.macro_variation_enabled = true
 	terrain.material = mat
 	var assets := Terrain3DAssets.new()
+	Car.set_world_ground(WorldDef.magnetic())
 	for i in GROUND.size():
 		var ta := Terrain3DTextureAsset.new()
-		ta.name = GROUND[i]
-		ta.albedo_texture = load("res://assets/ground/%s_alb_h.png" % GROUND[i])
-		ta.normal_texture = load("res://assets/ground/%s_nrm_r.png" % GROUND[i])
-		ta.uv_scale = UV_SCALE[i]
-		ta.albedo_color = TINT[i]
+		var gname: String = GROUND[i]
+		var uvs: float = UV_SCALE[i]
+		var tint: Color = TINT[i]
+		if WorldDef.magnetic() and GROUND_MAG.has(i):
+			gname = GROUND_MAG[i][0]; uvs = GROUND_MAG[i][1]; tint = Color(1, 1, 1)
+		ta.name = gname
+		ta.albedo_texture = load("res://assets/ground/%s_alb_h.png" % gname)
+		ta.normal_texture = load("res://assets/ground/%s_nrm_r.png" % gname)
+		ta.uv_scale = uvs
+		ta.albedo_color = tint
 		ta.detiling_rotation = 0.3
 		ta.detiling_shift = 0.3
 		assets.set_texture_asset(i, ta)
@@ -679,6 +712,27 @@ func _build_terrain() -> void:
 	mat.set_shader_param("dual_scale_reduction", 0.3)
 	mat.set_shader_param("dual_scale_far", 300.0)
 	mat.set_shader_param("dual_scale_near", 60.0)
+	# 0.2.128: macro variation: two big soft noises tint the ground over hundreds of metres (a cooler, greener cast and
+	# a warmer, drier one), so the tiled scans don't repeat the same colour mile after mile. The noise's RID: Terrain3D
+	# hands its params straight to the server
+	if OS.get_environment("MACRO_OFF") == "":
+		var nt := NoiseTexture2D.new()
+		nt.width = 512; nt.height = 512
+		nt.seamless = true
+		nt.generate_mipmaps = true
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.006
+		fn.fractal_octaves = 4
+		nt.noise = fn
+		_macro_noise = nt
+		mat.set_shader_param("noise_texture", nt.get_rid())
+		mat.set_shader_param("macro_variation1", Color(0.80, 0.86, 0.76))
+		mat.set_shader_param("macro_variation2", Color(0.97, 0.90, 0.80))
+		mat.set_shader_param("macro_variation_slope", 0.4)
+	# 0.2.128: steep faces textured from the side (Terrain3D's projection), not stretched down the slope
+	if OS.get_environment("PROJ_OFF") == "":
+		mat.projection_enabled = true
 
 # ---------------------------------------------------------------- the country past the map edge
 ## Wollumbin (Mt Warning), the caldera rim and the ranges round it, out to 26 km past the edge of the map, so the

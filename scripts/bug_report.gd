@@ -126,7 +126,24 @@ func _gather() -> Dictionary:
 		var pp: Vector3 = main.player.global_position if main.player else Vector3.ZERO
 		d.fine_ground = {"on": fg.ok, "shader_patched": fg.shaded, "tiles_in_pak": fg._idx.size(), "window_corner_tile": [fg._win_tile.x, fg._win_tile.y],
 			"window_tiles_loaded": fg._win_mask.count(255), "collision_squares": fg._chunks.size(), "terrain_squares_off": fg._off_shapes.size(),
-			"height_here_fine": snappedf(fg.height_at(pp.x, pp.z), 0.01), "height_here_5m": snappedf(main.terrain.data.get_height(pp), 0.01)}
+			"height_here_fine": snappedf(fg.height_at(pp.x, pp.z), 0.01), "height_here_5m": snappedf(main.terrain.data.get_height(pp), 0.01),
+			"wet_sand_from_waves": fg._wet_set}
+	# 0.2.128: the sound of the sea and the wind
+	if Ambience.inst:
+		var am: Ambience = Ambience.inst
+		var beds := {}
+		for k in am._beds: beds[k] = snappedf(am._beds[k].volume_db, 0.1)
+		d.sound = {"beds_db": beds, "surf_db": am._surf.map(func(a): return snappedf(a.volume_db, 0.1)),
+			"shore_m": snappedf(am.shore.d, 1.0) if am.shore.d < INF else -1, "shore_open": snappedf(am.shore.expo, 0.01),
+			"sea_about": snappedf(am.shore.sea, 0.01), "swell": snappedf(Ocean.swell, 0.01)}
+		if SpatialSound.inst:
+			d.sound.enclosure = snappedf(SpatialSound.inst.enclosure, 0.01)
+			d.sound.reverb_room = snappedf(SpatialSound.inst.room_size, 0.01)
+			d.sound.muffled_sources = SpatialSound.inst.muffled_now
+	if GrassBlades.inst:
+		d.grass_blades = {"on": GrassBlades.inst.visible, "radius": GrassBlades.inst.radius, "density": GrassBlades.inst.density,
+			"patches": GrassBlades.inst.mm_near.multimesh.instance_count + GrassBlades.inst.mm_far.multimesh.instance_count}
+	if HeatHaze.inst: d.heat_haze = snappedf(HeatHaze.inst._k, 0.01)
 	if main.get("veg") and main.veg and main.player:
 		var pv: Vector3 = main.player.global_position
 		d.plants_here = {"community": main.veg.forest_type(pv.x, pv.z), "mask": str(main.veg.sample(pv.x, pv.z))}

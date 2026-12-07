@@ -11,6 +11,10 @@ extends Node
 ##     crow        open country and town, all day
 ##     cockatoo    the open forest and paddocks, morning and evening flocks
 ##   Rain quietens the birds, a storm stops them; indoors and in a car the beds drop away.
+##   0.2.128: the surf: the waves breaking on the nearest beaches, from where they are (two 3D sources moved along the
+##   shore near you, the swell's size and the beach's exposure: lapping in a sheltered bay, a proper break on an
+##   open one), the sea's wash from further off as a bed, and the wind (out in the open, up high, on the beach, and
+##   with the weather; quieter under the trees).
 ## Footsteps: ground_kind() says what a foot comes down on (player.gd plays assets/audio/steps).
 
 static var inst: Ambience
@@ -21,8 +25,12 @@ const BEDS := {
 	"cicada": "res://assets/audio/nature/bed_cicadas.ogg",
 	"night":  "res://assets/audio/nature/bed_night_frogs.ogg",
 	"frogs":  "res://assets/audio/nature/bed_frogs_wet.ogg",
+	# 0.2.128: the sea from a way off, and the wind (SSE Library WATER / WIND, CC0)
+	"surf_far": "res://assets/audio/nature/bed_surf_far.ogg",
+	"wind":   "res://assets/audio/nature/bed_wind.ogg",
+	"gust":   "res://assets/audio/nature/bed_wind_gust.ogg",
 }
-const BED_DB := {"rain": -9.0, "birds": -13.0, "cicada": -16.0, "night": -12.0, "frogs": -12.0}
+const BED_DB := {"rain": -9.0, "birds": -13.0, "cicada": -16.0, "night": -12.0, "frogs": -12.0, "surf_far": -10.0, "wind": -15.0, "gust": -12.0}
 ## call: file, windows [start, length] in the file (seconds; tools: the loud stretches of each recording), dB
 const CALLS := {
 	"kookaburra": {"f": "kookaburra", "w": [[2.8, 8.0], [15.9, 5.5], [0.0, 1.8]], "db": 4.0},
@@ -42,6 +50,10 @@ var _rng := RandomNumberGenerator.new()
 var _streams := {}
 var hab := {}                 # what's around (for the birds and the tests): canopy, town, open, wet, water, cane, ft
 var enabled := true
+var _surf: Array[AudioStreamPlayer3D] = []      # 0.2.128: the surf at the two nearest bits of shore, and the lap
+var _surf_want: Array[float] = []
+var _surf_at: Array[Vector3] = []
+var shore := {"d": INF, "expo": 0.0, "sea": 0.0}   # (tests, F9): how far the nearest shore, how open, how much sea about
 
 func setup(m) -> void:
 	main = m
@@ -59,6 +71,20 @@ func setup(m) -> void:
 		_beds[k] = p
 		_want[k] = 0.0
 	for k in CALLS: _call_t[k] = _rng.randf_range(4.0, 25.0)
+	for i in 3:
+		var a3 := AudioStreamPlayer3D.new()
+		var st = load("res://assets/audio/nature/%s.ogg" % ("surf_lap" if i == 2 else "surf_near"))
+		if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
+		a3.stream = st
+		a3.unit_size = 22.0 if i < 2 else 9.0
+		a3.max_distance = 420.0 if i < 2 else 90.0
+		a3.attenuation_filter_cutoff_hz = 9000.0
+		a3.volume_db = -80.0
+		a3.bus = &"Master"
+		add_child(a3)
+		_surf.append(a3)
+		_surf_want.append(0.0)
+		_surf_at.append(Vector3.INF)
 
 func _stream(name: String) -> AudioStream:
 	if not _streams.has(name):
@@ -105,6 +131,16 @@ func _process(dt: float) -> void:
 			p.play(_rng.randf() * maxf(p.stream.get_length() - 1.0, 0.0))
 		elif cur <= 0.0005 and p.playing:
 			p.stop()
+	for i in _surf.size():
+		var a3 := _surf[i]
+		var cur := db_to_linear(a3.volume_db) if a3.volume_db > -79.0 else 0.0
+		cur = move_toward(cur, _surf_want[i], dt * 0.15)
+		a3.volume_db = linear_to_db(cur) if cur > 0.0005 else -80.0
+		if _surf_at[i] != Vector3.INF:
+			# slide along the shore (no jumps when the nearest bit of beach changes)
+			a3.global_position = a3.global_position.move_toward(_surf_at[i], dt * 25.0) if a3.playing else _surf_at[i]
+		if cur > 0.0005 and not a3.playing: a3.play(_rng.randf() * maxf(a3.stream.get_length() - 1.0, 0.0))
+		elif cur <= 0.0005 and a3.playing: a3.stop()
 	_t -= dt
 	for k in _call_t: _call_t[k] -= dt
 	if _t > 0.0: return
@@ -136,6 +172,13 @@ func _process(dt: float) -> void:
 	_want.cicada = gums * hot * day * clampf(1.0 - rain * 2.0, 0.0, 1.0) * (1.0 - hab.town * 0.7) * inside
 	_want.night = night * clampf(1.0 - hab.town * 0.6, 0.2, 1.0) * clampf(1.0 - rain, 0.3, 1.0) * inside
 	_want.frogs = clampf(watery * (night + rain * 0.8 + wet * 0.5), 0.0, 1.0) * inside
+	# 0.2.128: the sea and the wind
+	var wind: float = float(sky.get("_wind")) if sky and sky.get("_wind") != null else 0.8
+	_sea_sound(pos, inside, wind)
+	var expose := clampf(0.45 + hab.open * 0.55 - forest * 0.45 + hab.beach * 0.5 + clampf((pos.y - 25.0) / 150.0, 0.0, 0.6), 0.1, 1.3)
+	var in_car := 0.35 if (p and p.vehicle != null) else 1.0
+	_want.wind = clampf((wind - 0.35) / 1.1, 0.0, 1.0) * expose * in_car * (0.25 if inside < 0.5 and in_car == 1.0 else 1.0)
+	_want.gust = clampf((wind - 1.0) / 1.4, 0.0, 1.0) * expose * in_car * (0.25 if inside < 0.5 and in_car == 1.0 else 1.0)
 	if forge_on or inside < 0.2: return
 	# the calls
 	var openc := clampf(hab.open + hab.town * 0.6 + hab.cane * 0.5, 0.0, 1.0)
@@ -155,6 +198,62 @@ func _process(dt: float) -> void:
 		if _rng.randf() < r / 60.0 * 4.0:
 			call_bird(k, pos)
 			_call_t[k] = _rng.randf_range(8.0, 25.0) / maxf(r, 0.4)
+
+## The surf: the nearest open-water shore round the camera (sea_dist: out to sea, every 30 m out to 420 m), two
+## sources on it (the nearest, and the nearest that's 70 m+ from that, for width), the lap at the water's edge when
+## you're close; the wash from further off by how much sea there is about. Louder on open beaches and in a big swell
+func _sea_sound(pos: Vector3, inside: float, wind: float) -> void:
+	var oc = Ocean.inst
+	if oc == null or oc.get("_dist_img") == null or oc._dist_img == null:
+		_want.surf_far = 0.0
+		for i in _surf_want.size(): _surf_want[i] = 0.0
+		return
+	var pts := []
+	var R := 420.0
+	var stp := 30.0
+	var n := int(R / stp)
+	for iz in range(-n, n + 1):
+		for ix in range(-n, n + 1):
+			var x := pos.x + ix * stp; var z := pos.z + iz * stp
+			var o: float = oc._out(x, z)
+			if o > 0.5 and o < 40.0:
+				var d2 := Vector2(ix, iz).length_squared()
+				if d2 <= n * n: pts.append(Vector3(d2, x, z))
+	pts.sort()
+	var sea := 0
+	var tot := 0
+	for iz in range(-6, 7):
+		for ix in range(-6, 7):
+			tot += 1
+			if oc._out(pos.x + ix * 200.0, pos.z + iz * 200.0) > 0.5: sea += 1
+	var swl := clampf(Ocean.swell, 0.5, 1.8)
+	shore.sea = float(sea) / tot
+	_want.surf_far = clampf(shore.sea * 1.8, 0.0, 1.0) * clampf(swl, 0.6, 1.4) * inside
+	if pts.is_empty():
+		shore.d = INF
+		for i in _surf_want.size(): _surf_want[i] = 0.0
+		return
+	var a: Vector3 = pts[0]
+	var b := Vector3.INF
+	for q in pts:
+		if Vector2(q.y - a.y, q.z - a.z).length() > 70.0:
+			b = q
+			break
+	var expo: float = oc._sea(a.y, a.z).y
+	shore.d = sqrt(a.x) * stp
+	shore.expo = expo
+	var g := 0.3 + 0.7 * smoothstep(0.0, 0.6, expo)        # a sheltered bay's surf is small
+	var brk := clampf(g * swl, 0.2, 1.6)
+	_surf_at[0] = Vector3(a.y, 0.6, a.z)
+	_surf_want[0] = brk * inside
+	if b != Vector3.INF:
+		_surf_at[1] = Vector3(b.y, 0.6, b.z)
+		_surf_want[1] = brk * 0.7 * inside
+	else:
+		_surf_want[1] = 0.0
+	# the lap and wash right at the water's edge: strongest in a sheltered bay
+	_surf_at[2] = Vector3(a.y, 0.3, a.z)
+	_surf_want[2] = (1.0 - smoothstep(25.0, 80.0, shore.d)) * clampf(1.2 - g * 0.6, 0.4, 1.0) * inside
 
 func _bell(x: float, c: float, w: float) -> float:
 	return exp(-pow((x - c) / w, 2.0))
