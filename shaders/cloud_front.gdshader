@@ -42,7 +42,9 @@ void fragment() {
 	bool reach = ro.y >= lo || (rd.y > 1e-4 && (lo - ro.y) / rd.y < scene);
 	bool rain = false;
 	for (int i = 0; i < 4; i++) rain = rain || (cellx[i].x >= 0.05 && cells[i].z < 90000.0);
-	if (!reach && !rain) discard;
+	vec2 csp = cap_span(ro, rd);
+	bool capped = cap_k > 0.01 && csp.y > csp.x && csp.x < scene;
+	if (!reach && !rain && !capped) discard;
 	vec3 sk = mix(horizon, top, pow(max(rd.y, 0.0), 0.42));
 	vec4 cl = vec4(0.0);
 	if (reach) {
@@ -52,6 +54,12 @@ void fragment() {
 	vec4 rs = rain ? rain_shafts(ro, rd, sk, TIME, scene) : vec4(0.0);
 	vec3 C = cl.rgb + rs.rgb * (1.0 - cl.a);
 	float A = 1.0 - (1.0 - cl.a) * (1.0 - rs.a);
+	if (capped) {
+		float jc = fract(52.9829189 * fract(dot(FRAGCOORD.xy + float(int(TIME * 30.0) % 8) * vec2(5.588, 3.712), vec2(0.06711056, 0.00583715))));
+		vec4 cp = caps_march(ro, rd, normalize(sun_dir), sk, jc, TIME, scene, 16);
+		C = cp.rgb + C * (1.0 - cp.a);
+		A = 1.0 - (1.0 - cp.a) * (1.0 - A);
+	}
 	if (A < 0.003) discard;
 	ALBEDO = C / A;
 	ALPHA = A;

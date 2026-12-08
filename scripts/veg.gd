@@ -770,7 +770,7 @@ func update(cam_pos: Vector3, budget := 3) -> void:
 	if full != _scan_full:
 		_scan_full = full
 		if card_mat and OS.get_environment("GRASS_NOHIDE") == "":
-			card_mat.set_shader_parameter("near_hide", SCAN_R if full else 0.0)
+			card_mat.set_shader_parameter("near_hide", _card_near(full))
 
 ## (0.2.129: on the 5 m ground always: the shaders lift them onto the half-metre ground where the terrain draws it,
 ## shaders/fine_lift.gdshaderinc. Put on the half-metre ground they floated once you'd walked away and the terrain
@@ -940,6 +940,7 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					if kind == "": kind = "_card"
 					if kind == "_card": sc = rng.randf_range(0.7, 1.25) * (1.0 + m2.g * 0.7 + (1.0 - m2.r) * 0.35) * (1.0 + 0.8 * rs) * gm.y
 				"scan":
+					if blades_on(): continue
 					var pg := (1.0 - m.r * 0.5) * (1.0 - m.g) * (1.0 - m.b * 0.8) * 0.9
 					var gms: Vector2 = GRASS_MAG.get(forest_type(x, z, m), Vector2.ONE) if magnetic else Vector2.ONE
 					pg = clampf(pg * gms.x, 0.0, 0.97)
@@ -1383,8 +1384,17 @@ func _apply_hand_over() -> void:
 	if OS.get_environment("GRASS_NOHIDE") != "": return
 	for m in near_mats: (m as ShaderMaterial).set_shader_parameter("far_hide", SCAN_R)
 	if card_mat:
-		card_mat.set_shader_parameter("near_hide", SCAN_R if layers.has("scan") else 0.0)
+		card_mat.set_shader_parameter("near_hide", _card_near(layers.has("scan")))
 		card_mat.set_shader_parameter("far_hide", GRASS_R)
+
+## 0.2.142 (the user: the blade grass is the grass; the old clumps and cards over it have to go): while the blades are
+## on (GrassBlades: not on the Low setting) the photographed clumps aren't placed at all and the cards only show past
+## the blades' reach, as the far fill; on Low it's the clumps and cards as before
+func blades_on() -> bool:
+	return GRASS_R > 32.0 and OS.get_environment("GRASS_BLADES_OFF") == ""
+func _card_near(full: bool) -> float:
+	if blades_on(): return clampf(GRASS_R * 0.5, 14.0, 34.0) - 3.0
+	return SCAN_R if full else 0.0
 
 ## Photograph four of the fuller grass_medium_01 clumps side by side (flat ambient light, so the scene lights the
 ## cards later), then make the crossed-card mesh that shows them. Takes a couple of frames; the card layer waits.

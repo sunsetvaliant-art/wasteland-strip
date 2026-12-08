@@ -24,8 +24,12 @@ uniform sampler2D milkyway : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D moon_tex : filter_linear_mipmap, repeat_disable;
 uniform mat3 sky_eq = mat3(1.0);          // the game's directions -> equatorial (x RA 0, z the north pole)
 uniform vec3 sun_w = vec3(0.0, 1.0, 0.0); // where the sun is (below the horizon too)
-uniform float moon_r = 0.012;              // the moon's radius (radians: about twice the real one, to be seen)
+uniform float moon_r = 0.021;              // the moon's radius (radians: about twice the real one, to be seen)
 uniform float moon_lit = 0.5;              // how much of the disc is lit (for its glow)
+// 0.2.142: the naked-eye stars (assets/sky/stars.png, tools/sky/make_stars.py: the Yale Bright Star Catalogue on a
+// cube of cells) drawn as points a pixel or so across, by brightness and colour; px_ang: a screen pixel's angle
+uniform sampler2D star_tex : filter_nearest, repeat_disable;
+uniform float px_ang = 0.0015;
 uniform float night = 0.0;
 uniform float cover_here = 0.2;    // ... and over you (the sun and the stars hide behind this)
 uniform float wind = 1.0;
@@ -36,6 +40,39 @@ float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
 	p *= 17.0;
 	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+// the catalogue's stars round this direction (equatorial), as points px wide
+vec3 cat_stars(vec3 eq, float px, float tm) {
+	vec3 a = abs(eq);
+	int f;
+	vec2 uv;
+	if (a.x >= a.y && a.x >= a.z) { f = eq.x > 0.0 ? 0 : 1; uv = vec2(eq.y, eq.z) / a.x; }
+	else if (a.y >= a.z) { f = eq.y > 0.0 ? 2 : 3; uv = vec2(eq.x, eq.z) / a.y; }
+	else { f = eq.z > 0.0 ? 4 : 5; uv = vec2(eq.x, eq.y) / a.z; }
+	vec2 fc = (uv * 0.5 + 0.5) * 256.0;
+	ivec2 c0 = ivec2(floor(fc));
+	vec3 acc = vec3(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			ivec2 c = c0 + ivec2(i, j);
+			if (c.x < 0 || c.y < 0 || c.x > 255 || c.y > 255) continue;
+			vec4 st = texelFetch(star_tex, ivec2(c.x + f * 256, c.y), 0);
+			if (st.b <= 0.0) continue;
+			vec2 su = ((vec2(c) + st.rg) / 256.0) * 2.0 - 1.0;
+			vec3 sd = f == 0 ? vec3(1.0, su) : (f == 1 ? vec3(-1.0, su) : (f == 2 ? vec3(su.x, 1.0, su.y) : (f == 3 ? vec3(su.x, -1.0, su.y) : (f == 4 ? vec3(su, 1.0) : vec3(su, -1.0)))));
+			sd = normalize(sd);
+			float V = 7.0 - st.b * 8.5;
+			float I = 1.7 * pow(10.0, -0.4 * V * 0.62);
+			float sig = px * (0.6 + 0.35 * min(I, 3.0));
+			float th = length(eq - sd);
+			float g = exp(-0.5 * th * th / (sig * sig));
+			float tw = 0.82 + 0.18 * sin(tm * (3.0 + st.r * 5.0) + st.g * 40.0);
+			vec3 tc = st.a < 0.45 ? mix(vec3(1.0, 0.7, 0.48), vec3(1.0, 0.95, 0.88), st.a / 0.45) : mix(vec3(1.0, 0.95, 0.88), vec3(0.72, 0.82, 1.0), (st.a - 0.45) / 0.55);
+			acc += tc * I * g * tw;
+		}
+	}
+	return acc;
 }
 
 float cloud_n(vec2 uv, float t) {
@@ -53,11 +90,17 @@ void sky() {
 		// 0.2.96: barely any dither. This pass is a quarter of the screen across, so a per-pixel dither came out as a
 		// coarse chequer over the clouds when it was scaled up (bug 214743); a little of it still softens the steps
 		float jit = 0.5 + 0.2 * (fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5);
+		// (0.2.142: with the march's steps closer, and from frame to frame, a fuller dither smooths the slices)
+		jit = fract(jit + 0.618034 * float(int(TIME * 60.0) % 16)) * 0.6 + 0.2;
 		vec4 rs = rain_shafts(POSITION, dq, sk, TIME, 1e9);
 		vec4 cl = clouds(POSITION, dq, Lq, sk, jit, TIME, 1e9, 64, 5);
 		// rain behind the cloud in front of it (nearly always the cloud's the nearer)
 		vec3 C = cl.rgb + rs.rgb * (1.0 - cl.a);
 		float A = 1.0 - (1.0 - cl.a) * (1.0 - rs.a);
+		// 0.2.142: a cap on a peak, nearer than the rest
+		vec4 cp = caps_march(POSITION, dq, Lq, sk, jit, TIME, 1e9, 20);
+		C = cp.rgb + C * (1.0 - cp.a);
+		A = 1.0 - (1.0 - cp.a) * (1.0 - A);
 		COLOR = C;
 		ALPHA = A;
 	} else {
@@ -107,9 +150,15 @@ void sky() {
 			vec3(-0.4838350155, 0.7469822445, 0.4559837762));
 		vec3 gal = AG * eq;
 		vec2 guv = vec2(0.5 - atan(gal.y, gal.x) / 6.2831853, 0.5 - asin(clamp(gal.z, -1.0, 1.0)) / 3.1415927);
-		vec3 sky = texture(milkyway, guv).rgb;
+		// (0.2.142: the 6000 x 3000 panorama, sampled at full detail: the wrap seam had no derivatives to mip by)
+		// (toward the panorama's poles its pixels squash together: a softer level there, or it streaks)
+		float plod = clamp(log2(1.0 / max(sqrt(max(1.0 - gal.z * gal.z, 0.0)), 1e-3)) + 0.5, 0.0, 7.0);
+		vec3 sky = AT_CUBEMAP_PASS ? texture(milkyway, guv).rgb : textureLod(milkyway, guv, plod).rgb;
 		float vis = night * clear * smoothstep(0.0, 0.25, h);
-		col += sky * vis * 1.1 * (1.0 - 0.6 * moon_lit * night);
+		float wash = 1.0 - 0.6 * moon_lit * night;
+		col += sky * vis * 0.95 * wash;
+		// the stars themselves, sharp, dimmed and fewer low down (the thicker air) and under a bright moon
+		if (!AT_CUBEMAP_PASS) col += cat_stars(eq, px_ang, TIME) * night * clear * smoothstep(-0.01, 0.2, h) * mix(1.0, 0.55, moon_lit * night);
 	} else if (night > 0.05 && h > 0.0) {
 		vec3 cell = floor(d * 260.0);
 		float r = hash(cell);
@@ -155,12 +204,17 @@ void sky() {
 				vec3 mc = vec3(0.96, 0.95, 0.9) * (0.35 + 0.85 * alb) * (litk + 0.03);
 				float edge = 1.0 - smoothstep(0.93, 1.0, rr);
 				float vism = (1.0 - cover_here * 0.85) * smoothstep(-0.02, 0.02, h);
-				col = mix(col, max(col, mc * mix(1.1, 1.7, night)), edge * vism * mix(0.5, 1.0, night) * mix(litk, 1.0, night));
+				// (0.2.142: bigger, and not blown out: its seas and craters show at night)
+				col = mix(col, max(col, mc * mix(1.1, 0.95, night)), edge * vism * mix(0.5, 1.0, night) * mix(litk, 1.0, night));
 			}
 		}
 		col += vec3(0.5, 0.6, 0.8) * pow(max(mdd, 0.0), 300.0) * 0.3 * night * clear * moon_lit;
+		// 0.2.142: the halo the moon lights in the air round it, and a brighter sky everywhere under a big moon
+		col += vec3(0.42, 0.5, 0.68) * (pow(max(mdd, 0.0), 40.0) * 0.12 + pow(max(mdd, 0.0), 6.0) * 0.035) * night * moon_lit * smoothstep(-0.05, 0.1, normalize(moon_dir).y) * (0.5 + 0.5 * clear);
 	}
-	float md = dot(d, normalize(moon_dir)) * (1.0 - astro_on * 2.0);
+	// (0.2.142: the old painted moon, only without the real one: "* (1 - 2 astro_on)" turned it round, a second bright
+	// moon on the far side of the sky from the real one)
+	float md = astro_on > 0.5 ? -1.0 : dot(d, normalize(moon_dir));
 	float mdisc = smoothstep(0.99925, 0.9995, md);
 	float mare = 0.82 + 0.18 * texture(noise, d.xz * 9.0 + d.y * 4.0).r;
 	col = mix(col, vec3(0.92, 0.94, 1.0) * mare * 1.3, mdisc * night * (1.0 - cover_here * 0.75));

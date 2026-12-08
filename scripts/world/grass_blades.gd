@@ -235,7 +235,7 @@ func _build_data(origin: Vector2) -> void:
 			if k > 0.0:
 				var yd := Buildings.yard(x, z)
 				if yd > 0.0:
-					tl = lerpf(tl, 0.42, yd)
+					tl = lerpf(tl, 0.7, yd)
 					dr = lerpf(dr, 0.1, yd)
 					k = lerpf(k, maxf(k, 0.85), yd)
 			dens[j * G + i] = k; tall[j * G + i] = tl; dry[j * G + i] = dr

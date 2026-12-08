@@ -6,7 +6,8 @@ extends Node3D
 ## what's there. It takes the sky's settings (SkyCycle and Storms set those) every frame.
 ## Env CLOUDFRONT_OFF=1. Not in the compatibility renderer (its sky has no clouds to match).
 
-const SHARED := ["top", "horizon", "cloud_col", "sun_col", "night", "cover", "noise", "shape3d", "detail3d", "drift", "cells", "cellx"]
+const SHARED := ["top", "horizon", "cloud_col", "sun_col", "night", "cover", "noise", "shape3d", "detail3d", "drift", "cells", "cellx",
+	"caps", "cap_k", "wind_dir", "nubis", "top_now"]
 var main
 var _mi: MeshInstance3D
 var _mat: ShaderMaterial

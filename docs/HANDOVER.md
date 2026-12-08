@@ -1045,3 +1045,13 @@ From the user's lists and the docs:
   "melee_recharge" (CraftUI.melee_target picks the weapon). Lawns: Buildings.yard(x, z) (YARD_KINDS, YARD_R 13, FADE
   9, its own _yq grid) used by veg.gd (grass/scan/small layers) and GrassBlades._build_data (short, green).
 - 0141 first person: player._process moves cam_fp forward/up with the downward look and raises cam_fp.near.
+- 0142 grass: Vegetation.blades_on() (GRASS_R > 32 and blades not off): no "scan" clumps; cards' near_hide = the blades'
+  radius - 3 (_card_near). Yards: GrassBlades tall 0.7.
+- 0142 sky: assets/sky/stars.png (tools/sky/make_stars.py from BSC5 bsc5-short.json; its .import must keep
+  fix_alpha_border=false and detect_3d off or every cell gets a star), sky.gdshader cat_stars() (px_ang from
+  SkyCycle); milkyway.jpg is ESO eso0932a large (6000 x 3000, VRAM, mipmaps, textureLod by galactic latitude).
+  Moon: SkyCycle._moon_now() (LUNAR_K 3.69: a month in 8 game days; placed where the sun was phase x 24.84 h ago).
+  Clouds: assets/sky/cloud_shape.png / cloud_detail.png (Texture3D imports, 128 / 32 vertical slices) with nubis=1;
+  top_now caps the march; caps[6] / cap_k / wind_dir (SkyCycle._find_peaks, CAP_MIN 260 m; CAP_K env to force);
+  caps_march in the sky and in CloudFront. SKY_HALF / SKY_QUARTER env, Ultra = half-res. Test: tools/_skyview.tscn
+  under Vulkan (SKY_CASES "tod,cover,pitch,yaw|M,label;...", SKY_CAP=1 puts a cone mountain under a cap).

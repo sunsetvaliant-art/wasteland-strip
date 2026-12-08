@@ -802,5 +802,17 @@
   "author": "ambientCG",
   "license": "CC0",
   "url": "https://ambientcg.com/"
+ },
+ "sky_stars_0142": {
+  "title": "Star positions, brightness and colour (assets/sky/stars.png): the Yale Bright Star Catalogue, 5th ed. (Hoffleit & Warren), via github.com/brettonw/YaleBrightStarCatalog",
+  "author": "Yale University Observatory / Harvard CfA",
+  "license": "Public domain",
+  "url": "http://tdc-www.harvard.edu/catalogs/bsc5.html"
+ },
+ "sky_milkyway_0142": {
+  "title": "The Milky Way panorama (assets/sky/milkyway.jpg, 6000 x 3000)",
+  "author": "ESO/S. Brunier",
+  "license": "CC BY 4.0",
+  "url": "https://www.eso.org/public/images/eso0932a/"
  }
 }

@@ -47,7 +47,25 @@ var date0 := [2026, 12, 7]
 var day_n := 0                        # days gone by since date0
 var moon_phase := 0.0                 # (F9) 0 new .. 0.5 full
 var moon_lit := 0.0
+var _moon_up := 0.0
 var _astro: Dictionary = {}
+## 0.2.142 (the user: "the moon doesn't light anything up": the real calendar had it new): the moon keeps its own
+## calendar, a month going by in LUNAR_K-times-quick days (one every eight game days), starting a few nights short of
+## full. Where it is and how much is lit follow from that date, so it still rises and sets and waxes like the moon
+const LUNAR_K := 3.69
+var moon_ph0 := 0.26                  # its phase at midnight starting day 0 (0 new .. 0.5 full)
+var _moon: Dictionary = {}
+
+func _moon_start() -> void:
+	# a waxing gibbous moon the first evening, up in the east after dark
+	moon_ph0 = 0.37 - (21.0 / 24.0) * LUNAR_K / 29.53
+
+## the moon now: its phase from its own quick month, and where it is: where the sun was that much of a day ago (the moon
+## falls behind the sun by its phase: new with the sun, full opposite it), so it rises, crosses and sets like the moon
+func _moon_now() -> Dictionary:
+	var ph := fposmod(moon_ph0 + (float(day_n) + tod / 24.0) * LUNAR_K / 29.53, 1.0)
+	var a := Astronomy.compute(int(date0[0]), int(date0[1]), int(date0[2]), tod - ph * 24.84)
+	return {"moon": a.sun, "phase": ph, "lit": (1.0 - cos(TAU * ph)) * 0.5, "sun": _astro.sun}
 
 func setup(m) -> void:
 	main = m
@@ -57,6 +75,12 @@ func setup(m) -> void:
 	# our own sky over the top of it: clouds that move, stars, a moon
 	sky_sh = ShaderMaterial.new()
 	sky_sh.shader = load("res://shaders/sky.gdshader")
+	# 0.2.142: on the higher settings the clouds are worked out at half the screen's size, not a quarter (four times
+	# the pixels, fewer steps each: sharper near clouds, about twice the cost)
+	if (OS.get_environment("SKY_HALF") != "" or (Settings.has_method("get_v") and int(Settings.get_v("shadow_quality")) >= 3)) and OS.get_environment("SKY_QUARTER") == "":
+		var hs := Shader.new()
+		hs.code = sky_sh.shader.code.replace("use_quarter_res_pass", "use_half_res_pass").replace("AT_QUARTER_RES_PASS", "AT_HALF_RES_PASS").replace("QUARTER_RES_COLOR", "HALF_RES_COLOR")
+		sky_sh.shader = hs
 	# 0.2.129: the real sun, moon and stars (Astronomy, after Sky3D): the date starts as today's
 	if OS.get_environment("ASTRO_OFF") == "":
 		astro = true
@@ -65,6 +89,8 @@ func setup(m) -> void:
 		sky_sh.set_shader_parameter("astro_on", 1.0)
 		sky_sh.set_shader_parameter("milkyway", load("res://assets/sky/milkyway.jpg"))
 		sky_sh.set_shader_parameter("moon_tex", load("res://assets/sky/moon.jpg"))
+		sky_sh.set_shader_parameter("star_tex", load("res://assets/sky/stars.png"))
+		_moon_start()
 	var fn := FastNoiseLite.new()
 	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	fn.fractal_octaves = 5
@@ -98,6 +124,12 @@ func setup(m) -> void:
 	d3.noise = c3
 	sky_sh.set_shader_parameter("shape3d", s3)
 	sky_sh.set_shader_parameter("detail3d", d3)
+	# 0.2.142: Nubis's noises (tools/sky/make_cloud_noise.py), when they're there
+	if ResourceLoader.exists("res://assets/sky/cloud_shape.png") and OS.get_environment("NUBIS_OFF") == "":
+		sky_sh.set_shader_parameter("shape3d", load("res://assets/sky/cloud_shape.png"))
+		sky_sh.set_shader_parameter("detail3d", load("res://assets/sky/cloud_detail.png"))
+		sky_sh.set_shader_parameter("nubis", 1.0)
+	sky_sh.set_shader_parameter("wind_dir", Vector2(1.0, 0.35).normalized())
 	main.env.sky.sky_material = sky_sh
 	moon = DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.7, 0.95)
@@ -287,6 +319,52 @@ func _process_inner(dt: float) -> void:
 	_apply_rain(dt)
 	_storm(dt)
 
+## 0.2.142: the peaks a cap of cloud can sit on: the highest summits over CAP_MIN m, a kilometre or more apart, from
+## the ground's heights (once the ground's in). [x, z, summit height, radius out to 150 m below the summit]
+const CAP_MIN := 260.0
+var _peaks_done := false
+func _find_peaks() -> void:
+	_peaks_done = true
+	if main == null or main.get("terrain") == null or main.terrain.data == null: return
+	var locs: Array = main.terrain.data.get_region_locations()
+	if locs.is_empty(): return
+	var rgn: float = float(main.terrain.region_size) * float(main.terrain.vertex_spacing)
+	var lo := Vector2(1e9, 1e9); var hi := Vector2(-1e9, -1e9)
+	for l: Vector2i in locs:
+		lo = lo.min(Vector2(l) * rgn); hi = hi.max((Vector2(l) + Vector2.ONE) * rgn)
+	var step := maxf(maxf(hi.x - lo.x, hi.y - lo.y) / 220.0, 60.0)
+	var nx := int((hi.x - lo.x) / step); var nz := int((hi.y - lo.y) / step)
+	var hs := PackedFloat32Array(); hs.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var h: float = main.terrain.data.get_height(Vector3(lo.x + (i + 0.5) * step, 0, lo.y + (j + 0.5) * step))
+			hs[j * nx + i] = -1.0 if is_nan(h) else h
+	var cand := []
+	var w := int(ceil(600.0 / step))
+	for j in range(w, nz - w):
+		for i in range(w, nx - w):
+			var h := hs[j * nx + i]
+			if h < CAP_MIN: continue
+			var top := true
+			var near := 0
+			for dj in range(-w, w + 1):
+				for di in range(-w, w + 1):
+					var o := hs[(j + dj) * nx + i + di]
+					if o > h: top = false
+					if o > h - 150.0: near += 1
+			if top: cand.append([h, Vector2(lo.x + (i + 0.5) * step, lo.y + (j + 0.5) * step), sqrt(near * step * step / PI)])
+	cand.sort_custom(func(a, b): return a[0] > b[0])
+	var caps: Array[Vector4] = []
+	for c in cand:
+		var ok := true
+		for k in caps:
+			if Vector2(k.x, k.y).distance_to(c[1]) < 1100.0: ok = false
+		if ok: caps.append(Vector4(c[1].x, c[1].y, c[0], clampf(c[2], 250.0, 900.0)))
+		if caps.size() >= 6: break
+	while caps.size() < 6: caps.append(Vector4(0, 0, 0, 0))
+	if sky_sh: sky_sh.set_shader_parameter("caps", caps)
+	print("SKY caps: ", caps.filter(func(v): return v.w > 0.0).map(func(v): return "(%d, %d) %d m r %d" % [v.x, v.y, v.z, v.w]))
+
 func _apply_light(dt: float) -> void:
 	# sun: rises in the east, crosses the northern sky (we're south of the tropic), sets in the west
 	var u := (tod - 6.0) / 12.0 * PI
@@ -299,8 +377,9 @@ func _apply_light(dt: float) -> void:
 		var dd := Time.get_datetime_dict_from_unix_time(int(dt0))
 		_astro = Astronomy.compute(int(dd.year), int(dd.month), int(dd.day), tod)
 		s = _astro.sun
-		moon_phase = _astro.phase
-		moon_lit = _astro.lit
+		_moon = _moon_now()
+		moon_phase = _moon.phase
+		moon_lit = _moon.lit
 	var up := s.y                                    # below zero: down under the horizon
 	var day_amt := clampf((up + 0.06) / 0.2, 0.0, 1.0)
 	night = 1.0 - day_amt
@@ -316,9 +395,11 @@ func _apply_light(dt: float) -> void:
 	moon.light_energy = 0.32 * night * (1.0 - 0.55 * cloud)
 	if astro and not _astro.is_empty():
 		# the moonlight from where the moon is, as bright as its phase (none when it's down)
-		var mv: Vector3 = _astro.moon
+		var mv: Vector3 = _moon.moon
 		var mup := clampf((mv.y + 0.02) / 0.15, 0.0, 1.0)
-		moon.light_energy = 0.42 * night * (1.0 - 0.55 * cloud) * (0.1 + 0.9 * moon_lit) * mup
+		_moon_up = mup
+		# (0.2.142: brighter, so a moonlit night is one you can see across; still none with the moon down or new)
+		moon.light_energy = 0.75 * night * (1.0 - 0.6 * cloud) * (0.05 + 0.95 * moon_lit) * mup
 		moon.visible = moon.light_energy > 0.01
 		if mv.y > -0.1:
 			var md := -mv
@@ -332,8 +413,10 @@ func _apply_light(dt: float) -> void:
 	hor = hor.lerp(Color(0.98, 0.6, 0.36), dusk_t)
 	top = top.lerp(Color(0.42, 0.45, 0.5), cloud * 0.85)
 	hor = hor.lerp(Color(0.6, 0.62, 0.64), cloud * 0.85)
-	top = top.lerp(Color(0.025, 0.035, 0.08), night)
-	hor = hor.lerp(Color(0.08, 0.1, 0.16), night)
+	# (0.2.142: under a bright moon the night sky's a deep blue, not black)
+	var ml := moon_lit * _moon_up * (1.0 - cloud * 0.6)
+	top = top.lerp(Color(0.025, 0.035, 0.08).lerp(Color(0.05, 0.08, 0.17), ml), night)
+	hor = hor.lerp(Color(0.08, 0.1, 0.16).lerp(Color(0.13, 0.17, 0.26), ml), night)
 	if _flash > 0.0:
 		top = top.lerp(Color(0.7, 0.72, 0.85), _flash)
 		hor = hor.lerp(Color(0.8, 0.82, 0.9), _flash)
@@ -351,6 +434,19 @@ func _apply_light(dt: float) -> void:
 		sky_sh.set_shader_parameter("cover", clampf(maxf(base_cloud, 0.16), 0.0, 1.0))
 		sky_sh.set_shader_parameter("cover_here", clampf(maxf(cloud, 0.16) + fogd * 0.2, 0.0, 1.0))
 		sky_sh.set_shader_parameter("wind", 1.0 + rain * 1.5)
+		# 0.2.142: the caps on the peaks: thicker of a morning and an evening, when it's cloudy and humid, gone in a
+		# dry clear afternoon
+		if not _peaks_done and main.get("terrain") != null: _find_peaks()
+		var me := maxf(1.0 - absf(tod - 7.0) / 3.5, 1.0 - absf(tod - 19.5) / 4.0)
+		var ck := clampf(0.12 + 0.55 * cloud + 0.4 * maxf(me, 0.0) + 0.35 * rain + 0.25 * night - 0.25 * (1.0 - cloud) * clampf(1.0 - absf(tod - 14.0) / 3.0, 0.0, 1.0), 0.0, 1.0)
+		if OS.get_environment("CAP_K") != "": ck = float(OS.get_environment("CAP_K"))
+		sky_sh.set_shader_parameter("cap_k", ck)
+		var storming := false
+		var cx = sky_sh.get_shader_parameter("cellx")
+		if cx is Array:
+			for c in cx:
+				if c is Vector4 and (c as Vector4).x > 0.02: storming = true
+		sky_sh.set_shader_parameter("top_now", 11500.0 if storming else 1500.0 + 700.0 + 1600.0 * clampf(maxf(base_cloud, cloud), 0.16, 1.0) + 500.0)
 		# the clouds drift with the wind (the same way as the storms: Storms.WIND)
 		_drift += Vector2(1.0, 0.35).normalized() * (6.0 + rain * 8.0) * dt
 		sky_sh.set_shader_parameter("drift", -_drift)
@@ -359,12 +455,14 @@ func _apply_light(dt: float) -> void:
 		sky_sh.set_shader_parameter("sun_col", main.sun.light_color)
 		sky_sh.set_shader_parameter("moon_dir", moon.global_basis.z)
 		if astro and not _astro.is_empty():
-			sky_sh.set_shader_parameter("moon_dir", _astro.moon)
-			sky_sh.set_shader_parameter("sun_w", _astro.sun)
+			sky_sh.set_shader_parameter("moon_dir", _moon.moon)
+			sky_sh.set_shader_parameter("sun_w", _moon.sun)
+			var vc := get_viewport().get_camera_3d() if is_inside_tree() else null
+			if vc: sky_sh.set_shader_parameter("px_ang", 2.0 * tan(deg_to_rad(vc.fov) * 0.5) / maxf(get_viewport().get_visible_rect().size.y, 1.0))
 			sky_sh.set_shader_parameter("moon_lit", moon_lit)
 			sky_sh.set_shader_parameter("sky_eq", Astronomy.sky_to_equatorial(float(_astro.lst), float(_astro.lat)))
 	var env: Environment = main.env
-	env.ambient_light_energy = lerpf(1.0, 0.34, night) * (1.0 - 0.15 * cloud) + _flash * 1.5
+	env.ambient_light_energy = lerpf(1.0, 0.34 + 0.22 * moon_lit * _moon_up, night) * (1.0 - 0.15 * cloud) + _flash * 1.5
 	# 0.2.89: smoke and dust puffs are lit by hand: the sun, and the sky's light
 	var amb := hor.lerp(top, 0.4) * lerpf(0.95, 0.25, night)
 	PuffFX.light(main.sun.global_basis.z, main.sun.light_color * minf(main.sun.light_energy, 1.3), amb)

@@ -2,7 +2,27 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0141, 2026-12-08.
+Newest requests at the top of each section. Last updated: patch 0142, 2026-12-08.
+
+## Asked 2026-12-08 night: the grass came back wrong, clouds, the night sky
+User: "The ghost of tsushima grass is now gone in the game, and theres still the super old grass" / "Can you fix the
+clouds with that info above (Nubis, clayjohn's v2)... Also the night sky is very low quality. And the moon doesn't
+light anything up."
+- [x] (0142: with the blade grass on, the old photographed clumps aren't placed and the card grass only shows past the
+  blades' reach as distant fill; the yards' lawns 70 % height, not 42 %) The blade grass back as THE grass
+- [x] (0142: the clouds after Guerrilla's Nubis: Perlin-Worley shapes eroded by Worley FBM (generated, tiling 128^3 /
+  32^3: tools/sky/make_cloud_noise.py), multiple-scattering light, grey bases; the march stops at today's cloud tops
+  (it used to run up to 11.5 km: the steps banded the clouds); a half-resolution cloud pass on Ultra) Better clouds
+- [x] (0142: cloud caps on the windward peaks: the highest summits found from the ground (Magnetic: Mt Cook and two
+  more), a cap sitting on each, streaming off downwind with the wind blowing through it, thick of a morning and evening,
+  when it's humid and cloudy, gone on a dry clear afternoon) Cloud caps on the peaks
+- [x] (0142: the 9,000 naked-eye stars from the Yale Bright Star Catalogue drawn as sharp points by brightness and colour,
+  the ESO Milky Way at 6000 x 3000 (was 2048), a second bright "moon" opposite the real one removed (a sign bug), the
+  moon bigger with its face showing, a halo round it) Night sky quality
+- [x] (0142: the moon keeps its own quick month, full every eight game days, starting waxing gibbous; brighter moonlight
+  and a bluer moonlit sky; ambient light up under a bright moon. The real calendar had it new this week) Moonlight
+- [ ] Clouds: temporal reprojection (clayjohn v2) would let the cloud pass run at full detail for less
+- [ ] Check the cloud cost on the GTX 1650 Ti (Ultra's half-resolution pass especially)
 
 ## Asked 2026-12-08 evening: melee balance, simpler swings, the gun bench, first person, lawns
 User: "Melee weapons are too powerful, and I cant seem to find the flame weapon mod. Can you make the gun workbench
