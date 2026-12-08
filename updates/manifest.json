@@ -1021,6 +1021,13 @@
    "date": "2026-12-08",
    "size": 18082856,
    "notes": "Sky and grass: the blade grass is back as THE grass (the old clumps and card grass now only fill in the distance; lawns round the houses aren't so short). Clouds rebuilt after Guerrilla's Nubis: proper cumulus shapes, grey bases, light through them, no more banding. Cloud caps sit on the island's peaks (Mt Cook and others), streaming off downwind, thickest of a morning and evening. The night sky: 9,000 real stars as sharp points, a high-res Milky Way, the moon bigger with its face showing (and a bug that drew a second moon opposite it is gone). The moon now runs a quick month (full every 8 game days) and lights the ground."
+  },
+  {
+   "file": "patch_0.2.0_0143.pck",
+   "version": "0.2.143",
+   "date": "2026-12-08",
+   "size": 346804,
+   "notes": "Player animation: standing, walking and crouching are now real motion capture (the 100STYLE dataset: a relaxed stand, a wary walk, a crouched walk and stand). The old Mixamo idle held the shoulders up at T-pose height, which was the shrug; these sit naturally. Jog and sprint unchanged for now."
   }
  ],
  "full": {
