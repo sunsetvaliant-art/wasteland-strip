@@ -1022,3 +1022,13 @@ From the user's lists and the docs:
   Ground: fetch_ground.py pasture = ambientCG Grass003, rough_grass = Poly Haven grass_ground; main.TINT white for both.
   Spots to picture grass near the tropic spawn: tools/_grassfind.gd (autoload, prints open lawn / rough grass); e.g.
   SHOT_PLAN="g1:foot:-5602:1667:0:-0.3".
+- 0139 bark: tools/trees/fetch_bark.py PICK maps each bark kind to an ambientCG / Poly Haven scan (2K), resizes colour
+  to 1024 and normal to 512, matches the colour's mean to the old drawn texture in linear light (gain^0.6) and stacks
+  it twice up (v runs 2 tiles for the trunk's bark_v) into assets/veg/gen/tex/bark_<kind>_alb/_nrm.png in place (the
+  baked .res meshes point at them by uid: no rebake). Not done: bamboo, banana, grasstree. Patch size: bark is ~63 MB
+  of S3TC, so bark and leaves ship as two patches.
+- 0140 leaves: python3 tools/trees/make_tree_tex.py assets/veg/gen/tex --photo --leaves [kinds]: LEAF_SETS maps a kind
+  to an ambientCG LeafSet (downloaded to /tmp/leafscan; delete after), scan_leaves() cuts each leaf out of the
+  Opacity map and turns it base-left along its long axis, stamp() puts it in place of the drawn leaf polygon in
+  _twig (tinted to base, scan luminance kept, a domed height for the normal). Leaf normals written at half size
+  (512) to keep the patch down. Same seeds as before, so the spray layouts and cards are unchanged.

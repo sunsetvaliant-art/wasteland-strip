@@ -464,7 +464,7 @@
   "url": "https://www.mixamo.com"
  },
  "boat_tinny": {
-  "title": "\u00abProgress\u00bb motorboat",
+  "title": "«Progress» motorboat",
   "author": "isiosiusin",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/progress-motorboat-4d0e69bb45a34f669709c416eec37b15"
@@ -739,7 +739,7 @@
  },
  "sky3d": {
   "title": "Sky3D (the sun's and moon's positions: TimeOfDay's orbital calculations, ported to scripts/world/astronomy.gd)",
-  "author": "Cory Petkovsek and Contributors, J. Cu\u00e9llar (TokisanGames)",
+  "author": "Cory Petkovsek and Contributors, J. Cuéllar (TokisanGames)",
   "license": "MIT",
   "url": "https://github.com/TokisanGames/Sky3D"
  },
@@ -781,7 +781,7 @@
  },
  "small_flame": {
   "title": "SmallFlame01 flipbook (assets/mods/flame_16x4.png)",
-  "author": "Unity Labs Paris (Thomas Ich\u00e9)",
+  "author": "Unity Labs Paris (Thomas Iché)",
   "license": "CC0",
   "url": "https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks"
  },
@@ -790,5 +790,17 @@
   "author": "ambientCG; Poly Haven",
   "license": "CC0",
   "url": "https://ambientcg.com/ https://polyhaven.com/"
+ },
+ "trees_bark_0139": {
+  "title": "Tree bark 0.2.139 (assets/veg/gen/tex/bark_*): ambientCG Bark001-005/009/010/012/014; Poly Haven bark_platanus, eucalyptus_bark, bark_bluegum, bark_brown_01/02, japanese_camphor_bark, chinese_hackberry_bark, bark_willow(_02), fever_tree_bark, sakura_bark, pine_bark, japanese_cedar_bark, chinese_cedar_bark, palm_tree_bark, jolcham_oak_bark_01",
+  "author": "ambientCG; Poly Haven",
+  "license": "CC0",
+  "url": "https://ambientcg.com/ https://polyhaven.com/"
+ },
+ "trees_leaves_0140": {
+  "title": "Tree leaves 0.2.140 (assets/veg/gen/tex/*_leaf_*): ambientCG LeafSet001/003/004/013/014/018/020/022/024/025/029",
+  "author": "ambientCG",
+  "license": "CC0",
+  "url": "https://ambientcg.com/"
  }
 }

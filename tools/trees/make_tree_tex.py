@@ -15,6 +15,8 @@ from scipy import ndimage
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/tree_tex"
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(7)
+PHOTO = "--photo" in sys.argv          # 0.2.140: scanned leaves (python3 make_tree_tex.py OUT --photo --leaves)
+_CANVAS = [None, None]
 
 
 def noise(shape, sigma, seed, wrap=True):
@@ -81,6 +83,115 @@ KINDS = {
 }
 
 
+# ---------------------------------------------------------------- 0.2.140: photo-scanned leaves
+# Each leaf in a spray is a real scanned leaf (ambientCG LeafSets, CC0), cut out of the set's atlas, turned to lie
+# along its stem, scaled to the kind's size and shape, tinted to the kind's colour keeping the scan's veins and
+# texture, and given a height (domed, veins from the scan, tilted a little) the normal map's made from. The twigs, the
+# layouts and the flowers are as they were, so the trees' cards still line up.
+LEAF_SETS = {
+    "eucalypt": "LeafSet013", "paperbark": "LeafSet020", "broad": "LeafSet022", "camphor": "LeafSet001", "fig": "LeafSet014",
+    "brushbox": "LeafSet022", "banksia": "LeafSet013", "cottonwood": "LeafSet004", "lillypilly": "LeafSet001", "mango": "LeafSet003",
+    "macadamia": "LeafSet024", "frangipani": "LeafSet018", "flame": "LeafSet029", "bottlebrush": "LeafSet020", "hooppine": "LeafSet013",
+    "lantana": "LeafSet024", "bamboo": "LeafSet013", "greymangrove": "LeafSet022", "rivermangrove": "LeafSet001", "redmangrove": "LeafSet014",
+    "vine": "LeafSet004", "almond": "LeafSet018", "blackbean": "LeafSet022", "bloodwood": "LeafSet003", "kapok": "LeafSet025", "plum": "LeafSet001",
+}
+_LEAVES = {}
+SCAN_CACHE = "/tmp/leafscan"
+
+
+def scan_leaves(set_id):
+    """the leaves in a LeafSet: [(rgba float array, base at the left, tip at the right)]"""
+    if set_id in _LEAVES: return _LEAVES[set_id]
+    import io, zipfile, urllib.request
+    os.makedirs(SCAN_CACHE, exist_ok=True)
+    zp = os.path.join(SCAN_CACHE, set_id + ".zip")
+    if not os.path.exists(zp):
+        req = urllib.request.Request("https://ambientcg.com/get?file=%s_2K-JPG.zip" % set_id, headers={"User-Agent": "Mozilla/5.0"})
+        open(zp, "wb").write(urllib.request.urlopen(req, timeout=180).read())
+    z = zipfile.ZipFile(zp)
+    def pick(suf):
+        for n in z.namelist():
+            if n.endswith("_%s.jpg" % suf) or n.endswith("_%s.png" % suf): return Image.open(io.BytesIO(z.read(n)))
+    col = np.asarray(pick("Color").convert("RGB"), dtype=np.float32) / 255.0
+    op = np.asarray(pick("Opacity").convert("L"), dtype=np.float32) / 255.0
+    lab, n = ndimage.label(op > 0.5)
+    out = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        if sl is None: continue
+        m = lab[sl] == i + 1
+        if m.sum() < 4000: continue
+        a = op[sl] * m
+        rgba = np.dstack([col[sl], a])
+        # turn it to lie along x (its long axis), base (the wider end, where the stalk is) to the left
+        ys, xs = np.nonzero(m)
+        cov = np.cov(np.vstack([xs - xs.mean(), ys - ys.mean()]))
+        w, v = np.linalg.eigh(cov)
+        ang = math.degrees(math.atan2(v[1, 1], v[0, 1]))
+        im = Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), "RGBA").rotate(ang, resample=Image.BICUBIC, expand=True)
+        arr = np.asarray(im).astype(np.float32) / 255.0
+        al = arr[..., 3] > 0.5
+        ys, xs = np.nonzero(al)
+        arr = arr[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        al = arr[..., 3] > 0.5
+        prof = al.sum(0)
+        L = len(prof)
+        if L < 20: continue
+        widest = int(np.argmax(ndimage.uniform_filter1d(prof.astype(np.float32), max(3, L // 12))))
+        if widest > L / 2: arr = arr[:, ::-1]
+        # longest side 640 px is plenty (the sprays are drawn at 2048 a cell)
+        k = 640.0 / max(arr.shape[:2])
+        if k < 1.0:
+            arr = np.asarray(Image.fromarray((arr * 255).astype(np.uint8), "RGBA").resize((max(1, int(arr.shape[1] * k)), max(1, int(arr.shape[0] * k))), Image.LANCZOS)).astype(np.float32) / 255.0
+        out.append(arr)
+    _LEAVES[set_id] = out
+    print("  scanned", set_id, len(out), "leaves")
+    return out
+
+
+def stamp(col, hgt, r, leaf, px, py, a, L, W, tint):
+    """a scanned leaf onto the spray: its stalk end at (px, py), pointing at angle a (image radians), L long, about W
+    wide, tinted"""
+    lh, lw = leaf.shape[:2]
+    Wp = max(4, int((L * lh / lw) * 0.55 + W * 0.45))
+    Lp = max(6, int(L))
+    im = Image.fromarray((leaf * 255).astype(np.uint8), "RGBA").resize((Lp, Wp), Image.LANCZOS)
+    arr = np.asarray(im).astype(np.float32) / 255.0
+    al = arr[..., 3]
+    lum = arr[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32)
+    mlum = lum[al > 0.5].mean() if (al > 0.5).any() else 0.5
+    det = np.clip(lum / max(mlum, 1e-3), 0.0, 2.0)
+    rgb = np.asarray(tint, np.float32)[None, None, :] * det[..., None] ** 0.9
+    # a little of the scan's own colour variation (veins, edges)
+    chrom = arr[..., :3] / np.maximum(lum[..., None], 1e-3)
+    rgb = rgb * (0.85 + 0.15 * np.clip(chrom, 0.5, 1.6))
+    # height: domed off the edges, the veins from the scan, tilted a little one way
+    dome = ndimage.distance_transform_edt(al > 0.5)
+    dome = (dome / max(dome.max(), 1.0)) ** 0.5
+    tilt = np.linspace(-1, 1, Wp)[:, None] * r.uniform(-0.25, 0.25) + np.linspace(-1, 1, Lp)[None, :] * r.uniform(-0.15, 0.15)
+    hh = np.clip(0.35 + 0.4 * dome + 0.18 * (det - 1.0) + tilt, 0, 1) * (al > 0.5)
+    cimg = Image.fromarray((np.dstack([np.clip(rgb, 0, 1), al]) * 255).astype(np.uint8), "RGBA")
+    himg = Image.fromarray((hh * 255).astype(np.uint8), "L")
+    mimg = Image.fromarray(((al > 0.5) * 255).astype(np.uint8), "L")
+    deg = -math.degrees(a)
+    cimg = cimg.rotate(deg, resample=Image.BICUBIC, expand=True)
+    himg = himg.rotate(deg, resample=Image.BILINEAR, expand=True)
+    mimg = mimg.rotate(deg, resample=Image.NEAREST, expand=True)
+    # where the stalk end (0, Wp/2) went: rotated about the centre
+    cx0, cy0 = Lp / 2.0, Wp / 2.0
+    dx, dy = -cx0, 0.0
+    ca, sa = math.cos(a), math.sin(a)
+    bx, by = dx * ca - dy * sa, dx * sa + dy * ca
+    ox = int(px - (cimg.size[0] / 2.0 + bx))
+    oy = int(py - (cimg.size[1] / 2.0 + by))
+    S = col.size[0]
+    x0, y0 = max(0, ox), max(0, oy)
+    x1, y1 = min(S, ox + cimg.size[0]), min(S, oy + cimg.size[1])
+    if x1 <= x0 or y1 <= y0: return
+    box = (x0 - ox, y0 - oy, x1 - ox, y1 - oy)
+    col.alpha_composite(cimg.crop(box), (x0, y0))
+    hgt.paste(himg.crop(box), (x0, y0), mimg.crop(box))
+
+
 def spray(size, seed, kind):
     """one spray drawn at 4x: a twig from the top centre, leaves hanging off it. -> (rgba float, height)"""
     S = size * 4
@@ -88,6 +199,7 @@ def spray(size, seed, kind):
     col = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     hgt = Image.new("L", (S, S), 0)
     dc, dh = ImageDraw.Draw(col), ImageDraw.Draw(hgt)
+    _CANVAS[0], _CANVAS[1] = col, hgt
     if kind == "needle":
         _needles(dc, dh, r, S)
     elif kind in ("pinnate", "poinciana", "jacaranda"):
@@ -99,7 +211,7 @@ def spray(size, seed, kind):
         if kind in KINDS and "fl" in KINDS[kind]:
             _flowers(dc, dh, r, S, KINDS[kind]["fl"], np.asarray(col)[..., 3])
     col = col.resize((size, size), Image.LANCZOS)
-    hgt = hgt.filter(ImageFilter.GaussianBlur(6)).resize((size, size), Image.LANCZOS)
+    hgt = hgt.filter(ImageFilter.GaussianBlur(2.0 if (PHOTO and kind in LEAF_SETS) else 6)).resize((size, size), Image.LANCZOS)
     return np.asarray(col).astype(np.float32) / 255.0, np.asarray(hgt).astype(np.float32) / 255.0
 
 
@@ -167,6 +279,12 @@ def _twig(dc, dh, r, S, kind, x, y, ang):
         else:
             base = np.array([0.38, 0.47, 0.27]) * r.uniform(0.85, 1.12) + r.normal(0, 0.02, 3)
         c = tuple(int(v * 255) for v in np.clip(base, 0, 1)) + (255,)
+        if PHOTO and kind in LEAF_SETS:
+            # 0.2.140: a scanned leaf in its place (the sickle curve's lost; the scans have their own)
+            leaves = scan_leaves(LEAF_SETS[kind])
+            if leaves:
+                stamp(_CANVAS[0], _CANVAS[1], r, leaves[int(r.integers(len(leaves)))], px, py, a + curve * 0.5, L, W, np.clip(base * 1.05, 0, 1))
+                continue
         dc.polygon(poly, fill=c)
         dh.polygon(poly, fill=int(r.uniform(150, 255)))
         # the midrib, lighter
@@ -330,8 +448,12 @@ def leaf_atlas(name, kind, seed):
         rgb = rgb[idx[0], idx[1]]
     # a little tone variation across each leaf
     rgb = rgb * (0.88 + 0.24 * noise(a.shape, 3, seed, wrap=False)[..., None])
-    nrm = normal_from_h(hh, 6.0)
+    nrm = normal_from_h(hh, 3.0 if (PHOTO and kind in LEAF_SETS) else 6.0)
     save(name, rgb, a, nrm)
+    if PHOTO and kind in LEAF_SETS:
+        # the normals at half size (the patch has to stay small; the scans' veins are in the colour)
+        np_ = os.path.join(OUT, name + "_nrm.png")
+        Image.open(np_).resize((a.shape[1] // 2, a.shape[0] // 2), Image.LANCZOS).save(np_)
 
 
 # ---------------------------------------------------------------- bark (tiles both ways; v runs up the trunk)
@@ -529,6 +651,19 @@ def bark_rings(name, seed, base, spacing, contrast):
     h = 1.0 - rings + noise((H, W), (1, 1), seed + 2) * 0.2
     save(name, rgb, None, normal_from_h(h, 4.0))
 
+
+if __name__ == "__main__" and "--leaves" in sys.argv:
+    # 0.2.140: only the leaf atlases that use scans (the seeds are the ones they were drawn with)
+    SEEDS = {"eucalypt": 3, "paperbark": 41, "broad": 61, "camphor": 63, "fig": 67, "brushbox": 69, "banksia": 71, "cottonwood": 73,
+             "lillypilly": 111, "mango": 113, "macadamia": 115, "frangipani": 117, "flame": 119, "bottlebrush": 121, "hooppine": 123,
+             "lantana": 125, "bamboo": 127, "greymangrove": 155, "rivermangrove": 157, "redmangrove": 159, "vine": 167, "almond": 169,
+             "blackbean": 171, "bloodwood": 175, "kapok": 177, "plum": 179}
+    only = [a for a in sys.argv[2:] if not a.startswith("--")]
+    for kd, sd in SEEDS.items():
+        if only and kd not in only: continue
+        leaf_atlas(kd + "_leaf", kd, sd)
+        print("leaf", kd)
+    sys.exit(0)
 
 if __name__ == "__main__":
     import sys as _s

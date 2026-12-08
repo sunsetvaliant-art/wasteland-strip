@@ -2,7 +2,17 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0138, 2026-12-08.
+Newest requests at the top of each section. Last updated: patch 0139, 2026-12-08.
+
+## Asked 2026-12-08: HD trees
+User: "Want to do the foliage and branches and trucks of trees now in hd with a bump map?"
+- [x] (0139: 30 kinds' bark swapped for CC0 photo scans from ambientCG and Poly Haven (ghost gum, scribbly gum,
+  plane, eucalypt, bluegum, pine, palm, cedar, camphor and more), each matched to its kind's old colour, at 1024x2048
+  with a 512x1024 normal map; bamboo, banana and grass tree keep their drawn bark) HD bark with bump maps
+- [ ] (next patch, 0140: the leaves in 26 kinds' sprays are real scanned leaves (ambientCG LeafSets): cut out, laid
+  along each twig, tinted to the kind's colour with the scan's veins and texture kept, and domed for the normal map;
+  fronds, needles and the pinnate kinds stay drawn) HD leaves with bump maps
+- [ ] Far-tree impostors (assets/veg/imp) re-baked from the new bark and leaves
 
 ## Asked 2026-12-08 morning: the grass
 User: "make a new revision of the ghost of Tsushima inspired grass, they are low quality fat blades of grass spread
