@@ -993,6 +993,13 @@
    "date": "2026-12-08",
    "size": 14145280,
    "notes": "Grass rebuilt after Ghost of Tsushima: thin curved blades packed close in natural clumps, and a muted olive lawn and thatch ground that the grass matches instead of lime green"
+  },
+  {
+   "file": "patch_0.2.0_0139.pck",
+   "version": "0.2.139",
+   "date": "2026-12-08",
+   "size": 69738884,
+   "notes": "HD tree bark: 30 kinds of tree now wear real photo-scanned bark (ghost gum, scribbly gum, ironbark, paperbark, pine, palm, mangroves and more) with bump maps, coloured to match each species. HD leaves follow in the next patch."
   }
  ],
  "full": {
