@@ -1007,6 +1007,13 @@
    "date": "2026-12-08",
    "size": 39182232,
    "notes": "HD tree leaves: 26 kinds of tree now carry real scanned leaves (gum, fig, mango, vine, mangroves, kapok and more) with veins, texture and bump maps, tinted to each species. Palms, ferns, pines and feathery-leaved trees keep their drawn fronds."
+  },
+  {
+   "file": "patch_0.2.0_0141.pck",
+   "version": "0.2.141",
+   "date": "2026-12-08",
+   "size": 565204,
+   "notes": "Melee rework: weapons hit less hard (a sledge takes two to the head, three to the body; a wound-up blow to the head still drops one). Left click now alternates a right-hand and left-hand horizontal swing (one swing for one-handed weapons, a baseball swing for two-handed, mirrored); no more right-click aiming. Chops down only at zombies on the ground. Your legs keep walking while you swing. The gunsmith's bench (and the weapon bench) now has every melee weapon and the mods as recipes, including the fire lighter. First person: looking down shows your chest instead of the inside of your collar. Lawns round the houses instead of head-high scrub."
   }
  ],
  "full": {
