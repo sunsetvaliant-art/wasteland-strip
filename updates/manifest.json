@@ -1000,6 +1000,13 @@
    "date": "2026-12-08",
    "size": 69738884,
    "notes": "HD tree bark: 30 kinds of tree now wear real photo-scanned bark (ghost gum, scribbly gum, ironbark, paperbark, pine, palm, mangroves and more) with bump maps, coloured to match each species. HD leaves follow in the next patch."
+  },
+  {
+   "file": "patch_0.2.0_0140.pck",
+   "version": "0.2.140",
+   "date": "2026-12-08",
+   "size": 39182232,
+   "notes": "HD tree leaves: 26 kinds of tree now carry real scanned leaves (gum, fig, mango, vine, mangroves, kapok and more) with veins, texture and bump maps, tinted to each species. Palms, ferns, pines and feathery-leaved trees keep their drawn fronds."
   }
  ],
  "full": {
