@@ -1014,6 +1014,13 @@
    "date": "2026-12-08",
    "size": 565204,
    "notes": "Melee rework: weapons hit less hard (a sledge takes two to the head, three to the body; a wound-up blow to the head still drops one). Left click now alternates a right-hand and left-hand horizontal swing (one swing for one-handed weapons, a baseball swing for two-handed, mirrored); no more right-click aiming. Chops down only at zombies on the ground. Your legs keep walking while you swing. The gunsmith's bench (and the weapon bench) now has every melee weapon and the mods as recipes, including the fire lighter. First person: looking down shows your chest instead of the inside of your collar. Lawns round the houses instead of head-high scrub."
+  },
+  {
+   "file": "patch_0.2.0_0142.pck",
+   "version": "0.2.142",
+   "date": "2026-12-08",
+   "size": 18082856,
+   "notes": "Sky and grass: the blade grass is back as THE grass (the old clumps and card grass now only fill in the distance; lawns round the houses aren't so short). Clouds rebuilt after Guerrilla's Nubis: proper cumulus shapes, grey bases, light through them, no more banding. Cloud caps sit on the island's peaks (Mt Cook and others), streaming off downwind, thickest of a morning and evening. The night sky: 9,000 real stars as sharp points, a high-res Milky Way, the moon bigger with its face showing (and a bug that drew a second moon opposite it is gone). The moon now runs a quick month (full every 8 game days) and lights the ground."
   }
  ],
  "full": {
