@@ -1032,3 +1032,16 @@ From the user's lists and the docs:
   Opacity map and turns it base-left along its long axis, stamp() puts it in place of the drawn leaf polygon in
   _twig (tinted to base, scan luminance kept, a domed height for the normal). Leaf normals written at half size
   (512) to keep the patch down. Same seeds as before, so the spray layouts and cards are unchanged.
+- 0141 melee: Melee.dmg_of() (20 + 55 % over 20) in _land; NPC.melee_hit flag (Melee sets it) makes a zombie's head need
+  125 in one blow by hand (need/killing). Swings: Melee.SIDE / CHOP / JAB / MIRRORED; _next_clip picks the side clip,
+  its "_mir" twin on alternate swings (_side toggles in _play_swing), _chop_wanted() for a chop; _mir_hand puts the
+  weapon on hand_att_l with grip_xf_l. Right-button readying is off (_ready_tick returns). Mirrored clips:
+  scripts/clip_mirror.gd (skeleton-space reflection through the hips' x, L/R swap), Rig.ensure_mirror(clip) adds
+  "<clip>_mir" to the shared pool library. Clip finding: tools/_swingscan.gd (hand paths), tools/_swingview.gd
+  (renders a clip with a stick weapon, MIRROR=1), tools/_legview.gd. Test: tools/_swing141.gd (S141_ONLY, S141_FREEZE).
+- 0141 legs: Rig.legs_under (the player): during an action Rig.locomote picks the clip it would play (_pick_under) and
+  _legs_tick (after anim.advance) poses the leg bones from it, thighs re-based on the walk's hips; skipped for kicks.
+- 0141 benches: Items.MELEE_BENCHES, melee_recipe(), listed_at(); mod recipes "mod_*" with apply "melee_mod" /
+  "melee_recharge" (CraftUI.melee_target picks the weapon). Lawns: Buildings.yard(x, z) (YARD_KINDS, YARD_R 13, FADE
+  9, its own _yq grid) used by veg.gd (grass/scan/small layers) and GrassBlades._build_data (short, green).
+- 0141 first person: player._process moves cam_fp forward/up with the downward look and raises cam_fp.near.

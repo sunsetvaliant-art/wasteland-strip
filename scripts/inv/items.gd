@@ -237,6 +237,21 @@ const RECIPES := {
 	"fuel_bottle_oil": {"out": "fuel_bottle", "needs": {"bottle": 1, "oil_can": 1, "cloth": 1}, "station": "weaponbench", "note": "Engine oil thinned with whatever burns. Not petrol, but it'll do for a rag."},
 	"wire_strip": {"out": "wire", "n": 2, "needs": {"scrap": 1}, "tools": ["pliers"], "station": "weaponbench", "note": "Stripped out of old looms and leads."},
 	"barbed_wire_fence": {"out": "barbed_wire", "n": 2, "needs": {"wire": 4, "scrap": 1}, "tools": ["pliers"], "station": "weaponbench", "note": "Barbs cut from scrap and twisted into the wire. Two coils at a time."},
+	# 0.2.141 (the user couldn't find the fire mod): the mods are on the crafting list too, at the weapon bench and the
+	# gunsmith's. Each goes on the melee weapon in your hands if it takes it (else the next you're carrying that does
+	# and hasn't one in that slot); the weapon bench's own screen (Mod a weapon) still shows them all on the weapon
+	"mod_wire": {"out": "barbed_wire", "apply": "melee_mod", "mod": "wire", "name": "Mod: barbed wire wrap", "needs": {"barbed_wire": 1, "tape": 1}, "tools": ["pliers"], "station": "weaponbench",
+		"note": "Wound tight round the head and taped off. It tears: they bleed, and it hits a bit harder. EDGE slot."},
+	"mod_nails": {"out": "nails", "apply": "melee_mod", "mod": "nails", "name": "Mod: nails through the head", "needs": {"nails": 1}, "tools": ["hammer"], "station": "weaponbench",
+		"note": "A box of nails driven through the head. Tears, and hits a fair bit harder. Wooden weapons only. EDGE slot."},
+	"mod_shock": {"out": "battery_pack", "apply": "melee_mod", "mod": "shock", "name": "Mod: shock pack (electric)", "needs": {"battery_pack": 1, "wire": 1, "tape": 1}, "tools": ["pliers"], "station": "weaponbench",
+		"note": "A battery pack taped to the handle, wired to bared copper round the head. Every hit locks them up and they shake and go over. 30 hits a battery. ELEMENT slot."},
+	"mod_fire": {"out": "lighter", "apply": "melee_mod", "mod": "fire", "name": "Mod: fire lighter (burning)", "needs": {"lighter": 1, "fuel_bottle": 1, "tape": 1}, "tools": ["pliers"], "station": "weaponbench",
+		"note": "A flip lighter taped to the handle, a fuel line up to the head, painted in residue it keeps alight while it's in your hand. Hits burn; a third of the time they catch. 24 hits a fill. ELEMENT slot. (Lighters: kitchens, servos, caravans, zombies' pockets; fuel bottles: made here from bottles and a jerry can.)"},
+	"mod_battery": {"out": "battery_pack", "apply": "melee_recharge", "mod": "shock", "name": "New battery for a shock weapon", "needs": {"battery_pack": 1}, "station": "weaponbench",
+		"note": "Swaps the flat battery on your shock weapon for a fresh one: 30 hits."},
+	"mod_refuel": {"out": "fuel_bottle", "apply": "melee_recharge", "mod": "fire", "name": "Refill a fire weapon", "needs": {"fuel_bottle": 1}, "station": "weaponbench",
+		"note": "Tops the lighter's fuel back up: 24 hits."},
 	"knuckles": {"out": "knuckles", "needs": {"scrap": 1}, "tools": ["gas_torch"], "station": "mech", "note": "Four rings cut out of plate and welded to a bar."},
 	"cane_knife": {"out": "cane_knife", "needs": {"scrap": 2, "cloth": 1}, "tools": ["gas_torch"], "station": "mech", "note": "A cane cutter's knife: a heavy blade with a hook on the end, cut from sheet and ground."},
 	"shovel": {"out": "shovel", "needs": {"scrap": 2, "stick": 1}, "tools": ["hammer"], "station": "farmbench", "note": "A shovel blade beaten out of scrap on a handle. Digs, and the edge bites."},
@@ -267,6 +282,20 @@ const RECIPES := {
 	"sacking": {"out": "cloth", "n": 3, "needs": {"stick": 6}, "station": "farmbench", "note": "Bark and cane fibre woven rough."},
 }
 ## the stations, in the order the crafting window shows them: [key, name, short name]
+## 0.2.141: every melee weapon, and the mods and their parts, can also be made at these (whichever bench they're
+## really made at: a crowbar's a mechanic's job, but the gunsmith's and the weapon bench list it and make it too)
+const MELEE_BENCHES := ["gunbench", "weaponbench"]
+const MOD_PARTS := {"barbed_wire": true, "battery_pack": true, "fuel_bottle": true, "lighter": true}
+static func melee_recipe(rc: Dictionary) -> bool:
+	if str(rc.get("apply", "")).begins_with("melee_"): return true
+	var o := str(rc.get("out", ""))
+	if rc.has("apply"): return false
+	return Melee.is_weapon(o) or MOD_PARTS.has(o)
+## is this recipe on that station's tab
+static func listed_at(id: String, st: String) -> bool:
+	var rc: Dictionary = RECIPES[id]
+	if str(rc.get("station", "")) == st: return true
+	return st in MELEE_BENCHES and melee_recipe(rc)
 const STATIONS := [["", "Anywhere", "ANYWHERE"], ["fire", "a lit campfire", "CAMPFIRE"], ["bench", "a carpenter's bench", "CARPENTER"],
 	["mech", "a mechanic's workstation", "MECHANIC"], ["gunbench", "a gunsmith's bench", "GUNSMITH"], ["farmbench", "a farmer's potting bench", "FARMER"],
 	["weaponbench", "a weapon bench", "WEAPONS"]]

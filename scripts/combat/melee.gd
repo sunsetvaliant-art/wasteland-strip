@@ -97,7 +97,22 @@ const DIR_CLIPS := {
 	"knife": {0: "mx2_torch_stab", 45: "mx2_torch_stab", 90: "mx2_torch_stab", 135: "mx_cross", 180: "mx_cross", 225: "mx_swing_down", 270: "mx_swing_down", 315: "mx_swing_down"},
 	"fists": {0: "mx_hook", 45: "mx_hook", 90: "mx_hook", 135: "mx_cross", 180: "mx_cross", 225: "mx_cross", 270: "mx_hook", 315: "mx_hook"},
 }
-var readying := false            # the right button held: aiming the swing
+## 0.2.141 (the user: "the right click and swipe direction is too complicated"): the left button alternates one
+## horizontal swing with its mirror image (tools/_swingscan.gd, _swingview.gd: the flattest sweep of each kind): a
+## one-handed weapon (and a knife) the axe's sweep, right to left, then the same from the left hand; a two-handed one
+## the baseball swing, left to right, then the other way; fists a hook from either hand. Looking down at the legs (or
+## something crawling) it chops down instead; a spear or pitchfork jabs. [clip, lands (s), wind-up (s), way (deg)]
+const SIDE := {"one": ["mx_swing_side", 0.94, 0.5, 180], "two": ["mx_two_power", 0.75, 0.5, 0], "fists": ["mx_hook", 1.02, 0.4, 180]}
+const CHOP := {"one": ["mx_swing_down", 0.88, 0.5], "two": ["mx_two_down", 0.7, 0.45]}
+const JAB := ["mx2_torch_stab", 0.86, 0.45]
+const JABBERS := {"spear": true, "pitchfork": true}
+const MIRRORED := ["mx_swing_side", "mx_two_power", "mx_hook"]
+var _side := 0                   # 0: the clip as captured; 1: its mirror image (the other hand)
+var _mir_next := false           # the swing being got ready is a mirrored one
+var _mir_hand := false           # the weapon's in the left hand (a mirrored swing, until it's played out)
+var hand_att_l: BoneAttachment3D
+var _rig_done: Rig
+var readying := false            # (0.2.131's right button aiming: gone in 0.2.141, always false)
 var swing_buffer := Vector2.ZERO # where the mouse has put the mark (unit circle, screen: x right, y down)
 var aim_deg := -1                # the way this swing goes (-1: not aimed)
 var _since_swing := 9.0
@@ -143,6 +158,7 @@ var _need_t := 0.0
 func setup(p) -> void:
 	player = p
 	_make_ring()
+
 	if OS.get_environment("MELEE_TEST") != "":
 		get_tree().create_timer(9.0).timeout.connect(_selftest)
 
@@ -252,6 +268,11 @@ func tick(dt: float) -> void:
 	elif rest_t > 0.9:
 		var rate := 16.0 * (0.45 if (hunger < 20.0 or thirst < 20.0) else 1.0)
 		stamina = minf(stamina + dt * rate, 100.0)
+	# 0.2.141: the mirrored swings made, and the legs kept walking under a swing (once the body's there)
+	if _rig_done != player.rig and player.rig and player.rig.anim:
+		_rig_done = player.rig
+		for c in MIRRORED: player.rig.ensure_mirror(c)
+		player.rig.legs_under = true
 	weapon = _pick()
 	_show_weapon()
 	if InputMap.has_action("melee_debug") and Input.is_action_just_pressed("melee_debug"):
@@ -351,6 +372,9 @@ func tick(dt: float) -> void:
 ## moves the mark round the ring instead of turning you, and letting go swings the way it points (if it's moved far
 ## enough: a quarter of the ring)
 func _ready_tick(free: bool, _dt: float) -> void:
+	readying = false
+	if _ring: _ring.visible = false
+	if true: return
 	var can: bool = free and swing < 0.0 and not charging and grab_t <= 0.0 and not TOOL_MENUS.has(hand_tool) and not InteractMenu.blocking()
 	if can and Input.is_action_pressed("aim") and not readying:
 		readying = true
@@ -508,6 +532,7 @@ func _charge_pose(w: Dictionary) -> void:
 	if c.is_empty(): return
 	_pending = c
 	_charge_hold = -1.0
+	_mir_hand = str(c[0]).ends_with("_mir")
 	if player.rig.has_clip(c[0]):
 		var t0: float = float(c[1]) - float(c[2])
 		player.rig.act_seg(c[0], t0, float(c[1]) - 0.12, 0.45, 0.1)
@@ -618,7 +643,7 @@ var debug_edges: Array = []      # (F9 test yard) the edge's path this swing and
 ## Fists: the knuckles of both hands.
 func _edge_points() -> PackedVector3Array:
 	var out := PackedVector3Array()
-	if weapon == "fists" or held == null or hand_att == null or held.get_parent() != hand_att:
+	if weapon == "fists" or held == null or hand_att == null or (held.get_parent() != hand_att and held.get_parent() != hand_att_l):
 		for bn in ["RightHand", "LeftHand"]:
 			out.append(player.rig.bone_pos(bn))
 		return out
@@ -708,11 +733,12 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	if debug_on:
 		player._toast("Hit: %s%s" % [PART_NAMES.get(part, part), "" if _aimed else ""])
 		debug_edges.append([pt, pt, "@" + part])
-	var dmg := float(w.dmg) * randf_range(0.9, 1.15) * (0.5 if _tired else 1.0) * _charge_k
+	var dmg := dmg_of(float(w.dmg)) * randf_range(0.9, 1.15) * (0.5 if _tired else 1.0) * _charge_k
 	var parts := {}
 	if w.blunt:
-		# a blunt thing breaks rather than cuts: spread it so limbs stay on (a sledgehammer still takes a head)
-		parts[part] = dmg * (0.75 if part != "head" else 1.3) if float(w.dmg) < 100.0 else dmg
+		# a blunt thing breaks rather than cuts: spread it so limbs stay on (0.2.141: the sledge too; a wound-up blow
+		# to the head still finishes one)
+		parts[part] = dmg * (0.75 if part != "head" else 1.3)
 		parts["chest" if part != "chest" else "pelvis"] = dmg * 0.25
 	else:
 		parts[part] = dmg * (1.6 if part == "head" else 1.0)
@@ -725,6 +751,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	if sv != Vector3.ZERO: push = (sv * 0.55 + fwd * 0.3 + (mv.normalized() if mv.length() > 0.001 else fwd) * 0.15).normalized()
 	_impact(w, pt, push, n)
 	if w.blunt: n.set("hit_kind", "spiked" if w.get("spikes", false) else "blunt")
+	n.set("melee_hit", true)
 	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k * (0.5 if _tired else 1.0))
 	# 0.2.130: the made ones' extras: electric locks them up where they stand; burning sets them alight
 	if w.has("shock") and is_instance_valid(n) and not n.get("dead"):
@@ -742,6 +769,13 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 		if WeaponMods.use_charge(hs):
 			player._toast("The battery's flat: a new one at the weapon bench" if WeaponMods.mods_of(hs).elem == "shock" else "Out of fuel: refill it at the weapon bench")
 		_wd_frame = -1
+
+## 0.2.141 (the user: "melee weapons are too powerful, I instantly kill a zombie with a sledge hammer"): what a
+## weapon's listed damage comes to: the first 20 as it is, past that a bit over half (a sledgehammer's 130 lands as
+## 80, a machete's 72 as 49, a knife's 34 as 28). With NPC's melee head rule (125 to finish a zombie in one blow) a
+## plain swing to the head never does; a wound-up sledge, axe or pick does
+static func dmg_of(d: float) -> float:
+	return d if d <= 20.0 else 20.0 + (d - 20.0) * 0.55
 
 ## a blue crack of sparks and light where the shock weapon lands
 func _spark(pt: Vector3) -> void:
@@ -976,6 +1010,49 @@ func _swing_opts() -> Array:
 ## 0.2.131: the clip for this swing: the way it was aimed; else low if you're looking at their legs (or at one
 ## crawling); else the next in the combo (right to left, left to right, overhead)
 func _next_clip() -> Array:
+	var cls: String = SWING_CLASS.get(weapon, "one")
+	if cls == "knife": cls = "fists" if weapon == "fists" else "one"
+	_mir_next = false
+	if JABBERS.has(weapon) and player.rig.has_clip(JAB[0]):
+		swing_deg = -1
+		return [JAB[0], JAB[1], JAB[2], "m"]
+	if CHOP.has(cls) and _chop_wanted() and player.rig.has_clip(CHOP[cls][0]):
+		swing_deg = 270
+		return [CHOP[cls][0], CHOP[cls][1], CHOP[cls][2], "l"]
+	if SIDE.has(cls):
+		var b: Array = SIDE[cls]
+		var nm: String = b[0]
+		if _side == 1:
+			player.rig.ensure_mirror(nm)
+			if player.rig.has_clip(nm + "_mir"):
+				nm += "_mir"
+				_mir_next = true
+		if player.rig.has_clip(nm):
+			swing_deg = (180 - int(b[3])) if _mir_next else int(b[3])
+			return [nm, b[1], b[2], "m"]
+	return _next_clip_old()
+
+## 0.2.141: a chop down instead of the swing across: the one in front of you is down or crawling, or there's no one
+## standing in front and you're looking well down (at something on the ground)
+func _chop_wanted() -> bool:
+	var aim := _aim()
+	var fl := Vector2(aim.x, aim.z).normalized()
+	var reach := float(wdef().reach) + 0.8
+	var best = null
+	var bd := 1e9
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead: continue
+		var to: Vector3 = (n as Node3D).global_position - player.global_position
+		var d := Vector2(to.x, to.z).length()
+		if d > reach or d < 0.05 or fl.dot(Vector2(to.x, to.z) / d) < 0.6: continue
+		if d < bd:
+			bd = d
+			best = n
+	if best != null:
+		return bool(best.get("crawler")) or float(best.get("down_t")) > 0.0
+	return asin(clampf(aim.y, -1.0, 1.0)) < -0.75
+
+func _next_clip_old() -> Array:
 	var opts: Array = _swing_opts()
 	if opts.is_empty(): return []
 	var cls: String = SWING_CLASS.get(weapon, "one")
@@ -998,6 +1075,9 @@ func _play_swing(w: Dictionary) -> bool:
 	_pending = []
 	if c.is_empty(): return false
 	_swing_n += 1
+	# 0.2.141: the next one comes from the other side (a chop or a jab doesn't change sides)
+	_mir_hand = str(c[0]).ends_with("_mir")
+	if str(c[3]) == "m" and not JABBERS.has(weapon): _side = 1 - _side
 	if swing_deg == 0 or swing_deg == 180: _last_side = swing_deg
 	_arc_key = weapon + ":" + str(c[0])
 	if not player.rig.has_clip(c[0]): return false
@@ -1022,6 +1102,14 @@ static func grip_xf(rig: Rig) -> Transform3D:
 	var k: float = 1.0 / maxf(sk.global_transform.basis.get_scale().x, 0.001)
 	var t := Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * k), rest.origin + Vector3(-0.085, -0.03, 0.02) * k)
 	return rest.affine_inverse() * t
+
+## 0.2.141: the grip mirrored into the left hand (for the mirrored swings)
+static func grip_xf_l(rig: Rig) -> Transform3D:
+	var sk := rig.skel
+	var rr: Transform3D = sk.get_bone_global_rest(rig.bone("RightHand"))
+	var lr: Transform3D = sk.get_bone_global_rest(rig.bone("LeftHand"))
+	var cx: float = sk.get_bone_global_rest(rig.bone("Hips")).origin.x
+	return lr.affine_inverse() * ClipMirror.mirror_xf(rr * grip_xf(rig), cx)
 
 func _shove(n, dir: Vector3, speed: float, stun: float, parts: Dictionary, down := true) -> void:
 	n.take_hit(parts, dir, n.global_position + Vector3(0, 1.1, 0), 4.0, player)
@@ -1183,16 +1271,24 @@ func _show_weapon() -> void:
 	# in the hand: always in shoulder view, and in first person while the body's swinging (the arm comes through in
 	# front of you); at rest in first person it's the weapon held up in view, as before
 	var in_hand: bool = player.rig.has_clip("mx_swing_side") and (not player.first_person or (swing >= 0.0 and _body_clip) or player.rig.action.begins_with("mx_"))
+	# 0.2.141: a mirrored swing's played out (or there's none): back in the right hand
+	if _mir_hand and swing < 0.0 and not charging and not player.rig.action.ends_with("_mir"): _mir_hand = false
 	if in_hand:
 		if hand_att == null or not is_instance_valid(hand_att):
 			hand_att = BoneAttachment3D.new()
 			hand_att.name = "MeleeHand"
 			player.rig.skel.add_child(hand_att)
 			hand_att.bone_idx = player.rig.bone("RightHand")
-		if held.get_parent() != hand_att:
+		if hand_att_l == null or not is_instance_valid(hand_att_l):
+			hand_att_l = BoneAttachment3D.new()
+			hand_att_l.name = "MeleeHandL"
+			player.rig.skel.add_child(hand_att_l)
+			hand_att_l.bone_idx = player.rig.bone("LeftHand")
+		var att: BoneAttachment3D = hand_att_l if _mir_hand else hand_att
+		if held.get_parent() != att:
 			held.get_parent().remove_child(held)
-			hand_att.add_child(held)
-		held.transform = grip_xf(player.rig)
+			att.add_child(held)
+		held.transform = grip_xf_l(player.rig) if _mir_hand else grip_xf(player.rig)
 		return
 	if held.get_parent() != player.head:
 		held.get_parent().remove_child(held)

@@ -564,8 +564,13 @@ var air_t := 0.0
 var _fall_v := 0.0
 func _process(dt: float) -> void:
 	if first_person and vehicle == null and rig and not dead:
-		# eyes: just in front of the head bone, so looking down shows your own body
-		cam_fp.global_position = rig.head_position() + global_transform.basis * Vector3(0, 0.07, -0.11)
+		# eyes: just in front of the head bone, so looking down shows your own body. 0.2.141 (the user: looking straight
+		# down showed the inside of the collar, "the player's back down to the waist"): looking down the eyes come
+		# forward and up out over the chest, the way a real neck bends (the "true first person" fix: an offset forward
+		# with the downward look), and anything within a hand's width of them (the collar, the shoulders) isn't drawn
+		var dn := clampf(-pitch / 1.25, 0.0, 1.0)
+		cam_fp.global_position = rig.head_position() + Basis(Vector3.UP, yaw) * Vector3(0, 0.07 + 0.05 * dn, -0.11 - 0.16 * dn)
+		cam_fp.near = lerpf(0.03, 0.17, smoothstep(0.15, 0.7, dn))
 	inv.tick(dt)
 	_hold_gun(dt)
 	_update_interact()

@@ -248,10 +248,12 @@ func menu(p) -> Array:
 	match kind:
 		"bench", "mech", "gunbench", "farmbench":
 			out.append(["Use the " + NAMES[kind].to_lower(), func(): _craft(p), true, ""])
+			# 0.2.141: the gunsmith's does melee weapons and their mods too
+			if kind == "gunbench": out.append(["Mod a melee weapon", func(): _weapon_bench(p), true, ""])
 		"weaponbench":
 			# 0.2.135: the mods go on at its own screen; the parts for them are made on its crafting tab
 			out.append(["Mod a weapon", func(): _weapon_bench(p), true, ""])
-			out.append(["Make parts (batteries, fuel, wire)", func(): _craft(p), true, ""])
+			out.append(["Make weapons, mods and parts", func(): _craft(p), true, ""])
 		"fire":
 			if lit():
 				out.append(["Cook", func(): _craft(p), true, ""])

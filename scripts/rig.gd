@@ -272,8 +272,10 @@ func _process(dt: float) -> void:
 				if mods.body == null and get_parent() is CollisionObject3D: mods.body = get_parent()
 			var every := 1 if d2 < 1225.0 else (2 if d2 < 6400.0 else 4)
 			if every > 1 and (Engine.get_process_frames() + _anim_ph) % every != 0: return
+		var adv := _anim_acc
 		anim.advance(_anim_acc)
 		_anim_acc = 0.0
+		if legs_under: _legs_tick(adv)
 		if _head_hidden and head_bone >= 0:
 			skel.set_bone_pose_scale(head_bone, Vector3.ONE * 0.001)
 
@@ -405,6 +407,13 @@ func tint(c: Color, rough := 0.9) -> void:
 				tint_mat_cache[src] = t
 			m.set_surface_override_material(s, tint_mat_cache[src])
 
+## 0.2.141: the clip's mirror image as "<clip>_mir" (ClipMirror), made once and kept with the shared clips
+func ensure_mirror(n: String) -> void:
+	if not has_clip(n) or has_clip(n + "_mir"): return
+	var lib := anim.get_animation_library("pool")
+	if lib == null: return
+	lib.add_animation(n + "_mir", ClipMirror.build(anim.get_animation("pool/" + n), skel, n + "_mir"))
+
 func has_clip(n: String) -> bool:
 	return anim.has_animation("pool/" + n)
 
@@ -424,6 +433,10 @@ func _switch(n: String, blend: float, speed: float) -> void:
 		mods.begin_blend(blend)
 	else:
 		anim.play("pool/" + n, blend, speed)
+	# 0.2.141: out of a swing into the walk the legs were already doing: carry on from where they'd got to
+	if legs_under and n == _under_clip and _under_w > 0.3:
+		anim.seek(_under_t, true)
+		_under_w = 0.0
 
 ## speed in m/s: 0 idle, ~1.6 walk, ~5.8 run (old callers; uses the unarmed set)
 func set_motion(speed: float) -> void:
@@ -440,6 +453,7 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 	var st: Dictionary = SETS.get(set_name, SETS.unarmed)
 	if action != "":
 		mods.hip_yaw = lerpf(mods.hip_yaw, 0.0, 0.2)
+		if legs_under: _pick_under(st, speed, crouch, move_angle)
 		return
 	var back: bool = abs(move_angle) > deg_to_rad(110.0) and speed > 0.3
 	var hip := 0.0
@@ -462,6 +476,69 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 		play(st.jog, 0.3, dir * clamp(speed / float(st.jog_speed), 0.6, 1.5))
 	else:
 		play(st.run, 0.3, dir * clamp(speed / float(st.run_speed), 0.6, 1.5))
+
+## 0.2.141 (the user: "when you attack and move, the legs are fixed as per the attack animation"): with legs_under
+## on (the player), a one-shot played while you're moving keeps the legs walking: the walk (jog, run, crouched walk)
+## goes on underneath at its own pace, and from the hips down the body's posed from it, the thighs turned to the walk's
+## hips rather than the swing's (so a swing's twist doesn't drag the feet round). Kicks keep their own legs.
+var legs_under := false
+var _under_clip := ""
+var _under_speed := 0.0
+var _under_t := 0.0
+var _under_w := 0.0
+static var _under_tracks := {}       # clip -> {bone: rotation track}
+const LEG_BONES := ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes", "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"]
+
+func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) -> void:
+	var back: bool = abs(move_angle) > deg_to_rad(110.0) and speed > 0.3
+	var dir := -1.0 if back else 1.0
+	var c := ""
+	var sp := 0.0
+	if airborne or speed < 0.25:
+		c = ""
+	elif crouch:
+		c = st.get("crouch_walk", st.walk)
+		sp = dir * clampf(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6)
+	elif speed < float(st.walk_speed) * 1.9:
+		c = st.walk
+		sp = dir * clampf(speed / float(st.walk_speed), 0.4, 1.7)
+	elif st.has("jog") and speed < float(st.jog_speed) * 1.4:
+		c = st.jog
+		sp = dir * clampf(speed / float(st.jog_speed), 0.6, 1.5)
+	else:
+		c = st.run
+		sp = dir * clampf(speed / float(st.run_speed), 0.6, 1.5)
+	if c != "" and not has_clip(c): c = ""
+	if c != "":
+		if c != _under_clip and _under_w <= 0.01: _under_t = 0.0
+		_under_clip = c
+	_under_speed = sp if c != "" else 0.0
+	if c == "": _under_target = 0.0
+	else: _under_target = 1.0
+var _under_target := 0.0
+
+func _legs_tick(dt: float) -> void:
+	var on := legs_under and action != "" and not action.contains("kick")
+	_under_w = move_toward(_under_w, _under_target if on else 0.0, dt * 6.0)
+	if not on: _under_target = 0.0
+	if _under_w <= 0.0 or _under_clip == "" or not has_clip(_under_clip): return
+	var a := anim.get_animation("pool/" + _under_clip)
+	_under_t = fposmod(_under_t + dt * _under_speed, maxf(a.length, 0.01))
+	var tr: Dictionary = _under_tracks.get(_under_clip, {})
+	if tr.is_empty():
+		var tt: Array = ClipMirror.tracks(a, skel)
+		tr = tt[0]
+		_under_tracks[_under_clip] = tr
+	var hips := bone("Hips")
+	if hips < 0 or not tr.has(hips): return
+	var q_lh: Quaternion = a.rotation_track_interpolate(tr[hips], _under_t)
+	var q_ah: Quaternion = skel.get_bone_pose_rotation(hips)
+	for nm in LEG_BONES:
+		var b := bone(nm)
+		if b < 0 or not tr.has(b): continue
+		var q: Quaternion = a.rotation_track_interpolate(tr[b], _under_t)
+		if nm.ends_with("UpperLeg"): q = q_ah.inverse() * q_lh * q
+		skel.set_bone_pose_rotation(b, skel.get_bone_pose_rotation(b).slerp(q.normalized(), _under_w))
 
 ## A one-shot clip (attack, reload, scream): plays once, then locomotion takes over again
 func act(clip: String, speed := 1.0, blend := 0.2) -> float:

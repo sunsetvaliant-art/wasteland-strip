@@ -231,6 +231,13 @@ func _build_data(origin: Vector2) -> void:
 			if k > 0.0 and roads and roads.has_method("on_road") and roads.on_road(x, z): k = 0.0
 			# (none through the slabs, floors, car parks and yards: the buildings' lots)
 			if k > 0.0 and Buildings.blocked(x, z, 0.5): k = 0.0
+			# 0.2.141: round the houses it's a mown lawn: short, thick and green
+			if k > 0.0:
+				var yd := Buildings.yard(x, z)
+				if yd > 0.0:
+					tl = lerpf(tl, 0.42, yd)
+					dr = lerpf(dr, 0.1, yd)
+					k = lerpf(k, maxf(k, 0.85), yd)
 			dens[j * G + i] = k; tall[j * G + i] = tl; dry[j * G + i] = dr
 	for j in N:
 		for i in N:

@@ -1126,9 +1126,12 @@ const MASS := 72.0
 const BALANCE := 2.2
 var balance := BALANCE
 
+var melee_hit := false           # 0.2.141: the blow being taken is a hand-to-hand one (Melee._land sets it)
 func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, attacker: Node, impulse := -1.0) -> void:
 	var blunt := hit_kind == "blunt" or hit_kind == "spiked"
 	var spiked := hit_kind == "spiked"
+	var by_hand := melee_hit
+	melee_hit = false
 	hit_kind = ""
 	if dead:
 		return
@@ -1145,7 +1148,7 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		var dmg: float = parts[part]
 		total += dmg
 		var need: float = SEVER_AT.get(part, 1e9)
-		if kind == "zombie" and part == "head": need = 70.0
+		if kind == "zombie" and part == "head": need = 125.0 if by_hand else 70.0
 		# 0.2.119: limbs wear through: every blow to the same part counts toward taking it off (a blade all of it, a
 		# blunt thing a third: it breaks before it comes away), so three or four machete hits on one arm have it off
 		wear[part] = float(wear.get(part, 0.0)) + dmg * ((0.5 if spiked else 0.35) if blunt else 1.0)
@@ -1154,7 +1157,8 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		var one := need * (2.5 if blunt and part != "head" else 1.0)
 		if (dmg >= one or worn) and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
 			cuts.append(part)
-		if part == "head" and dmg >= (60.0 if kind == "zombie" else 40.0):
+		# (0.2.141: by hand a zombie's head takes 125 in one blow to finish it: a wound-up heavy one; bullets as before)
+		if part == "head" and dmg >= ((125.0 if by_hand else 60.0) if kind == "zombie" else 40.0):
 			killing = true
 	# 0.2.133 (the user: a sledgehammer to the middle should stagger it, not kill it): a blunt blow to a zombie's body
 	# or limbs takes at most 40 % of what it had; the head's still the way to finish one

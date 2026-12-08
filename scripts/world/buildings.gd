@@ -22,6 +22,13 @@ var towns: Array = []
 var lots_ver := ""                 # which lot list this is: a save made on a different one doesn't apply
 var cells := {}                    # Vector2i -> [lot indices]
 var _q := {}                       # Vector2i (50 m) -> [lot indices] for blocked()
+var _yq := {}                      # 0.2.141: Vector2i (50 m) -> [house lot indices] for yard()
+## 0.2.141 (the user: head-high scrub round the houses where you'd expect lawns): a house's yard is mown out to
+## YARD_R from its walls, going back to the bush over YARD_FADE more
+const YARD_KINDS := {"qlder": true, "cottage": true, "brick": true, "two_storey": true, "motel": true, "shop": true, "pub": true,
+	"church": true, "post": true, "police": true, "hospital": true, "school": true, "club": true}
+const YARD_R := 13.0
+const YARD_FADE := 9.0
 var full := {}                     # lot index -> Node3D
 var lod := {}                      # cell -> MeshInstance3D (or null while queued)
 var _floor := {}                   # lot index -> floor height (cached)
@@ -66,8 +73,33 @@ func setup(m) -> void:
 				var k := Vector2i(gx, gz)
 				if not _q.has(k): _q[k] = []
 				_q[k].append(i)
+		if YARD_KINDS.has(str(l[0])):
+			var ry := r - 6.0 + YARD_R + YARD_FADE
+			for gx in range(floori((float(l[1]) - ry) / 50.0), floori((float(l[1]) + ry) / 50.0) + 1):
+				for gz in range(floori((float(l[2]) - ry) / 50.0), floori((float(l[2]) + ry) / 50.0) + 1):
+					var ky := Vector2i(gx, gz)
+					if not _yq.has(ky): _yq[ky] = []
+					_yq[ky].append(i)
 	print("BUILDINGS ", lots.size())
 	if main and main.terrain: _car_parks(main.terrain.data)
+
+## 0.2.141: how much (x, z) is someone's mown yard: 1 within YARD_R of a house's (or a shop's, a pub's) walls, down
+## to 0 YARD_FADE further out. (Safe off the main thread: it only reads.)
+static func yard(x: float, z: float) -> float:
+	if inst == null: return 0.0
+	var k := Vector2i(floori(x / 50.0), floori(z / 50.0))
+	var best := 0.0
+	for i in inst._yq.get(k, []):
+		var l: Array = inst.lots[i]
+		var yaw := float(l[3])
+		var dx := x - float(l[1])
+		var dz := z - float(l[2])
+		var lx := absf(dx * cos(yaw) - dz * sin(yaw)) - float(l[4]) * 0.5
+		var lz := absf(dx * sin(yaw) + dz * cos(yaw)) - float(l[5]) * 0.5
+		var d := Vector2(maxf(lx, 0.0), maxf(lz, 0.0)).length()
+		best = maxf(best, 1.0 - clampf((d - YARD_R) / YARD_FADE, 0.0, 1.0))
+		if best >= 1.0: break
+	return best
 
 ## Is (x, z) on a building's lot (within pad metres of its walls)?
 static func blocked(x: float, z: float, pad := 0.0) -> bool:

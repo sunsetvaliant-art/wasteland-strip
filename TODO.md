@@ -2,7 +2,41 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0140, 2026-12-08.
+Newest requests at the top of each section. Last updated: patch 0141, 2026-12-08.
+
+## Asked 2026-12-08 evening: melee balance, simpler swings, the gun bench, first person, lawns
+User: "Melee weapons are too powerful, and I cant seem to find the flame weapon mod. Can you make the gun workbench
+also have all of the recipes for the melee weapons and elemental + physical mods... I instantly kill a zombie with a
+sledge hammer. Also can we just have the left click of a melee weapon just alternate between a left and right hand
+horizontal swing... one for one hand and one for two hand and just mirror them... The right click and swipe direction
+is too complicated... is it possible to have the legs still animated walking of the player during an attack
+animation?... I look straight down in first person and I can see the player back down to their waist... Is there a
+good rigged player and animations set... the new grass looks wicked... head high untamed grass or scrub/bush around
+houses... you might expect there to be lawns"
+- [x] (0141: a weapon's listed damage now lands as the first 20 plus 55 % of the rest (sledge 130 -> 80, machete 72 ->
+  49, knife 34 -> 28), the sledge no longer skips the blunt spread, and by hand a zombie's head needs 125 in one blow
+  to finish it (bullets unchanged): a plain sledge swing to the head takes two, to the body three; a wound-up one to
+  the head still drops it) Melee toned down, no more one-hit sledge kills
+- [x] (0141: the gunsmith's bench and the weapon bench list every melee weapon recipe and the mods as recipes: "Mod:
+  fire lighter (burning)", shock pack, barbed wire, nails, new battery, refill fuel. A mod goes on the weapon in your
+  hands (else the next carried one that takes it); the gunsmith's bench also has "Mod a melee weapon") Melee + mods at
+  the gun bench
+- [x] (0141: the left button alternates one horizontal swing with its mirror image, the weapon changing hands with it:
+  one-handed weapons and knives the flattest sweep in the Mixamo set (mx_swing_side), two-handed the baseball swing
+  (mx_two_power), fists a hook; mirrored clips are built in game from the originals (scripts/clip_mirror.gd). The
+  right-button aiming ring and the mouse-flick direction are gone. It chops down only at someone down or crawling (or
+  looking well down at nothing); spears and pitchforks jab) Alternating left/right swings
+- [x] (0141: while you move, a swing plays from the hips up and the walk / jog / run / crouch-walk carries on in the
+  legs, thighs turned to the walk's hips; kicks keep their own legs) Legs keep walking during attacks
+- [x] (0141: looking down in first person the eyes come forward and up over the chest and the near clip opens out, so
+  you see your chest and legs, not the inside of your collar) First person looking down
+- [x] (0141: round houses, shops and pubs the yard is mown out to 13 m from the walls (fading back to the bush over
+  9 m): the grass blades go short, green and thick, the tall grass cards and clumps and the tussocks are left out, the
+  odd garden shrub kept low) Lawns round the houses
+- [ ] A better player rig and animation set (researched in chat, 0141): options are Quaternius' Universal Animation
+  Library 1 + 2 (CC0, 250+ clips on one humanoid rig, Godot-ready), MPFB/MakeHuman for a realistic body (CC0 output),
+  or a Meshy body re-rigged through Mixamo. Waiting on the user's pick
+- [ ] Hand-off of the weapon between hands mid-swing is a snap (third person); a blend would be nicer
 
 ## Asked 2026-12-08: HD trees
 User: "Want to do the foliage and branches and trucks of trees now in hd with a bump map?"

@@ -983,6 +983,17 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 				continue
 			if Buildings.blocked(x, z, {"tree": 3.0, "small": 0.8, "grass": 0.0, "scan": 0.0, "cane": 1.5}[layer]):
 				continue
+			# 0.2.141 (the user: head-high grass and scrub round the houses where you'd expect lawns): the yards are
+			# mown (the blade carpet is the lawn there): no tall clumps or cards, only the odd garden shrub; the bush
+			# comes back past the yard's edge, raggedly
+			if layer == "grass" or layer == "scan" or layer == "small":
+				var yd := Buildings.yard(x, z)
+				if yd > 0.0:
+					if layer == "small":
+						if rng.randf() < yd * (0.6 if kind in ["lomandra0", "brushshrub0", "bottlebrush0"] else 0.97): continue
+						if kind == "brushshrub0": sc = minf(sc, 0.8)
+					elif not kind.begins_with("_litter") and rng.randf() < yd * 0.97: continue
+					elif kind == "_card": sc *= lerpf(1.0, 0.45, yd)
 			if GroundKey.hard(x, z):          # paved or gravelled in the ground key: nothing grows there
 				continue
 			if Streets.hard(x, z):            # footpaths, kerbs, car parks, driveways

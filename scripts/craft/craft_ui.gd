@@ -248,7 +248,7 @@ func _tab(t: int) -> void:
 		var here := _here(st)
 		var n := 0
 		for id in Items.RECIPES:
-			if str(Items.RECIPES[id].get("station", "")) == st: n += 1
+			if Items.listed_at(id, st): n += 1
 		b.text = "%s  %s\n%d to make" % ["●" if here else "○", Items.STATIONS[i][2], n]
 		b.button_pressed = i == t
 		var on := i == t
@@ -266,7 +266,7 @@ func _fill() -> void:
 	ids.clear()
 	var st: String = Items.STATIONS[tab][0]
 	for id in Items.RECIPES:
-		if str(Items.RECIPES[id].get("station", "")) == st: ids.append(id)
+		if Items.listed_at(id, st): ids.append(id)
 	# the ones you can make first
 	ids.sort_custom(func(a, b): return int(_can(Items.RECIPES[a])) > int(_can(Items.RECIPES[b])))
 	for id in ids:
@@ -335,7 +335,12 @@ func _select(id: String) -> void:
 	d_icon.texture = _icon(str(rc.out))
 	d_name.text = _title(rc)
 	d_sub.text = ("makes %d" % n) if n > 1 else "makes one"
-	if rc.has("apply"):
+	if str(rc.get("apply", "")).begins_with("melee_"):
+		var g2 = _target(rc)
+		if g2 != null: d_sub.text = "goes on your %s" % WeaponMods.label(g2)
+		elif rc.apply == "melee_recharge": d_sub.text = "needs a weapon with a %s on it" % ("shock pack" if rc.mod == "shock" else "fire lighter")
+		else: d_sub.text = "needs a melee weapon that takes it (in your hands or carried)"
+	elif rc.has("apply"):
 		var g = _target(rc)
 		d_sub.text = ("goes on your %s" % g.def.get("name", g.key)) if g else "needs a gun without a torch on it"
 	d_note.text = str(rc.get("note", ""))
@@ -357,6 +362,14 @@ func _select(id: String) -> void:
 		var nm := ""
 		for s in Items.STATIONS:
 			if s[0] == st: nm = s[1]
+		# 0.2.141: weapons and mods can be made at the gunsmith's or the weapon bench as well
+		if Items.melee_recipe(rc) and not here:
+			for mb in Items.MELEE_BENCHES:
+				if _here(mb):
+					here = true
+					for s2 in Items.STATIONS:
+						if s2[0] == mb: nm = s2[1]
+			if not here: nm += " (or a gunsmith's bench / weapon bench)"
 		var l := Label.new()
 		l.text = ("at %s" % nm) if here else ("needs %s  (build one with M)" % nm)
 		l.add_theme_color_override("font_color", OK_COL if here or Settings.creative() else NO_COL)
@@ -406,7 +419,36 @@ func _title(rc: Dictionary) -> String:
 func _target(rc: Dictionary):
 	match str(rc.get("apply", "")):
 		"gun_torch": return player.torch_target()
+		"melee_mod", "melee_recharge": return melee_target(rc)
 	return null
+
+## 0.2.141: the melee weapon a mod recipe goes on: the one in your hands first, then the hand slots, then your bags;
+## one without anything in that slot before one that has (it'd be swapped)
+func melee_target(rc: Dictionary):
+	var ws: Array = []
+	var hs = player.melee.held_stack() if player.get("melee") else null
+	if hs != null: ws.append(hs)
+	for sl in ["primary", "secondary"]:
+		var s = player.inv.equip.get(sl)
+		if s != null and Melee.is_weapon(str(s.id)) and not ws.has(s): ws.append(s)
+	for pair in player.inv.grids():
+		for s in (pair[1] as Dictionary).items:
+			if Melee.is_weapon(str(s.id)) and not ws.has(s): ws.append(s)
+	var mod := str(rc.mod)
+	if rc.apply == "melee_recharge":
+		for s in ws:
+			var m: Dictionary = WeaponMods.mods_of(s)
+			if str(m.get("elem", "")) == mod and int(m.get("charge", 0)) < int(WeaponMods.MODS[mod].charges): return s
+		return null
+	var slot: String = WeaponMods.MODS[mod].slot
+	var second = null
+	for s in ws:
+		if WeaponMods.why_not(str(s.id), mod) != "": continue
+		var m2: Dictionary = WeaponMods.mods_of(s)
+		if str(m2.get(slot, "")) == mod: continue
+		if not m2.has(slot): return s
+		if second == null: second = s
+	return second
 
 func _can(rc: Dictionary) -> bool:
 	if rc.has("apply") and _target(rc) == null: return false
@@ -415,7 +457,11 @@ func _can(rc: Dictionary) -> bool:
 		if player.inv.count(k) < int(rc.needs[k]): return false
 	for t in rc.get("tools", []):
 		if player.inv.count(t) < 1: return false
-	if rc.has("station") and not _here(str(rc.station)): return false
+	if rc.has("station") and not _here(str(rc.station)):
+		var ok := false
+		if Items.melee_recipe(rc):
+			for mb in Items.MELEE_BENCHES: ok = ok or _here(mb)
+		if not ok: return false
 	return true
 
 func _make(times: int) -> void:
@@ -430,6 +476,16 @@ func _make(times: int) -> void:
 		if rc.has("apply"):
 			match str(rc.apply):
 				"gun_torch": player.tape_torch(_target(rc))
+				"melee_mod":
+					var mw = _target(rc)
+					WeaponMods.fit(mw, str(rc.mod))
+					player.inv.changed.emit()
+					player._toast("Fitted: %s" % WeaponMods.label(mw))
+				"melee_recharge":
+					var mw2 = _target(rc)
+					WeaponMods.recharge(mw2)
+					player.inv.changed.emit()
+					player._toast("Good as new: %s" % WeaponMods.label(mw2))
 			made += 1
 			continue
 		var s := Items.fresh(rc.out, int(rc.get("n", 1)))
