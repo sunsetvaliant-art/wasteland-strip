@@ -50,9 +50,9 @@ func _run() -> void:
 			for k in OS.get_environment("MODS").split(","):
 				if WeaponMods.why_not(ids[i], k) == "": mods[WeaponMods.MODS[k].slot] = k
 			if mods.has("elem"): mods["charge"] = 5
-		var m := Melee._model(ids[i], mods)
+		var m := Melee._model(ids[i], mods, OS.get_environment("LIT") != "")
 		sv.add_child(m)
-		for f in 4: await get_tree().process_frame
+		for f in (40 if OS.get_environment("LIT") != "" else 4): await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var img := sv.get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)

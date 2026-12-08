@@ -260,6 +260,7 @@ func tick(dt: float) -> void:
 	if debug_on: _debug_draw(dt)
 	var free: bool = not player.armed() and player.carried == null and player.vehicle == null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BaseBuild.busy
 	_since_swing += dt
+	_ignite_tick(dt)
 	_nudge *= exp(-dt * 6.0)          # (the last sixth of a second or so of mouse movement)
 	_ready_tick(free, dt)
 	# 0.2.131: pressed in the last 0.15 s of a swing, the next one's queued (earlier than that it's ignored: you can't
@@ -429,6 +430,47 @@ func _draw_ring() -> void:
 		_ring.draw_line(c - d2 * R * 0.8, c + d2 * R * 0.8, Color(0.95, 0.65, 0.2, 0.9), 4.0)
 		_ring.draw_colored_polygon(PackedVector2Array([c + d2 * R, c + d2 * R * 0.7 + Vector2(-d2.y, d2.x) * 12.0, c + d2 * R * 0.7 - Vector2(-d2.y, d2.x) * 12.0]), Color(0.95, 0.65, 0.2, 0.9))
 	_ring.draw_circle(c + swing_buffer * R, 5.0, Color(1, 1, 1, 0.9) if on else Color(1, 1, 1, 0.5))
+
+var _ignite_t := 0.0
+var _light_at: Array = []
+var _click_done := true
+var _burn: AudioStreamPlayer3D
+func _ignite_tick(dt: float) -> void:
+	if _light_at.is_empty() or held == null: return
+	if not _click_done:
+		_click_done = true
+		_snd_mod("lighter_click", held.global_position, -6.0)
+	_ignite_t += dt
+	if _ignite_t >= float(_light_at[0]):
+		_light_at.pop_front()
+		var first := _light_at.size() == 1
+		for n in held.find_children("*", "Node3D", true, false):
+			if not (n.name == "PilotFlame" if first else n.name == "ModFlames"): continue
+			for c in n.get_children():
+				if c is CPUParticles3D: (c as CPUParticles3D).emitting = true
+				if c is FlickerLight: (c as FlickerLight).on = true
+		if not first:
+			_snd_mod("ignite", held.global_position, -4.0)
+			if _burn == null or not is_instance_valid(_burn):
+				_burn = AudioStreamPlayer3D.new()
+				_burn.stream = load("res://assets/audio/mods/burn_loop.ogg")
+				(_burn.stream as AudioStreamOggVorbis).loop = true
+				_burn.volume_db = -16.0
+				_burn.unit_size = 2.0
+				held.add_child(_burn)
+				_burn.play()
+
+static var _mod_snd := {}
+func _snd_mod(nm: String, pos: Vector3, vol := 0.0) -> void:
+	if not _mod_snd.has(nm): _mod_snd[nm] = load("res://assets/audio/mods/%s.ogg" % nm)
+	var a := AudioStreamPlayer3D.new()
+	a.stream = _mod_snd[nm]
+	a.volume_db = vol
+	a.unit_size = 4.0
+	player.get_tree().current_scene.add_child(a)
+	a.global_position = pos
+	a.play()
+	a.finished.connect(a.queue_free)
 
 func _spend(a: float) -> void:
 	if not Settings.creative(): stamina = maxf(stamina - a, 0.0)
@@ -686,7 +728,9 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k * (0.5 if _tired else 1.0))
 	# 0.2.130: the made ones' extras: electric locks them up where they stand; burning sets them alight
 	if w.has("shock") and is_instance_valid(n) and not n.get("dead"):
-		n.stagger = maxf(float(n.stagger), float(w.shock))
+		# 0.2.137: it locks up and shakes (its powered body), then goes over (NPC.electrocute)
+		if n.has_method("electrocute"): n.electrocute(float(w.shock))
+		else: n.stagger = maxf(float(n.stagger), float(w.shock))
 		_spark(pt)
 	if w.has("burn") and is_instance_valid(n) and randf() < float(w.burn):
 		Fire.light(n.get_parent(), n.global_position, player)
@@ -696,7 +740,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	var hs = held_stack()
 	if hs != null and (w.has("shock") or w.has("burn")) and WeaponMods.mods_of(hs).has("elem"):
 		if WeaponMods.use_charge(hs):
-			player._toast("The battery's flat: a new one at the weapon bench" if WeaponMods.mods_of(hs).elem == "shock" else "The rag's burnt out: a new one at the weapon bench")
+			player._toast("The battery's flat: a new one at the weapon bench" if WeaponMods.mods_of(hs).elem == "shock" else "Out of fuel: refill it at the weapon bench")
 		_wd_frame = -1
 
 ## a blue crack of sparks and light where the shock weapon lands
@@ -1127,7 +1171,13 @@ func _show_weapon() -> void:
 			held.queue_free()
 			held = null
 		if want != "":
-			held = _model(want, hm)
+			held = _model(want, hm, false)
+			_light_at = []
+			if held.find_child("ModFlames", true, false) != null:
+				# 0.2.137: it comes out cold: the lid's flicked (click), the lighter catches, then the residue goes up
+				_ignite_t = 0.0
+				_light_at = [0.18, 0.45]
+				_click_done = false
 			player.head.add_child(held)
 	if held == null: return
 	# in the hand: always in shoulder view, and in first person while the body's swinging (the arm comes through in
@@ -1226,7 +1276,7 @@ static func _cyl(n: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> vo
 	mi.transform = Transform3D(basis, (a + b) * 0.5)
 	n.add_child(mi)
 
-static func _model(id: String, mods := {}) -> Node3D:
+static func _model(id: String, mods := {}, lit := false) -> Node3D:
 	var root := Node3D.new()
 	var L: float = LEN.get(id, 0.5)
 	var mp: String = MODELS.get(id, str(Items.def(id).get("model", "")))
@@ -1282,48 +1332,12 @@ static func _model(id: String, mods := {}) -> Node3D:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 0.2.130: the burning one: fuel-soaked rag round the blade, alight
+	# (0.2.137: the HD flames, and only alight in your hand)
 	if WEAPONS.has(id) and WEAPONS[id].has("burn"):
-		add_flames(root, Vector3(0, 0, -L * 0.62), L * 0.28)
+		WeaponMods.flames(root, Vector3(0, 0, -L * 0.62), L * 0.28, 0.02, lit)
 	# 0.2.135: what's been done to it at the weapon bench
-	WeaponMods.decorate(root, id, mods)
+	WeaponMods.decorate(root, id, mods, lit)
 	return root
-
-## flames up a length of the weapon (the burning ones), centred at, half that long either way along it
-static func add_flames(root: Node3D, at: Vector3, half: float) -> void:
-	var fl := CPUParticles3D.new()
-	fl.amount = 28
-	fl.lifetime = 0.45
-	fl.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	fl.emission_box_extents = Vector3(0.02, 0.02, half)
-	fl.direction = Vector3.UP
-	fl.spread = 15.0
-	fl.gravity = Vector3(0, 1.5, 0)
-	fl.initial_velocity_min = 0.2
-	fl.initial_velocity_max = 0.6
-	fl.scale_amount_min = 0.6
-	fl.scale_amount_max = 1.3
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.8, 0.3, 1.0)); g.set_color(1, Color(0.6, 0.15, 0.02, 0.0))
-	fl.color_ramp = g
-	var q := QuadMesh.new()
-	q.size = Vector2(0.06, 0.06)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_texture = _flame_dot()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	q.material = m
-	fl.mesh = q
-	fl.position = at
-	root.add_child(fl)
-	var lt := OmniLight3D.new()
-	lt.light_color = Color(1.0, 0.6, 0.25)
-	lt.light_energy = 1.2
-	lt.omni_range = 3.5
-	lt.position = fl.position
-	root.add_child(lt)
 
 static var _flame_tex: Texture2D
 static func _flame_dot() -> Texture2D:

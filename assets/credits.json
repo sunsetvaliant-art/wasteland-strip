@@ -464,7 +464,7 @@
   "url": "https://www.mixamo.com"
  },
  "boat_tinny": {
-  "title": "«Progress» motorboat",
+  "title": "\u00abProgress\u00bb motorboat",
   "author": "isiosiusin",
   "license": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/progress-motorboat-4d0e69bb45a34f669709c416eec37b15"
@@ -739,7 +739,7 @@
  },
  "sky3d": {
   "title": "Sky3D (the sun's and moon's positions: TimeOfDay's orbital calculations, ported to scripts/world/astronomy.gd)",
-  "author": "Cory Petkovsek and Contributors, J. Cuéllar (TokisanGames)",
+  "author": "Cory Petkovsek and Contributors, J. Cu\u00e9llar (TokisanGames)",
   "license": "MIT",
   "url": "https://github.com/TokisanGames/Sky3D"
  },
@@ -772,5 +772,17 @@
   "author": "trevBeat, JonatanSantana, snake2881, LasquetiSpice (Sketchfab)",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/"
+ },
+ "weapon_mod_textures": {
+  "title": "Weapon mod textures 0.2.137: Metal038, Metal021, Metal058A, Metal009, Plastic018B, Fabric030, Plastic006, Metal063 (assets/mods)",
+  "author": "ambientCG (Lennart Demes)",
+  "license": "CC0",
+  "url": "https://ambientcg.com/"
+ },
+ "small_flame": {
+  "title": "SmallFlame01 flipbook (assets/mods/flame_16x4.png)",
+  "author": "Unity Labs Paris (Thomas Ich\u00e9)",
+  "license": "CC0",
+  "url": "https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks"
  }
 }

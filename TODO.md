@@ -2,7 +2,28 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0136, 2026-12-08.
+Newest requests at the top of each section. Last updated: patch 0137, 2026-12-08.
+
+## Asked 2026-12-08 morning: fire lighter, mounted batteries, HD mod textures, electrocution
+User: "Can we change it from a rag for the fire weapons to a modified flip lighter stuck to the base of the weapon,
+with the business end of the weapon having a hd fire lit effect on some flammable residue the modified lighter keep
+lits. Also make sure it lights up when you equip it, and when it's loose in the world it's off. Please also make sure
+the battery packs are mounted to handles and not floating. Please make sure all of the weapon mods use HD textures,
+and not basic coded solid boring colours. If an enemy gets hit, zombies don't mind flames but if they get shocked
+successfully, can you make the powered ragdoll have an electrical shock for where they go stiff and shake their
+limbs and fall over for a few seconds?"
+- [x] (0137: the fire mod is a flip lighter taped to the handle, lid open, a fuel line up to the head painted in sticky
+  residue; HD flames (Unity Labs' SmallFlame01 flipbook, CC0, 64 frames) up the head with a flickering light and a
+  burning loop; takes a lighter, a bottle of petrol and tape; refill with petrol) Fire lighter
+- [x] (0137: comes out cold, the lid clicks, the lighter catches, then the residue goes up; out when it's on the
+  ground or on the bench; the pre-made burning machete the same) Lights on equip, off in the world
+- [x] (0137: the battery sits against the underside of the handle, measured off the weapon, taped round both at
+  each end, leads taped down the shaft) Battery mounted
+- [x] (0137: photo-scanned PBR sets from ambientCG (CC0): galvanised wire, nails, copper, brushed chrome, scuffed
+  plastic, duct tape, rubber leads, tar) HD textures on the mods
+- [x] (0137: a shock that lands locks the body rigid where it stands, arms thrown out and up, head back, every part
+  shaking, sparks crawling over it with a zap, then it goes over stiff and lies a few seconds before it gets up)
+  Electrocution
 
 ## Asked 2026-12-08 morning: "The baseball bat in the first picture for this update has the barbed wire on the handle end. Want to verify and fix this with the rest of the weapons too?"
 - [x] (0136: every melee weapon rendered with each mod on and a marker at the hand. The bat in that picture was from

@@ -1005,3 +1005,13 @@ From the user's lists and the docs:
   (pan, tonfas), edge mods need LEN >= 0.45, THIN caps the tonfas' cross-section. Melee.MODEL_TILT (post_axe -0.44).
   Check sheet: tools/_melee_thumbs.tscn with ONLY=<ids> MODS=wire,shock (or nails,fire) SHEET=/tmp/x.png (a red ball
   at the hand, the business end to the right).
+- 0137: assets/mods: <name>_alb/_nrm/_orm.jpg (ambientCG CC0, packed by /tmp/pack_mods.py's recipe: 512, ORM =
+  white AO, roughness, metalness) and flame_16x4.png (Unity Labs SmallFlame01, CC0). WeaponMods.tex(name, tint)
+  (ORMMaterial3D, METAL scales the metalness), _section(h, z) (the shaft's cross-section anywhere), _box, _band (tape
+  round shaft + part), _loft (the residue skin), flames(root, at, half, width, lit, size) -> "ModFlames" node
+  (CPUParticles flipbook + FlickerLight). Fire mod = lighter + fuel_bottle + tape; decorate(..., lit). Melee._model
+  (id, mods, lit); _show_weapon builds it cold and _ignite_tick lights it (click, PilotFlame at 0.18 s, ModFlames +
+  ignite + burn loop at 0.45 s). Sounds assets/audio/mods (Zippo click CC0, others synthesised). Electrocution:
+  NPC.electrocute(secs) (powers the body if it wasn't) -> Ragdoll.shock (rigid pose, 40 ms jitter + jolts) ->
+  _shock_tick (arcs, FlickerLight) -> knock_down. scripts/combat/flicker_light.gd. Test tools/_shocktest.gd
+  (SH_SHOTS=1). Thumbs: LIT=1 lights them.

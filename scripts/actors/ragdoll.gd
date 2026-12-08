@@ -354,6 +354,8 @@ func _power_tick(dt: float) -> void:
 	if limp:
 		_active_fall(dt)
 		src = _fall_t
+	elif shock_t > 0.0:
+		src = _shock_tick(dt)
 	var core := 1.0
 	for p in bodies:
 		var rb: RigidBody3D = bodies[p]
@@ -361,8 +363,9 @@ func _power_tick(dt: float) -> void:
 		var s: float = 0.0 if limp else minf(float(strength.get(p, 1.0)) + dt * REGEN, 1.0)
 		strength[p] = s
 		if limp: s = float(_fall_s.get(p, 0.0))
+		elif shock_t > 0.0: s = 1.0
 		if p == "pelvis" or p == "chest": core = minf(core, s)
-		var want_show := 1.0 if limp else clampf((1.0 - s) * 1.7, 0.0, 1.0)
+		var want_show := 1.0 if (limp or shock_t > 0.0) else clampf((1.0 - s) * 1.7, 0.0, 1.0)
 		var sh: float = show.get(p, 0.0)
 		show[p] = move_toward(sh, want_show, dt * (14.0 if want_show > sh else 2.5))
 		if s <= 0.01 or not src.has(p): continue
@@ -374,7 +377,7 @@ func _power_tick(dt: float) -> void:
 			rb.linear_velocity = Vector3.ZERO
 			rb.angular_velocity = Vector3.ZERO
 			continue
-		var k := clampf(s * (0.75 if p == "pelvis" else 0.5), 0.0, 1.0)
+		var k := clampf(s * (0.75 if p == "pelvis" or shock_t > 0.0 else 0.5), 0.0, 1.0)
 		rb.linear_velocity = rb.linear_velocity.lerp((tvel.get(p, Vector3.ZERO) + gap / FOLLOW_T).limit_length(20.0), k)
 		var q := (T.basis.orthonormalized() * rb.global_transform.basis.orthonormalized().inverse()).get_rotation_quaternion()
 		var ang := q.get_angle()
@@ -481,3 +484,61 @@ func _active_fall(dt: float) -> void:
 			if _ok(e[1]):
 				_fall_t[e[1]] = _aim(bodies[e[1]], top2 + td * float(lengths[e[0]]), (-up * 0.9 - fwd * 0.2).normalized(), float(lengths[e[1]]))
 				_fall_s[e[1]] = k * 0.25 * near
+
+# ---------------------------------------------------------------- 0.2.137: electrocuted
+## A shock that lands: every muscle locks at once. The body's held hard (strength all the way up, what you see is the
+## body) in a rigid pose: the arms thrown out and up and bent at the elbow, the head snapped back, the back arched;
+## and it shakes: every 40 ms each part's pose is twisted a little a different way and it's given a jolt. When it
+## ends the NPC lets it fall (go_limp: the active fall, then the get-up).
+var shock_t := 0.0
+var _shock_pose := {}
+var _jit := {}
+var _jit_t := 0.0
+
+func shock(secs: float) -> void:
+	shock_t = secs
+	limp = false
+	stun = 0.0
+	for p in strength: strength[p] = 1.0
+	_shock_pose.clear()
+	for p in bodies:
+		if targets.has(p) and _ok(p): _shock_pose[p] = targets[p]
+	if not (_ok("chest")): return
+	var ch: RigidBody3D = bodies["chest"]
+	var cb: Transform3D = ch.global_transform * (offsets["chest"] as Transform3D)
+	var fwd := cb.basis.z.normalized()
+	var up := cb.basis.y.normalized()
+	var left := cb.basis.x.normalized()
+	for side in [["l_upperarm", "l_forearm", 1.0], ["r_upperarm", "r_forearm", -1.0]]:
+		if not _ok(side[0]): continue
+		var out: Vector3 = left * float(side[2])
+		var rd := (out * 0.75 + up * 0.4 + fwd * 0.4).normalized()
+		var fd := (rd * 0.3 + up * 0.8 + fwd * 0.35 - out * 0.25).normalized()
+		var top := _top(side[0])
+		_shock_pose[side[0]] = _aim(bodies[side[0]], top, rd, float(lengths[side[0]]))
+		if _ok(side[1]): _shock_pose[side[1]] = _aim(bodies[side[1]], top + rd * float(lengths[side[0]]), fd, float(lengths[side[1]]))
+	if _ok("head"):
+		_shock_pose["head"] = _aim(bodies["head"], _top("head"), (up * 0.85 - fwd * 0.5).normalized(), float(lengths["head"]))
+	if _shock_pose.has("chest"):
+		var T: Transform3D = _shock_pose["chest"]
+		_shock_pose["chest"] = Transform3D(Basis(left, -0.22) * T.basis, T.origin)
+	wake()
+
+func _shock_tick(dt: float) -> Dictionary:
+	shock_t -= dt
+	_jit_t -= dt
+	if _jit_t <= 0.0:
+		_jit_t = 0.04
+		for p in _shock_pose:
+			var amp := 0.07 if (p.ends_with("thigh") or p.ends_with("shin") or p == "pelvis") else 0.2
+			var ax := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1))
+			if ax.length() < 0.01: ax = Vector3.UP
+			_jit[p] = Basis(ax.normalized(), randf_range(-amp, amp))
+			if _ok(p) and p != "pelvis":
+				var rb: RigidBody3D = bodies[p]
+				rb.apply_central_impulse(Vector3(randf_range(-1, 1), randf_range(-0.5, 1), randf_range(-1, 1)) * rb.mass * (0.25 if amp > 0.1 else 0.08))
+	var out := {}
+	for p in _shock_pose:
+		var T: Transform3D = _shock_pose[p]
+		out[p] = Transform3D((_jit.get(p, Basis()) as Basis) * T.basis, T.origin)
+	return out

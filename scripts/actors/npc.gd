@@ -232,6 +232,9 @@ func _physics_process_inner(dt: float) -> void:
 	if bleed_t > 0.0: _bleed(dt)
 	if dead:
 		return
+	if shock_t > 0.0:
+		_shock_tick(dt)
+		return
 	if down_t > 0.0:
 		_down_tick(dt)
 		return
@@ -956,6 +959,105 @@ func _say(n: String) -> void:
 var wear := {}                 # 0.2.119: part -> damage it's taken so far (see take_hit)
 var broken := {}               # 0.2.120: "Larm"/"Rarm"/"Lleg"/"Rleg" -> true
 var crawler := false           # 0.2.131: a leg broken or gone: it crawls for good
+# 0.2.137: electrocuted (a shock weapon's hit that lands): its powered body locks rigid and shakes where it stands
+# (Ragdoll.shock), sparks crawling over it, then it goes over and lies there a few seconds before it gets up
+var shock_t := 0.0
+var _zap_light: FlickerLight
+static var _zap_snd: AudioStream
+func electrocute(secs: float) -> void:
+	if dead or puppet or ride_car != null: return
+	if down_t > 0.0 or rise_t > 0.0:
+		# on the floor already: it just jerks
+		if powered(): ragdoll.hit("chest", Vector3.UP * 30.0, global_position + Vector3(0, 0.3, 0), 1.0)
+		return
+	if not powered():
+		ragdoll = Ragdoll.new()
+		ragdoll.name = "Powered"
+		get_parent().add_child(ragdoll)
+		ragdoll.owner_actor = self
+		ragdoll.build(rig, velocity)
+		ragdoll.power_up()
+		rig.mods.ragdoll = ragdoll
+		powered_set.append(self)
+	# (the first frame of it captures the pose it locks in)
+	if ragdoll.targets.is_empty(): ragdoll.capture(rig.skel)
+	shock_t = maxf(shock_t, secs)
+	ragdoll.shock(shock_t)
+	rig.frozen = true
+	rig.mods.ik.clear()
+	velocity = Vector3.ZERO
+	swing_t = -1.0
+	if _zap_light == null or not is_instance_valid(_zap_light):
+		_zap_light = FlickerLight.new()
+		_zap_light.kind = "spark"
+		_zap_light.light_color = Color(0.5, 0.75, 1.0)
+		_zap_light.base = 2.2
+		_zap_light.omni_range = 4.0
+		add_child(_zap_light)
+		_zap_light.position = Vector3(0, 1.2, 0)
+	_zap_light.on = true
+	if _zap_snd == null: _zap_snd = load("res://assets/audio/mods/zap.ogg")
+	var a := AudioStreamPlayer3D.new()
+	a.stream = _zap_snd
+	a.volume_db = -2.0
+	a.unit_size = 6.0
+	add_child(a)
+	a.position = Vector3(0, 1.2, 0)
+	a.play()
+	a.finished.connect(a.queue_free)
+
+var _arc_t := 0.0
+func _shock_tick(dt: float) -> void:
+	shock_t -= dt
+	velocity = Vector3(0, velocity.y - 9.8 * dt, 0) if not is_on_floor() else Vector3.ZERO
+	move_and_slide()
+	# arcs crawling over it: a spark at a part now and then
+	_arc_t -= dt
+	if _arc_t <= 0.0 and powered():
+		_arc_t = randf_range(0.05, 0.14)
+		var ks: Array = ragdoll.bodies.keys()
+		var b = ragdoll.bodies[ks[randi() % ks.size()]]
+		if is_instance_valid(b): _arc(b.global_position)
+	if shock_t <= 0.0 or not powered():
+		shock_t = 0.0
+		if _zap_light: _zap_light.on = false
+		rig.frozen = false
+		# over it goes, stiff, the way it was leaning
+		var dir := -global_transform.basis.z if randf() < 0.5 else global_transform.basis.z
+		knock_down(dir * 0.8 + Vector3.UP * 0.1, 2.2 + randf() * 1.5)
+
+static var _arc_mat: Material
+func _arc(at: Vector3) -> void:
+	if _arc_mat == null:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_texture = Melee._flame_dot()
+		m.albedo_color = Color(0.55, 0.8, 1.0)
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_arc_mat = m
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 10
+	p.lifetime = 0.16
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 3.0
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.04, 0.04)
+	q.material = _arc_mat
+	p.mesh = q
+	get_parent().add_child(p)
+	p.global_position = at
+	p.emitting = true
+	get_tree().create_timer(0.4).timeout.connect(p.queue_free)
+
 # 0.2.135: torn by barbed wire: it bleeds (hp a second) for a while, dripping
 var bleed_t := 0.0
 var bleed_rate := 0.0

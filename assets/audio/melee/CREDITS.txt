@@ -6,3 +6,5 @@ Melee sounds (0.2.120), mixed from CC0 sources (no attribution required; credite
 - hit_metal.wav (the game's own)
 Whooshes: synthesised (tools, numpy).
 Pavers texture: "Square Concrete Pavers", Poly Haven, CC0.
+Weapon mod sounds (0.2.137, assets/audio/mods): lighter_click.ogg is "Zippo click sound" by dawith (CC0,
+opengameart.org/node/10842); ignite, burn_loop and zap are synthesised (numpy).

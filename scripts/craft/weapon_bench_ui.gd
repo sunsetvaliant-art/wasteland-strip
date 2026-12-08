@@ -289,7 +289,7 @@ func _slot(slot: String, m: Dictionary) -> void:
 		if slot == "elem" and int(m.get("charge", 0)) < int(md.charges):
 			var rc: Array = _needs_text(WeaponMods.RECHARGE[cur], md.tools)
 			var b := Button.new()
-			b.text = "New battery" if cur == "shock" else "New rag"
+			b.text = "New battery" if cur == "shock" else "Refill fuel"
 			b.disabled = not rc[0]
 			b.tooltip_text = rc[1]
 			b.focus_mode = Control.FOCUS_NONE
