@@ -2,7 +2,7 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0142, 2026-12-08.
+Newest requests at the top of each section. Last updated: patch 0143, 2026-12-08.
 
 ## Asked 2026-12-08 night: the grass came back wrong, clouds, the night sky
 User: "The ghost of tsushima grass is now gone in the game, and theres still the super old grass" / "Can you fix the
@@ -53,9 +53,14 @@ houses... you might expect there to be lawns"
 - [x] (0141: round houses, shops and pubs the yard is mown out to 13 m from the walls (fading back to the bush over
   9 m): the grass blades go short, green and thick, the tall grass cards and clumps and the tussocks are left out, the
   odd garden shrub kept low) Lawns round the houses
-- [ ] A better player rig and animation set (researched in chat, 0141): options are Quaternius' Universal Animation
-  Library 1 + 2 (CC0, 250+ clips on one humanoid rig, Godot-ready), MPFB/MakeHuman for a realistic body (CC0 output),
-  or a Meshy body re-rigged through Mixamo. Waiting on the user's pick
+- [x] (0143: measured on the body with no code posing: the Mixamo breathing idle held the collarbones at T-pose height,
+  the shrug. The stand, the walk and the crouch are now real motion capture from 100STYLE (XSens, CC BY 4.0): a
+  relaxed stand, a wary "being followed" walk, a crouched walk and stand, collarbones 10-15 degrees lower. CMU's
+  mocap was tried and dropped (its rig retargets shrugged). The jog and sprint stay Mixamo's) Better player animations
+  (user: "try what we haven't... not cartoony, move like real life survivors")
+- [ ] More of 100STYLE for people: tired / hurt / sneaking walks for scavs and survivors (Depressed, InTheDark,
+  Heavyset, LimpLeft are downloaded-able, same pipeline: tools/mocap/)
+- [ ] 100STYLE runs are slow jogs (1.5-2 m/s): a real-pace mocap jog / sprint to replace Mixamo's
 - [ ] Hand-off of the weapon between hands mid-swing is a snap (third person); a blend would be nicer
 
 ## Asked 2026-12-08: HD trees

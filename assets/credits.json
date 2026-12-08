@@ -814,5 +814,11 @@
   "author": "ESO/S. Brunier",
   "license": "CC BY 4.0",
   "url": "https://www.eso.org/public/images/eso0932a/"
+ },
+ "mocap_100style_0143": {
+  "title": "Standing, walking and crouching motion capture (assets/characters/mocap/st_loco.glb): the 100STYLE dataset (Neutral idle and walk, Followed walk, Rushed walk, Crouched walk and idle), loops cut by tools/mocap/bvh_loop.py",
+  "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
+  "license": "CC BY 4.0",
+  "url": "https://www.ianxmason.com/100style/"
  }
 }

@@ -1055,3 +1055,9 @@ From the user's lists and the docs:
   top_now caps the march; caps[6] / cap_k / wind_dir (SkyCycle._find_peaks, CAP_MIN 260 m; CAP_K env to force);
   caps_march in the sky and in CloudFront. SKY_HALF / SKY_QUARTER env, Ultra = half-res. Test: tools/_skyview.tscn
   under Vulkan (SKY_CASES "tod,cover,pitch,yaw|M,label;...", SKY_CAP=1 puts a cone mountain under a cap).
+- 0143 mocap: 100STYLE BVH (www.ianxmason.com/100style, per-file Google Drive links) -> tools/mocap/bvh_loop.py
+  (finds a seamless steady loop, takes out the hips' x/z and turn; MIN_SPD env) -> tools/mocap/bvh2glb.py (bpy:
+  clips as NLA tracks on one armature plus a skinned speck so Godot makes a Skeleton3D) ->
+  assets/characters/mocap/st_loco.glb; tools/mocap/setup_mocap.gd writes st_bonemap.tres (XSens names) and the
+  retarget import. Rig.CLIP_SOURCES has "mocap/st_loco"; SETS.unarmed uses st_idle / st_walk / st_crouch_*.
+  tools/_shoulderview.gd renders clips on a body and prints the collarbone angles (CLIPS env).

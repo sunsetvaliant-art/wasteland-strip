@@ -7,7 +7,7 @@ extends Node3D
 const HEIGHT := 1.78
 ## Every file with clips worth having. All characters are imported with Godot's humanoid retarget (one bone map,
 ## rests fixed), so a clip from any of them plays on any body.
-const CLIP_SOURCES := ["ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
+const CLIP_SOURCES := ["mocap/st_loco", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
 	"zombie_runner", "zombie_soldier", "zombie_mx", "zclip_agony", "zclip_dying", "zombie_hollow"]
 ## Clip sets: which clip does what for each kind of body
 const SETS := {
@@ -15,8 +15,12 @@ const SETS := {
 	# everyday pace), a sprint, a breathing idle and a crouched walk. UAL's (0.2.92) were goofy: its jog was played at
 	# two thirds speed. The speeds are the ground speeds the clips were captured at (tools/_stride.gd) so the feet
 	# don't skate: the player's 1.6 / 3.2 / 5.8 m/s plays them at 1.14 / 0.89 / 1.2. The crouched idle is still UAL's.
-	"unarmed": {"idle": "loco_idle", "walk": "loco_walk", "jog": "loco_run", "run": "loco_sprint", "crouch_idle": "Crouch_Idle", "crouch_walk": "loco_crouch_walk",
-		"walk_speed": 1.4, "jog_speed": 3.6, "run_speed": 4.8, "crouch_speed": 1.09},
+	# 0.2.143 (the user: the shoulders sat high and awkward; real survivors, nothing cartoony): the standing, walking and
+	# crouching are motion capture from the 100STYLE dataset (XSens, CC BY 4.0: tools/mocap/, assets/characters/mocap):
+	# a relaxed stand, a wary "being followed" walk, a crouched walk and stand. Mixamo's breathing idle held the
+	# collarbones up at T-pose height (a shrug); these sit 10 degrees lower. The jog and the sprint stay Mixamo's
+	"unarmed": {"idle": "st_idle", "walk": "st_walk", "jog": "loco_run", "run": "loco_sprint", "crouch_idle": "st_crouch_idle", "crouch_walk": "st_crouch_walk",
+		"walk_speed": 1.21, "jog_speed": 3.6, "run_speed": 4.8, "crouch_speed": 0.72},
 	# 0.2.93: the new legs with the rifle carried (Rig._rifle_mixes); the crouches, the shot and the reloads are the
 	# soldier clips still
 	"rifle": {"idle": "rifle_idle_mix", "walk": "rifle_walk_mix", "jog": "rifle_jog_mix", "run": "rifle_run_mix", "crouch_idle": "aclip_army__crouch_idle",
