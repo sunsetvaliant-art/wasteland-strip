@@ -17,8 +17,10 @@ NN = 1024          # normals + roughness at 1K: the patch has to stay under GitH
 UA = {"User-Agent": "Mozilla/5.0 wasteland-strip-tools"}
 # slot -> (source, id, albedo multiplier rgb, roughness add)
 PICK = {
-    "pasture": ("acg", "Grass004", (0.9, 0.93, 0.82), 0.0),
-    "rough_grass": ("acg", "Ground037", (0.78, 0.82, 0.66), 0.0),
+    # 0.2.138: the lime lawn (Grass004) clashed with the darker grass blades over it: a muted olive lawn with dry
+    # blades through it, and an olive-brown thatch with dirt showing for the rough grass (was a yellow-green moss)
+    "pasture": ("acg", "Grass003", (1.0, 1.0, 1.0), 0.0),
+    "rough_grass": ("ph", "grass_ground", (1.0, 1.0, 1.0), 0.0),
     "forest_floor": ("ph", "forest_leaves_03", (1.05, 1.05, 1.0), 0.0),
     # 0.2.127: fine pale beach sand (the aerial scan read as gravel close up) and damp sand of the same grain, a shade
     # darker and glossier (the old one read as brown mud)

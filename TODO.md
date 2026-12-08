@@ -2,7 +2,22 @@
 
 This is the one list. Every Claude session reads it first and updates it before releasing a patch.
 Tick `[x]` when shipped (with the patch number), never delete a line without the user saying so.
-Newest requests at the top of each section. Last updated: patch 0137, 2026-12-08.
+Newest requests at the top of each section. Last updated: patch 0138, 2026-12-08.
+
+## Asked 2026-12-08 morning: the grass
+User: "make a new revision of the ghost of Tsushima inspired grass, they are low quality fat blades of grass spread
+thin. Can you also find a grass texture that suits a mood better suited to our game. It is currently lime green,
+entirely contrasting against the dark green grass sat on top. Make the artistic decisions needed to make the ground
+more realistic." And: "If there's any place you can learn from to make realistic grass, or any projects worth
+looking at, use them for inspo."
+- [x] (0138, from the Ghost of Tsushima GDC talk, 2Retr0's GodotGrass and Cain Rademan's Unity-Grass: thin blades
+  (8-14 mm, were 4-5 cm) packed 180 a square metre near you (was 48), 55 further out drawn twice as wide (was 22);
+  each blade a Bezier curve with its vertices bunched toward the tip; Voronoi clumps sharing height, lean and shade;
+  side-on blades turned toward you; rounded normals eased flat further off) Grass blades, second go
+- [x] (0138: the lime lawn scan (ambientCG Grass004) swapped for a muted olive one with dry blades through it
+  (Grass003); the yellow-green rough grass for Poly Haven's olive-brown thatch with dirt showing (grass_ground); the
+  blades coloured to match the lawn: dark at the root, olive up the blade, straw where dry, easing to the ground's
+  colour at the grass's edge so there's no line) Ground and grass colours
 
 ## Asked 2026-12-08 morning: fire lighter, mounted batteries, HD mod textures, electrocution
 User: "Can we change it from a rag for the fire weapons to a modified flip lighter stuck to the base of the weapon,

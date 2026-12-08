@@ -14,7 +14,8 @@ const GROUND := ["pasture", "forest_floor", "cane_mud", "farm_soil", "sand", "hi
 # 0.2.78: 2K photo scans (tools/fetch_ground.py): ambientCG Grass004 lawn, Ground037 rough paddock, Poly Haven leaf
 # litter, coast sand, damp sand, red volcanic soil, river and wet mud, seaside rock; cane_mud and concrete kept. The tints
 # only nudge them into one family under the game's light
-const TINT := [Color(0.97, 1.0, 0.95), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1, 1, 1), Color(1.0, 1.0, 1.0), Color(0.92, 1.0, 0.86), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0)]
+## (0.2.138: the lawn and the rough grass are new scans, untinted)
+const TINT := [Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.1, 1.05, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1, 1, 1), Color(1.0, 1.0, 1.0), Color(0.84, 0.86, 0.8), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0)]
 # texture repeats per metre = 1 / the scan's real size (lawn 2.5 m, litter 2 m, cane 2 m, soil 2.5 m, sand 2 m, rock 3 m,
 # concrete 3 m, river mud 2 m, paddock 2.5 m, damp sand 2 m, wet mud 2 m)
 const UV_SCALE := [0.4, 0.5, 0.5, 0.4, 0.5, 0.4, 0.4, 0.5, 0.4, 0.5, 0.5, 0.333]

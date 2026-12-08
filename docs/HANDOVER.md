@@ -1015,3 +1015,10 @@ From the user's lists and the docs:
   NPC.electrocute(secs) (powers the body if it wasn't) -> Ragdoll.shock (rigid pose, 40 ms jitter + jolts) ->
   _shock_tick (arcs, FlickerLight) -> knock_down. scripts/combat/flicker_light.gd. Test tools/_shocktest.gd
   (SH_SHOTS=1). Thumbs: LIT=1 lights them.
+- 0138 grass: shaders/grass_blade.gdshader rewritten (cubic Bezier p0..p3 with tilt / bend, wind and pushers on p2/p3,
+  t^0.78 vertex spacing, Voronoi clumps of clump_size 0.55 m: c_h height, c_a lean, c_d dryness, roots pulled 22 % to
+  the clump centre, side-on widening toward the camera, rounded normal eased to up with distance, col_base / col_green
+  / col_tip / col_dry / col_far). GrassBlades NEAR_PER_M2 180 (4 segments), FAR_PER_M2 55 (1 segment, widen 2.2).
+  Ground: fetch_ground.py pasture = ambientCG Grass003, rough_grass = Poly Haven grass_ground; main.TINT white for both.
+  Spots to picture grass near the tropic spawn: tools/_grassfind.gd (autoload, prints open lawn / rough grass); e.g.
+  SHOT_PLAN="g1:foot:-5602:1667:0:-0.3".

@@ -12,6 +12,8 @@ const N := 96                 # data texture: 96 x 96 m at 1 m
 const PATCH := 4.0
 const RECENTRE := 12.0
 const NEAR_R := 9.0
+const NEAR_PER_M2 := 180
+const FAR_PER_M2 := 55
 var main
 var data_tex: ImageTexture
 var mat_near: ShaderMaterial
@@ -51,16 +53,20 @@ func setup(m) -> void:
 		mt.set_shader_parameter("grect", Vector4(0, 0, N, 1))
 		mt.set_shader_parameter("tall", 1.0)
 		if WorldDef.magnetic():
-			# the dry tropics: tussock grass goes gold and straw through the dry season
-			mt.set_shader_parameter("col_green", Color(0.33, 0.42, 0.13))
+			# the dry tropics: tussock grass goes gold and straw through the dry season, over gum-leaf litter
+			mt.set_shader_parameter("col_green", Color(0.32, 0.35, 0.14))
+			mt.set_shader_parameter("col_tip", Color(0.5, 0.47, 0.25))
 			mt.set_shader_parameter("col_dry", Color(0.66, 0.57, 0.31))
+			mt.set_shader_parameter("col_far", Color(0.38, 0.32, 0.24))
+	# 0.2.138: thin blades, close packed (180 / 55 a square metre, were 48 / 22 and 4-5 cm wide); the far ones fewer and twice as
+	# wide (Ghost of Tsushima's trade), one segment each; the near ones four, bunched toward the tip
 	mat_far.set_shader_parameter("near_hide", NEAR_R)
-	mat_far.set_shader_parameter("width", 0.05)
+	mat_far.set_shader_parameter("widen", 2.2)
 	mat_far.set_shader_parameter("keep_k", 1.0)
 	mat_near.set_shader_parameter("near_hide", 0.0)
 	mat_near.set_shader_parameter("radius", NEAR_R + 1.5)
-	mm_near = _mmi(_patch_mesh(48, 3), mat_near)
-	mm_far = _mmi(_patch_mesh(22, 1), mat_far)
+	mm_near = _mmi(_patch_mesh(NEAR_PER_M2, 4), mat_near)
+	mm_far = _mmi(_patch_mesh(FAR_PER_M2, 1), mat_far)
 	_apply_settings()
 
 func _mmi(mesh: ArrayMesh, mt: ShaderMaterial) -> MultiMeshInstance3D:
