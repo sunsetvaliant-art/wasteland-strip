@@ -979,6 +979,13 @@
    "date": "2026-12-08",
    "size": 139056,
    "notes": "Weapon mods sit in the right place on every weapon: wire and nails on the business end (or just under the head on axes, sledges and picks), a slimmer fuel rag, the scrap axe held straight"
+  },
+  {
+   "file": "patch_0.2.0_0137.pck",
+   "version": "0.2.137",
+   "date": "2026-12-08",
+   "size": 6354776,
+   "notes": "Fire mod is now a flip lighter on the handle lighting HD flames on residue up the head (lights when you draw it, out on the ground); batteries taped to the handle; photo-scanned textures on every mod; shocked enemies lock rigid, shake and fall over"
   }
  ],
  "full": {
