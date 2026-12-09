@@ -1028,6 +1028,13 @@
    "date": "2026-12-08",
    "size": 346804,
    "notes": "Player animation: standing, walking and crouching are now real motion capture (the 100STYLE dataset: a relaxed stand, a wary walk, a crouched walk and stand). The old Mixamo idle held the shoulders up at T-pose height, which was the shrug; these sit naturally. Jog and sprint unchanged for now."
+  },
+  {
+   "file": "patch_0.2.0_0144.pck",
+   "version": "0.2.144",
+   "date": "2026-12-09",
+   "size": 540980,
+   "notes": "Motion capture everywhere it fits: 100STYLE jog, backward walk, rifle stance and walk, and new zombie, shambler and lurcher gaits"
   }
  ],
  "full": {
