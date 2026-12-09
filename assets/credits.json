@@ -832,5 +832,11 @@
   "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
   "license": "CC BY 4.0",
   "url": "https://www.ianxmason.com/100style/"
+ },
+ "mocap_100style_0146": {
+  "title": "The zombies' backward stagger when hit (assets/characters/mocap/st_react.glb): the 100STYLE dataset's Drunk backward walk, loop cut by tools/mocap/bvh_loop.py",
+  "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
+  "license": "CC BY 4.0",
+  "url": "https://www.ianxmason.com/100style/"
  }
 }

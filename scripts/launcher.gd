@@ -15,6 +15,7 @@ var http: HTTPRequest
 var queue: Array = []     # [{name, url, size, notes}]
 var dir := ""
 var current := {}
+var got_new := false      # 0.2.146: a patch came down this time
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -72,6 +73,16 @@ func _on_list(result: int, code: int, _h: PackedStringArray, body: PackedByteArr
 
 func _next() -> void:
 	if queue.is_empty():
+		# 0.2.146: a patch loaded while the game's running doesn't replace scripts the engine has already read in, so
+		# the first play after an update ran the old code (0.2.145's report showed 0.2.144's sprint). Start again:
+		# at boot every patch goes in before any script is read
+		if got_new and OS.get_environment("WASTELAND_NO_RESTART") == "":
+			status.text = "Restarting to finish the update…"
+			print("LAUNCHER restarting after the update to v%s" % _version())
+			await get_tree().create_timer(0.6).timeout
+			OS.set_restart_on_exit(true, OS.get_cmdline_args())
+			get_tree().quit()
+			return
 		_ready_to_play("Up to date  ·  v%s" % _version())
 		return
 	current = queue.pop_front()
@@ -119,6 +130,7 @@ func _part_done() -> void:
 		for pn in current.parts:
 			DirAccess.remove_absolute(dir.path_join(pn))
 		DirAccess.rename_absolute(dir.path_join(current.name + ".join"), dir.path_join(current.name))
+	got_new = true
 	if ProjectSettings.load_resource_pack(dir.path_join(current.name), true):
 		Boot.patches_loaded.append(current.name)
 		if FileAccess.file_exists("res://version.txt"):

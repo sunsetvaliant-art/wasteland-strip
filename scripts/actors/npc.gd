@@ -843,7 +843,7 @@ func _move(dt: float) -> void:
 			face_dir = face_dir.slerp(dir, clamp(dt * 3.0, 0.0, 1.0)) if face_dir.length() > 0.1 else dir
 	if kind == "zombie" and limp > 0.0:
 		spd *= 1.0 - limp * 0.5 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006 * gait))
-	var grip := 1.5 if knock_t > 0.0 else 8.0
+	var grip := 2.6 if knock_t > 0.0 else 8.0      # (0.2.146: was 1.5: metres of sliding)
 	velocity.x = move_toward(velocity.x, dir.x * spd, grip * dt)
 	velocity.z = move_toward(velocity.z, dir.z * spd, grip * dt)
 	# is there ground under it (terrain collision only exists near you)? if not, walk on the heightmap
@@ -921,7 +921,9 @@ func _animate(dt: float) -> void:
 			var after: bool = state == "chase" if not puppet else spd > 0.9
 			want = 0.61 if after else (0.2 if spd > 0.1 else 0.1)
 		rig.mods.arm_reach = move_toward(rig.mods.arm_reach, want, dt * 1.5)
-		rig.locomote(anim_set, spd, false, ang * 0.3)
+		# (0.2.146: stumbling back the real way it's going, so its feet step back under it: the angle scaled to 0.3
+		# never read as backwards, the legs walked or ran forwards while it slid back)
+		rig.locomote(anim_set, spd, false, ang if knock_t > 0.0 else ang * 0.3)
 		return
 	# scavs: rifle set when they've got a long gun, and the gun in their hands the same way you hold yours
 	var pistol: bool = gun != null and gun.def.get("pistol", false)
@@ -1236,6 +1238,11 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.01 else -global_transform.basis.z
 	var legs := part.ends_with("thigh") or part.ends_with("shin")
+	# 0.2.146: one hit in reach that isn't a powered body yet becomes one now (it can stumble and catch itself):
+	# a zombie that hadn't been powered up went straight over from one sledgehammer
+	if not powered() and kind == "zombie" and not puppet and down_t <= 0.0 and rise_t <= 0.0 and player:
+		var pd := global_position.distance_to((player as Node3D).global_position)
+		if pd < POWER_R: _power_lod(pd)
 	var pw := powered()
 	if pw:
 		# 0.2.132: the part's knocked the way the blow went and goes weak (it shows the body till it's back)
@@ -1248,8 +1255,10 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	# 0.2.133: a powered one is knocked off its feet by its legs giving (Ragdoll strength) or its balance going, not
 	# by one big number: a sledgehammer to the middle staggers it (its body thrown, its knees going, a stumble back),
 	# a wound-up one or a second soon after puts it down
-	balance -= dv * ((2.0 if legs else 0.6) if pw else (2.2 if legs else 1.0))
-	if kind == "zombie" and (balance <= 0.0 or (dv >= 2.4 and not pw) or (pw and ragdoll.legs_gone())):
+	# (0.2.146: an animated one loses balance as a powered one does: a sledgehammer to the body staggers either, a
+	# wound-up one (dv 4 and over) or a second soon after puts it down)
+	balance -= dv * (2.0 if legs else 0.6)
+	if kind == "zombie" and (balance <= 0.0 or (dv >= 4.0 and not pw) or (pw and ragdoll.legs_gone())):
 		balance = BALANCE * 0.6
 		# (0.2.134: a powered one's thrown no faster than 3.5 m/s: a wound-up sledgehammer had them flying 5 m)
 		knock_down(flat * clampf(dv * 1.5, 1.5, 3.5 if pw else 6.0) + Vector3.UP * (0.6 if not legs else 0.2), 1.4 + randf() * 1.2)
@@ -1259,9 +1268,11 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		knock_t = maxf(knock_t, clampf(dv * 0.7, 0.35, 1.4))
 		# the blow takes the run out of it before it shoves it back (a charging zombie doesn't skid on at you)
 		velocity *= clampf(1.0 - dv * 0.8, 0.0, 1.0)
-		velocity += flat * minf(dv * 1.7, 4.5)
+		velocity += flat * minf(dv * 1.6, 2.8)            # (0.2.146: was up to 4.5 m/s: an ice slide)
 		stagger = maxf(stagger, knock_t * 0.85)          # it isn't walking at you while it's catching its feet
 		swing_t = -1.0                                     # and a hit knocks it out of a swing
+		# 0.2.146: and out of the swing's clip, so the stagger shows (the clip played on, then stood frozen)
+		if rig.action != "" and rise_t <= 0.0 and down_t <= 0.0 and not rig.action.contains("_up_"): rig.end_action()
 		if kind == "zombie" and rise_t <= 0.0 and not crawler and pw:
 			# 0.2.133: the legs stumble back (the clip's the pose the body's pushed toward; the weak parts are the body)
 			if dv >= 0.9 and rig.has_clip("mx_z_stumble"):

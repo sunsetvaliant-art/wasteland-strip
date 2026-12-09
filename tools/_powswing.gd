@@ -10,7 +10,9 @@ func _shot(nm: String) -> void:
 
 func _st(z) -> String:
 	if not is_instance_valid(z): return "gone"
-	var o := "hp %4.0f %s%s%s%s " % [z.hp, "DEAD " if z.dead else "", "DOWN " if z.down_t > 0.0 else "", "CRAWL " if z.crawler else "", "PW" if z.powered() else ("rag" if z.ragdoll else "anim")]
+	var hv: Vector3 = z.velocity * Vector3(1, 0, 1)
+	var o := "[%s act=%s v %.1f knock %.2f stag %.2f ps %.2f] " % [String(z.rig.anim.current_animation).trim_prefix("pool/"), z.rig.action, hv.length(), z.knock_t, z.stagger, z.rig.anim.speed_scale]
+	o += "hp %4.0f %s%s%s%s " % [z.hp, "DEAD " if z.dead else "", "DOWN " if z.down_t > 0.0 else "", "CRAWL " if z.crawler else "", "PW" if z.powered() else ("rag" if z.ragdoll else "anim")]
 	var r = z.ragdoll
 	if r and is_instance_valid(r) and r.powered and r.limp:
 		o += "FALL k %.2f stun %.2f " % [r.fall_k, r.stun]

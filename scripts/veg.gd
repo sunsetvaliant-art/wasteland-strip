@@ -155,6 +155,7 @@ const ISLAND_ONLY := ["fanpalm0", "blackbean0", "beachalmond0", "ginger0", "lian
 const VINE_HOST := {"fig0": [1.05, 20.0], "lillypilly0": [0.3, 10.0], "flametree0": [0.36, 12.0], "brushbox0": [0.5, 22.0],
 	"blackbean0": [0.62, 26.0], "camphor0": [0.62, 16.0], "tallowwood0": [0.6, 30.0], "hooppine0": [0.5, 30.0],
 	"bangalow0": [0.0, 16.0], "cabbagepalm0": [0.0, 20.0], "fanpalm0": [0.0, 7.5]}
+const TALL_GRASS := ["speargrass0", "kangaroograss0", "bladygrass0", "tussock0"]
 const SMALL := ["cycad0", "kangaroograss0", "speargrass0", "samphire0", "saltcouch0", "ginger0", "groundfern0", "elephantear0", "brushshrub0", "lantana0", "burrawang0", "grasstree0", "tussock0", "bladygrass0", "lomandra0", "spinifex0"]
 
 var terrain: Terrain3D
@@ -906,10 +907,19 @@ func _build(layer: String, key: Vector2i, cs: float) -> Node3D:
 					if magnetic and m.r <= 0.35:
 						# 0.2.126: Magnetic's open ground still has its community's tussocks, grass trees and shrubs
 						var ftu := forest_type(x, z, m)
-						if ftu != "m_mangrove" and rng.randf() < 0.5:
+						# (0.2.146: and the grass setting's density counts here too: at 0.4 the blades thinned out and these
+						# didn't)
+						if ftu != "m_mangrove" and rng.randf() < 0.5 * minf(density, 1.0):
 							kind = _pick(rng, "under_" + ftu)
-							if kind != "":
+							# 0.2.146 (the user: a dark green taller grass hides the blade grass): with the blades on, the
+							# tall grass plants (speargrass, kangaroo grass, blady grass, tussocks) are one in six of what
+							# they were, and no more than waist high; the grass trees, cycads and shrubs stay
+							if kind in TALL_GRASS and blades_on():
+								if rng.randf() > 0.17: continue
+								sc = rng.randf_range(0.5, 0.95)
+							elif kind != "":
 								sc = rng.randf_range(0.6, 1.5)
+							if kind != "":
 								pd = -1.0
 					if pd < -0.5: pass                     # (picked above)
 					elif rr < pd: kind = _pick(rng, "dune")

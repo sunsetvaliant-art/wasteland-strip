@@ -74,6 +74,22 @@ houses... you might expect there to be lawns"
 - [x] (0145: under every melee swing the legs are the 100STYLE ones: the stand when you're still, the walk / jog /
   sprint / crouch when moving, hips at the walk's height so the feet reach the ground, held on while the swing fades
   out so the swing's own crouched legs don't flash through; kicks keep their own legs) 100STYLE legs under melee attacks
+- [x] (0146: what was wrong: a one-shot clip (a zombie's swing, its stumble) kept the walk's playback speed, so it
+  played up to 1.7 x, ran out early and the zombie stood frozen while the shove slid it back; pushed backwards its
+  legs walked forwards (the angle it read was scaled down to a third, so it never counted as backwards); the shove
+  ran up to 4.5 m/s with almost no grip. Now: a hit stops its swing, it staggers back on 100STYLE's drunk backward
+  walk, the shove is at most 2.8 m/s and stops within about a metre. A zombie you hit that wasn't a powered body yet
+  becomes one there and then, and an animated one keeps its balance like a powered one: a sledgehammer to the body
+  staggers it, a wound-up one or a second soon after puts it down) Zombies hit: freezing / sliding on ice, a
+  sledgehammer ragdolling them outright, where did the stumble-and-catch go
+- [x] (0146: the launcher restarts the game when it has downloaded a patch: a patch loaded while the game runs
+  doesn't replace scripts already read, so the first play after an update was the old code. 0.2.145's report showed
+  0.2.144's sprint) First play after an update ran the old version
+- [x] (0146: Magnetic's open ground: with the blade grass on, the tall grass plants (speargrass, kangaroo grass,
+  blady grass, tussocks) are a sixth as many and waist high at most, and the grass density setting thins them too)
+  Dark green taller grass hiding the blade grass
+- [ ] The dark green grass "flashes in and out as I turn the camera" (bug 20261209_210545): not reproduced here (the
+  sandbox can't run Forward+ with the whole world); check with Occlusion culling off in Graphics
 - [ ] Mocap strafes: 100STYLE has side walks / runs (SW / SR) for each style; strafing still swings the hips round
 - [ ] Hand-off of the weapon between hands mid-swing is a snap (third person); a blend would be nicer
 

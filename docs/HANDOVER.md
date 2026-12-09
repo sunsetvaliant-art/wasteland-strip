@@ -1075,3 +1075,14 @@ From the user's lists and the docs:
   (_strip_root_motion; 0144's st_jog / st_back didn't). Legs under swings (Rig._pick_under / _legs_tick): the idle
   when standing, the hips' height from the walk clip (x Skeleton3D.motion_scale: the tracks are normalised), and
   _under_hold keeps the legs on 0.35 s after the swing ends. Test: tools/_legsunder.tscn (SPD, CLIP env; headless).
+- 0146 zombie hit reactions: Rig.act / act_seg set anim.speed_scale = 1.0 (one-shots inherited the walk's rate,
+  ran out early and froze); Rig.end_action(); NPC._react ends the zombie's clip on a stumble (not a getting-up one),
+  shove min(dv * 1.6, 2.8) m/s, knock grip 2.6 (was 1.5); _animate passes the real angle while knock_t > 0 so locomote
+  reads backwards; zombie SETS "back": st_stagger_back (assets/characters/mocap/st_react.glb: 100STYLE Drunk_BW loop,
+  MIN_SPD=0.8 bvh_loop.py Drunk_BW.bvh out.bvh 0.7 1.8 1.6 0.01, 0.95 m/s) with "back_max" 3.2 (locomote's back clip
+  limit, default 1.8). _react powers up a hit zombie in POWER_R (via _power_lod); the animated balance cost is the
+  powered one's (legs dv x 2, body dv x 0.6), the animated instant knock-down needs dv >= 4 (was 2.4). Test:
+  tools/_powswing.gd (prints the clip, action, speed, knock, stagger, playback rate).
+- 0146 launcher: got_new; when patches came down, OS.set_restart_on_exit + quit before Play (WASTELAND_NO_RESTART).
+- 0146 veg: Magnetic open-ground under plants honour density; TALL_GRASS kinds at 17 % and scale 0.5-0.95 while
+  blades_on().

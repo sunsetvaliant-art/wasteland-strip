@@ -7,7 +7,7 @@ extends Node3D
 const HEIGHT := 1.78
 ## Every file with clips worth having. All characters are imported with Godot's humanoid retarget (one bone map,
 ## rests fixed), so a clip from any of them plays on any body.
-const CLIP_SOURCES := ["mocap/st_loco", "mocap/st_more", "mocap/st_sprint", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
+const CLIP_SOURCES := ["mocap/st_loco", "mocap/st_more", "mocap/st_sprint", "mocap/st_react", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
 	"zombie_runner", "zombie_soldier", "zombie_mx", "zclip_agony", "zclip_dying", "zombie_hollow"]
 ## Clip sets: which clip does what for each kind of body
 const SETS := {
@@ -36,17 +36,19 @@ const SETS := {
 	# clips' strides (measured off the clips) so the feet don't skate: wander/chase_speed are how fast it goes.
 	# walker: walks with purpose, breaks into a run when it's close
 	# 0.2.92: the walkers and shamblers shamble (UAL's zombie walk: dragging feet, lolling, arms hanging), not walk
+	# 0.2.146: knocked back, they stagger backwards: 100STYLE's drunk backward walk (0.95 m/s, up to 3.2 x
+	# for a big shove) where they used to walk forwards, hips twisted, while sliding back
 	# 0.2.144: the standing, walking and lurching are 100STYLE motion capture (a performer acting each style): the
 	# walker its "zombie" stand, walk (0.77 m/s) and run (1.36: the last few metres' lurch); the shambler the drunk
 	# stand and a leg-dragging walk, the drunk stagger when it's after you; the lurcher a limp. The attacks, the
 	# screams, the head-down charge and the crawl are the old clips: 100STYLE has only walking about
-	"zombie_a": {"idle": "st_zombie_idle", "walk": "st_zombie_walk", "jog": "st_zombie_run", "run": "hollow__Running", "attack": "Zombie_Scratch",
+	"zombie_a": {"back": "st_stagger_back", "back_speed": 0.95, "back_max": 3.2, "idle": "st_zombie_idle", "walk": "st_zombie_walk", "jog": "st_zombie_run", "run": "hollow__Running", "attack": "Zombie_Scratch",
 		"spot": "hollow__Zombie_Scream", "walk_speed": 0.77, "jog_speed": 1.36, "run_speed": 4.2, "wander_speed": 0.55, "chase_speed": 1.0, "close_speed": 1.6},
 	# shambler: an unsteady drag when it's wandering, a lurching walk when it's after you
-	"zombie_b": {"idle": "st_drunk_idle", "walk": "st_drag_walk", "run": "st_drunk_walk", "attack": "Zombie_Scratch",
+	"zombie_b": {"back": "st_stagger_back", "back_speed": 0.95, "back_max": 3.2, "idle": "st_drunk_idle", "walk": "st_drag_walk", "run": "st_drunk_walk", "attack": "Zombie_Scratch",
 		"spot": "hollow__Zombie_Scream", "walk_speed": 0.55, "run_speed": 0.9, "wander_speed": 0.38, "chase_speed": 0.85},
 	# lurcher: a limp (0.2.74: was the elderly shaky walk; 0.2.144: was Mixamo's zombie walk), then a head-down charge
-	"zombie_c": {"idle": "st_limp_idle", "walk": "st_limp_walk", "run": "hollow__Male_Head_Down_Charge",
+	"zombie_c": {"back": "st_stagger_back", "back_speed": 0.95, "back_max": 3.2, "idle": "st_limp_idle", "walk": "st_limp_walk", "run": "hollow__Male_Head_Down_Charge",
 		"attack": "zombie_soldier__zombie_02_Attack", "spot": "hollow__Zombie_Scream", "walk_speed": 0.75, "run_speed": 4.8, "wander_speed": 0.3,
 		"chase_speed": 2.5},
 	# 0.2.131 (the melee spec): a zombie with a leg broken or gone drags itself along on its arms for good. Mixamo's
@@ -488,8 +490,8 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 		else: play(st.get("crouch_walk", st.walk), 0.3, dir * clamp(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6))
 	elif speed < 0.2 and not (st.walk == st.idle and speed > 0.05):
 		play(st.idle, 0.3, float(st.get("idle_speed", 1.0)))
-	elif back and st.has("back") and has_clip(st.back) and speed < float(st.back_speed) * 1.8:
-		play(st.back, 0.3, clamp(speed / float(st.back_speed), 0.5, 1.8))
+	elif back and st.has("back") and has_clip(st.back) and speed < float(st.back_speed) * float(st.get("back_max", 1.8)):
+		play(st.back, 0.2, clamp(speed / float(st.back_speed), 0.5, float(st.get("back_max", 1.8))))
 	elif speed < float(st.walk_speed) * 1.9:
 		play(st.walk, 0.3, dir * clamp(speed / float(st.walk_speed), 0.4, 1.7))
 	elif st.has("jog") and speed < _jog_top(st):
@@ -529,7 +531,7 @@ func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) 
 	elif crouch:
 		c = st.get("crouch_walk", st.walk)
 		sp = dir * clampf(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6)
-	elif back and st.has("back") and speed < float(st.back_speed) * 1.8:
+	elif back and st.has("back") and speed < float(st.back_speed) * float(st.get("back_max", 1.8)):
 		c = st.back
 		sp = clampf(speed / float(st.back_speed), 0.5, 1.8)
 	elif speed < float(st.walk_speed) * 1.9:
@@ -587,9 +589,18 @@ func act(clip: String, speed := 1.0, blend := 0.2) -> float:
 		return 0.0
 	action = clip
 	_cur = ""
+	# 0.2.146: at its own speed: the walk's playback rate stayed on, so a zombie's swing or stumble ran at up to
+	# 1.7 x, finished early and stood frozen (sliding with the shove) till the action timed out
+	anim.speed_scale = 1.0
 	_switch(clip, blend, speed)
 	_action_t = anim.current_animation_length / max(speed, 0.01)
 	return _action_t
+
+## 0.2.146: drop the one-shot now (a zombie knocked out of its swing goes straight into its stumble)
+func end_action() -> void:
+	action = ""
+	_action_t = 0.0
+	_cur = ""
 
 ## Part of a clip as a one-shot: from t0 to t1 (seconds in the clip) at this speed. Returns how long it takes.
 func act_seg(clip: String, t0: float, t1: float, speed := 1.0, blend := 0.1) -> float:
@@ -597,6 +608,7 @@ func act_seg(clip: String, t0: float, t1: float, speed := 1.0, blend := 0.1) -> 
 		return 0.0
 	action = clip
 	_cur = ""
+	anim.speed_scale = 1.0          # (0.2.146: see act)
 	_switch(clip, blend, speed)
 	anim.seek(t0, true)
 	_action_t = (minf(t1, anim.current_animation_length) - t0) / max(speed, 0.01) + 0.15
