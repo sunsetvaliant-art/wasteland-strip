@@ -7,7 +7,7 @@ extends Node3D
 const HEIGHT := 1.78
 ## Every file with clips worth having. All characters are imported with Godot's humanoid retarget (one bone map,
 ## rests fixed), so a clip from any of them plays on any body.
-const CLIP_SOURCES := ["mocap/st_loco", "mocap/st_more", "mocap/st_sprint", "mocap/st_react", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
+const CLIP_SOURCES := ["mocap/st_loco", "mocap/st_more", "mocap/st_sprint", "mocap/st_react", "mocap/bn_loco", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
 	"zombie_runner", "zombie_soldier", "zombie_mx", "zclip_agony", "zclip_dying", "zombie_hollow"]
 ## Clip sets: which clip does what for each kind of body
 const SETS := {
@@ -24,14 +24,18 @@ const SETS := {
 	# 1.8 times that it's the walk / jog in reverse).
 	# 0.2.145 (the user: the realistic sprint, slower is fine): the sprint is 100STYLE's "angry" run, its fastest
 	# steady take (3.16 m/s, played at 1.14: you sprint at 3.6, jog at 2.6)
-	"unarmed": {"idle": "st_idle", "walk": "st_walk", "jog": "st_jog", "run": "st_sprint", "crouch_idle": "st_crouch_idle", "crouch_walk": "st_crouch_walk",
-		"back": "st_back", "walk_speed": 1.21, "jog_speed": 2.59, "run_speed": 3.16, "crouch_speed": 0.72, "back_speed": 0.69},
+	# 0.2.147 (the user: 100STYLE's run leans forward like he's on the piss; find a normal one, realistically paced):
+	# the walk, jog, sprint and walking backwards are Bandai Namco Research's "normal" style motion capture
+	# (assets/characters/mocap/bn_loco.glb, tools/mocap/bnr2st.py): a plain upright walk at 1.23 m/s, jog 2.61, sprint
+	# 4.31, backwards 1.20, each played at its own pace (you jog at 2.6, sprint at 4.4)
+	"unarmed": {"idle": "st_idle", "walk": "bn_walk", "jog": "bn_jog", "run": "bn_sprint", "crouch_idle": "st_crouch_idle", "crouch_walk": "st_crouch_walk",
+		"back": "bn_back", "walk_speed": 1.23, "jog_speed": 2.61, "run_speed": 4.31, "crouch_speed": 0.72, "back_speed": 1.2},
 	# 0.2.93: the new legs with the rifle carried (Rig._rifle_mixes); the crouches, the shot and the reloads are the
 	# soldier clips still. 0.2.144: the legs and body are 100STYLE's: the "SWAT" stand and walk (a squad's wary
 	# gait), the rushed run, the crouches; the arms carrying the rifle are still the soldier clips' (RIFLE_MIX)
 	"rifle": {"idle": "rifle_idle_mix", "walk": "rifle_walk_mix", "jog": "rifle_jog_mix", "run": "rifle_run_mix", "crouch_idle": "rifle_crouch_idle_mix",
 		"crouch_walk": "rifle_crouch_mix", "shoot": "aclip_army__simple_shoot", "reload": "aclip_army__reload_idle", "reload_walk": "aclip_army__reload_walk",
-		"back": "rifle_back_mix", "walk_speed": 1.22, "jog_speed": 2.59, "run_speed": 3.16, "crouch_speed": 0.72, "back_speed": 0.69},
+		"back": "rifle_back_mix", "walk_speed": 1.22, "jog_speed": 2.61, "run_speed": 4.31, "crouch_speed": 0.72, "back_speed": 1.2},
 	# Zombies move on the Hollow Walker's clips. Each set is a different kind of zombie, and its speeds match its
 	# clips' strides (measured off the clips) so the feet don't skate: wander/chase_speed are how fast it goes.
 	# walker: walks with purpose, breaks into a run when it's close
@@ -170,8 +174,8 @@ static func _pool() -> Dictionary:
 const ARM_BONES := ["Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
 ## (0.2.96: the legs are Mixamo's now, like the unarmed set's)
 const RIFLE_MIX := {"rifle_idle_mix": ["st_swat_idle", "aclip_army__idle_simple"], "rifle_walk_mix": ["st_swat_walk", "aclip_army__simple_walk"],
-	"rifle_jog_mix": ["st_jog", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["st_sprint", "aclip_soldier__Rifle_run"],
-	"rifle_back_mix": ["st_back", "aclip_army__simple_walk"], "rifle_crouch_mix": ["st_crouch_walk", "aclip_army__walk_crouch"],
+	"rifle_jog_mix": ["bn_jog", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["bn_sprint", "aclip_soldier__Rifle_run"],
+	"rifle_back_mix": ["bn_back", "aclip_army__simple_walk"], "rifle_crouch_mix": ["st_crouch_walk", "aclip_army__walk_crouch"],
 	"rifle_crouch_idle_mix": ["st_crouch_idle", "aclip_army__crouch_idle"]}
 
 static func _rifle_mixes() -> void:

@@ -88,6 +88,31 @@ houses... you might expect there to be lawns"
 - [x] (0146: Magnetic's open ground: with the blade grass on, the tall grass plants (speargrass, kangaroo grass,
   blady grass, tussocks) are a sixth as many and waist high at most, and the grass density setting thins them too)
   Dark green taller grass hiding the blade grass
+- [x] (0147: Bandai Namco Research's motion capture (CC BY-NC 4.0: fine while the game's free), "normal" style, put on
+  the 100STYLE skeleton by tools/mocap/bnr2st.py: a plain upright walk 1.23 m/s, jog 2.61, sprint 4.31, walking
+  backwards 1.20, each played at its own pace. You jog at 2.6 and sprint at 4.4) Why can't we find a normal unarmed
+  walk and run (100STYLE's leaned forward like he was on the piss)
+- [x] (0147: Melee is the user's spec. Left click swings the weapon round a level arc in front of you, pivoting on
+  you, side to side (each swing back the other way). Its height is where the crosshair is on the zombie (or that far
+  out): look at the knees, it goes through the knees. It's as fast as the weapon's length and weight let it (a knife a
+  quarter second, a sledgehammer two thirds), you step in so the head comes through them, the hands hold it by IK and
+  the body turns into it. It's swept against every body part each physics step, and against the world: a wall, car or
+  post stops it with a clang, something loose gets knocked. A heavy blunt weapon carries on through one zombie into
+  the next. Holding the button still winds up a heavy one. Third person while a weapon's out) Melee swings land
+  exactly where you aim; move on from first person for melee
+- [x] (0147: the balance brain. Hit hard enough to move it, a zombie's body leaves its animation: its centre of mass
+  and speed say where a foot must go to stop it (the capture point from the robotics balance work), its core holds it
+  up and turns it upright, its feet step there one after the other (physical legs: a kerb, fence, car or another body
+  stops a step and it trips), its arms flail against the way it's going, and it bumps into the others. It decides:
+  settled over its feet it's back on its animation; outrun its feet, tripped, folded over or legs gone and it falls
+  (hands out). A heavy blow to the legs takes them out. Blows stun the muscles instead of emptying them) Powered
+  ragdoll with a brain that stumbles and tries to catch itself
+- [x] (0147: blunt weapons never take a limb off, they break it; a leg takes two sledgehammer hits to break. Bodies
+  switched onto the world no longer get launched out of the ground) Limbs coming off / ragdolling outright
+- [x] (0147: Graphics > Blade grass is its own switch, on unless you pick Low; it went off below 32 m of grass
+  distance and the old grass popped in and out round you) Blade grass gone, the old grass popping
+- [ ] Balance brain tuning from play: how far a bat / sledgehammer sends them, how often they go down
+- [ ] Strafing mocap (Bandai Namco has walk-left / walk-right)
 - [ ] The dark green grass "flashes in and out as I turn the camera" (bug 20261209_210545): not reproduced here (the
   sandbox can't run Forward+ with the whole world); check with Occlusion culling off in Graphics
 - [ ] Mocap strafes: 100STYLE has side walks / runs (SW / SR) for each style; strafing still swings the hips round

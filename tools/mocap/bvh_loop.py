@@ -50,6 +50,10 @@ for a in range(int(0.3 / ft), F - hi - int(0.3 / ft), step):
         dv = (dv + 180.0) % 360.0 - 180.0
         e += np.sqrt(np.mean(dv * dv)) * 2.0
         if best is None or e < best[0]: best = (e, a, b)
+if os.environ.get("FORCE"):
+    # 0.2.147: a short take that's one cycle already (Bandai's dash, walk-back): the frames given, a,b
+    a, b = (int(v) for v in os.environ["FORCE"].split(","))
+    best = (0.0, a, b)
 e, a, b = best
 clip = data[a:b + 1].copy()
 # 0.2.144: the seam made exact: what's left of the end's difference from the start (every rotation, the hips' height)
@@ -60,6 +64,9 @@ for j, c in enumerate(rc):
     if c != ix[1]: dd[j] = (dd[j] + 180.0) % 360.0 - 180.0
 ramp = np.linspace(0.0, 1.0, len(clip))[:, None]
 clip[:, rc] -= ramp * dd[None, :]
+# 0.2.147: and the last frame (now the first again) dropped: the clip wraps from the one before it straight to the
+# first, a frame's step like any other (kept, it was a frame's hold every cycle: 33 ms at 30 fps)
+clip = clip[:-1]
 # in place: the hips' x / z and their turning taken out (it walks straight ahead, along +z in the BVH)
 sp = float(np.hypot(*(pos[b, [0, 2]] - pos[a, [0, 2]])) / 100.0 / ((b - a) * ft))
 clip[:, ix[0]] = 0.0

@@ -286,10 +286,19 @@ func tick(dt: float) -> void:
 	_ready_tick(free, dt)
 	# 0.2.131: pressed in the last 0.15 s of a swing, the next one's queued (earlier than that it's ignored: you can't
 	# hurry a swing); out of stamina it still swings, slowly and weakly
-	if free and swing >= 0.0 and Input.is_action_just_pressed("fire") and not readying:
+	# 0.2.147: a weapon in hand swings the arc (ARC below); fists keep their punches
+	if weapon != "fists" and OS.get_environment("OLD_MELEE") == "":
+		if player.first_person and not player.vehicle:
+			# (the user: move on from first person for melee: the arc is made to be seen from behind)
+			player.first_person = false
+			player._apply_camera()
+		_arc_tick(dt, free)
+	elif free and swing >= 0.0 and Input.is_action_just_pressed("fire") and not readying:
 		var wq: Dictionary = wdef()
 		if (float(wq.time) - swing) / _tk <= 0.15: _queued = true
-	if free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not charging and not readying and not InteractMenu.blocking():
+	if weapon != "fists" and OS.get_environment("OLD_MELEE") == "":
+		pass
+	elif free and Input.is_action_just_pressed("fire") and swing < 0.0 and cool <= 0.0 and not charging and not readying and not InteractMenu.blocking():
 		var w: Dictionary = wdef()
 		if true:
 			if w.get("charge", false):
@@ -319,7 +328,7 @@ func tick(dt: float) -> void:
 	if hitstop > 0.0:
 		hitstop -= dt
 		if hitstop <= 0.0: _unfreeze()
-	if swing >= 0.0:
+	if swing >= 0.0 and _arc.is_empty():
 		var w: Dictionary = wdef()
 		if hitstop <= 0.0: swing += dt * _tk
 		var k := swing / float(w.time)
@@ -578,6 +587,319 @@ func start_swing(w: Dictionary) -> void:
 	_body_clip = _play_swing(w)
 	aim_deg = -1
 
+# ---------------------------------------------------------------- 0.2.147: the arc (the user's melee spec)
+## "A physics object swung in a sweeping motion running perfectly horizontal in front of the player, pivoting from
+## the player upon a left click, with the speed of the swing naturally dictated by the item size. Looking up and down
+## predictably lands it higher or lower on the zombie's body."
+## The weapon's head goes round a level circle about you (radius: your arm out to the end of the weapon), at the
+## height the crosshair is at that far out: the head of a zombie stood at the end of your weapon if you look at its
+## head, its knees if you look at its knees. It comes from one side and goes through to the other (the next one back
+## the other way), as fast as its length and weight let it: a knife flicks round in a quarter of a second, a
+## sledgehammer takes two thirds. What it meets it meets: each part along the weapon is swept from where it was to
+## where it is every physics frame against the bodies (their parts), and against the world (a wall, a car, a post
+## stops it with a clang; something loose gets knocked). The push is the weapon's speed there. A heavy blunt one
+## carries on through a body (slowed) into the next: a row of them, their legs taken; anything lighter stops in the
+## first. The arms hold it by IK, the body turns into the swing, the legs keep walking.
+const ARC_A0 := 1.6              # where it starts out to the side (rad from straight ahead, ~90 degrees)
+const ARC_A1 := 1.3              # where it's carried through to on the other side (~75 degrees)
+const ARC_GRIP_R := 0.42         # the hands out from your middle
+var _arc := {}
+var _arc_side := 1.0             # +1: from the right across to the left; -1 back
+var _arc_queued := false
+var _arc_grips: Array = []       # [right grip, left grip] (Node3Ds on the weapon)
+var arc_debug: Array = []        # the head's path this swing [from, to, what] (F9's swing view draws it)
+
+## the weapon's heft: kg, from how hard it pushes (a sledgehammer ~5, a cricket bat ~2, a knife ~0.4)
+static func arc_mass(w: Dictionary) -> float:
+	return clampf(float(w.get("p", float(w.force) * 3.0)) / 14.0, 0.35, 6.0)
+
+## seconds for the sweep: a turn driven by the arms, so it goes as the weapon's weight out at its length (the
+## square root of how hard it is to turn); a wound-up one faster
+static func arc_time(w: Dictionary, L: float, charge := 1.0) -> float:
+	var R := ARC_GRIP_R + 0.15 + L
+	var t := 0.16 + 0.12 * R * sqrt(arc_mass(w) + 1.0)
+	return t / (1.0 + (charge - 1.0) * 0.3)
+
+func _arc_len() -> float:
+	return float(LEN.get(weapon, 0.6))
+
+## how high (above your feet) the crosshair is, that far out in front: where the head goes. On a body under the
+## crosshair (in reach), the height of the point it's on: you look at its knees, it's the knees
+func _arc_height(R: float) -> float:
+	var cam := player.active_camera()
+	var c := cam.global_position
+	var aim := _aim()
+	var far := c.distance_to(player.global_position) + R + 0.8
+	var bt := 9.0
+	var by := -1.0
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead or not (n.get("rig") is Rig): continue
+		if (n as Node3D).global_position.distance_to(player.global_position) > R + 0.9: continue
+		var h: Dictionary = (n.rig as Rig).sweep(c, c + aim * far, 0.02)
+		if not h.is_empty() and float(h.t) < bt:
+			bt = float(h.t)
+			by = (h.point as Vector3).y - player.global_position.y
+	if by > -0.5: return clampf(by, 0.12, 2.05)
+	var fwd := Vector3(aim.x, 0.0, aim.z)
+	var ah := fwd.length()
+	if ah < 0.05: return 1.2
+	fwd /= ah
+	var pf: Vector3 = player.global_position + fwd * R
+	var dh := Vector2(pf.x - c.x, pf.z - c.z).length()
+	var y := c.y + aim.y / ah * dh - player.global_position.y
+	return clampf(y, 0.12, 2.05)
+
+func _arc_begin(w: Dictionary) -> void:
+	var L := _arc_len()
+	var R := ARC_GRIP_R + 0.15 + L
+	_arc = {"w": w, "phase": "wind", "t": 0.0, "L": L, "R": R, "yaw0": player.yaw, "side": _arc_side,
+		"th": _arc_side * 0.7, "H": _arc_height(R), "hits": 0, "vk": 1.0, "prev": PackedVector3Array(), "met": false,
+		"charge": 1.0, "hold": 0.0, "ts": arc_time(w, L), "spent": false}
+	_arc_side = -_arc_side
+	swing = 0.0
+	_hit_set.clear()
+	_landed = 0
+	_target = null
+	swing_deg = -1
+	arc_debug.clear()
+	_tired = not Settings.creative() and stamina < float(w.stam)
+	_tk = 0.65 if _tired else 1.0
+	_arc_hands(true)
+
+## the grips on the weapon: the right hand at its end, the left (two-handed) a hand's width up
+func _arc_hands(on: bool) -> void:
+	if held == null: return
+	if on:
+		if _arc_grips.is_empty() or not is_instance_valid(_arc_grips[0]) or _arc_grips[0].get_parent() != held:
+			var gr := Node3D.new(); gr.name = "ArcGripR"; held.add_child(gr)
+			var gl := Node3D.new(); gl.name = "ArcGripL"; held.add_child(gl)
+			_arc_grips = [gr, gl]
+		var two: bool = SWING_CLASS.get(weapon, "one") == "two"
+		(_arc_grips[0] as Node3D).position = Vector3(0, 0, -0.17) if two else Vector3(0, 0, -0.02)
+		(_arc_grips[1] as Node3D).position = Vector3(0, 0, 0.0)
+		var b := player.global_transform.basis
+		var ik: Dictionary = player.rig.mods.ik
+		ik["R"] = {"target": _arc_grips[0], "pole": -b.y + b.x * 0.8, "w": 0.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(-1.0, 0.0, 0.0)}
+		if two: ik["L"] = {"target": _arc_grips[1], "pole": -b.y - b.x * 0.8, "w": 0.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(1.0, 0.0, 0.0)}
+		else: player.rig.mods.ik.erase("L")
+	else:
+		player.rig.mods.ik.erase("R")
+		player.rig.mods.ik.erase("L")
+
+## where the grip and the head are for an angle round (from straight ahead, + to your right)
+func _arc_points(th: float) -> Array:
+	var a: Dictionary = _arc
+	var yaw: float = float(a.yaw0) - th
+	var d := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var H: float = a.H
+	var hg := clampf(H * 0.55 + 0.6, 0.85, 1.45)
+	var o: Vector3 = player.global_position
+	var g: Vector3 = o + d * ARC_GRIP_R + Vector3(0, hg, 0)
+	var h: Vector3 = o + d * float(a.R) + Vector3(0, H, 0)
+	return [g, h, d]
+
+## the weapon put where the arc has it: the grip at the hands, the head out on the circle, its flat level, the edge
+## leading
+func _arc_place(th: float, lead: float) -> void:
+	if held == null: return
+	var pts := _arc_points(th)
+	var g: Vector3 = pts[0]
+	var h: Vector3 = pts[1]
+	var ax := (h - g).normalized()
+	var tang := Vector3.UP.cross(pts[2]) * lead
+	var z := -ax
+	var x := (tang - z * tang.dot(z)).normalized()
+	if x.length() < 0.5: x = Vector3.UP.cross(z).normalized()
+	var y := z.cross(x)
+	if not held.top_level: held.top_level = true
+	held.global_transform = Transform3D(Basis(x, y, z), g)
+
+## the weapon's points to sweep: from a third of the way along out to the end
+func _arc_edge() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if held == null: return out
+	var xf := held.global_transform
+	var L: float = _arc.L
+	for f in [0.35, 0.6, 0.85, 1.05]:
+		out.append(xf * Vector3(0, 0, -L * f))
+	return out
+
+func _arc_tick(dt: float, free: bool) -> void:
+	var w: Dictionary = wdef()
+	var pressed: bool = free and Input.is_action_just_pressed("fire") and not InteractMenu.blocking()
+	if _arc.is_empty():
+		if pressed and cool <= 0.0 and held != null:
+			_arc_begin(w)
+		else:
+			return
+	elif pressed and _arc.phase == "recover":
+		_arc_queued = true
+	var a: Dictionary = _arc
+	if hitstop > 0.0:
+		_arc_place(float(a.th), -float(a.side))
+		return
+	a.t = float(a.t) + dt
+	swing = float(a.t)
+	var side: float = a.side
+	var ik: Dictionary = player.rig.mods.ik
+	for k in ik:
+		if ik[k].target in _arc_grips: ik[k].w = minf(float(ik[k].w) + dt * 10.0, 1.0)
+	var tw: float = float(a.ts) * 0.4 + 0.06
+	match str(a.phase):
+		"wind":
+			# drawn back out to the side (held there while the button is, for a weapon that winds up)
+			var k := clampf(float(a.t) / tw, 0.0, 1.0)
+			a.th = lerpf(side * 0.7, side * ARC_A0, 1.0 - (1.0 - k) * (1.0 - k))
+			a.H = lerpf(float(a.H), _arc_height(float(a.R)), 0.35)
+			var winds: bool = w.get("charge", false) and free and Input.is_action_pressed("fire")
+			if k >= 1.0 and winds and float(a.hold) < 1.6:
+				a.hold = float(a.hold) + dt
+				a.charge = 1.0 + clampf((float(a.hold) - 0.15) / 0.9, 0.0, 1.0) * 0.8
+				player.trauma = maxf(player.trauma, clampf((float(a.hold) - 0.2) / 0.9, 0.0, 1.0) * 0.22)
+			elif k >= 1.0:
+				a.phase = "sweep"
+				a.t = 0.0
+				a.ts = arc_time(w, float(a.L), float(a.charge)) / _tk
+				a.prev = PackedVector3Array()
+				_charge_k = float(a.charge)
+				_spend(float(w.stam) * (1.0 + (float(a.charge) - 1.0)))
+				play_at(self, player.global_position + Vector3(0, 1.3, 0), "whoosh_heavy" if arc_mass(w) * float(a.charge) >= 1.4 else "whoosh_light", -6.0)
+		"sweep":
+			if float(a.t) <= dt: _arc_lunge(float(a.R))
+			# round to the other side: quickest in the middle; it slows for what it's gone through
+			var th0 := side * ARC_A0
+			var th1 := -side * ARC_A1
+			var u := clampf((float(a.th) - th0) / (th1 - th0), 0.0, 1.0)
+			var wpk := 1.5 * (ARC_A0 + ARC_A1) / float(a.ts)
+			var om: float = wpk * (0.35 + 0.65 * sin(PI * u)) * float(a.vk)
+			a.th = float(a.th) - side * om * dt
+			a.H = lerpf(float(a.H), _arc_height(float(a.R)), 0.1)
+			_arc_place(float(a.th), -side)
+			_arc_sweep(w, om * float(a.R))
+			if (side > 0.0 and float(a.th) <= th1) or (side < 0.0 and float(a.th) >= th1) or float(a.vk) < 0.08:
+				if not bool(a.met): _try_chop(w, Vector3(-sin(float(a.yaw0)), 0, -cos(float(a.yaw0))))
+				a.phase = "recover"
+				a.t = 0.0
+		"recover":
+			var tr: float = float(a.ts) * 0.5 + 0.12
+			var k2 := clampf(float(a.t) / tr, 0.0, 1.0)
+			a.th = lerpf(float(a.th), -side * 0.3, k2 * 0.25)
+			_arc_place(float(a.th), -side)
+			for k in ik:
+				if ik[k].target in _arc_grips: ik[k].w = 1.0 - smoothstep(0.55, 1.0, k2)
+			if k2 >= 1.0:
+				_arc_end()
+				if _arc_queued and free:
+					_arc_queued = false
+					_arc_begin(wdef())
+				_arc_queued = false
+				return
+	if not _arc.is_empty():
+		_arc_place(float(a.th), -side)
+		# the body turns into it (and the eyes stay where they were)
+		face_yaw = float(a.yaw0) - float(a.th) * 0.45
+
+## a step in at whoever's in front, so the weapon's head comes through them (not past their nose): to where they're
+## a third of a metre inside its circle
+func _arc_lunge(R: float) -> void:
+	if not player.is_on_floor() or lock_t > 0.0: return
+	var aim := _aim()
+	var flat := Vector3(aim.x, 0, aim.z).normalized()
+	var best = null
+	var bd := 1e9
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead or not (n.get("rig") is Rig): continue
+		var to: Vector3 = (n as Node3D).global_position - player.global_position
+		var d := Vector2(to.x, to.z).length()
+		if d > R + 0.8 or d < 0.3: continue
+		if flat.dot(Vector3(to.x, 0, to.z).normalized()) < 0.6: continue
+		if d < bd:
+			bd = d
+			best = n
+	if best == null: return
+	var want := R - 0.33
+	if bd <= want: return
+	var to2: Vector3 = (best as Node3D).global_position - player.global_position
+	var f2 := Vector3(to2.x, 0, to2.z).normalized()
+	var v := clampf((bd - want) / 0.2, 0.0, 4.5)
+	player.velocity = Vector3(f2.x * v, player.velocity.y, f2.z * v)
+	lock_t = maxf(lock_t, 0.18)
+
+func _arc_end() -> void:
+	_arc = {}
+	swing = -1.0
+	cool = 0.05
+	_since_swing = 0.0
+	_charge_k = 1.0
+	_arc_hands(false)
+	if held: held.top_level = false
+
+## the sweep this frame: the weapon's points from where they were to where they are, against the bodies and the world
+func _arc_sweep(w: Dictionary, tip_v: float) -> void:
+	var a: Dictionary = _arc
+	var cur := _arc_edge()
+	var prev: PackedVector3Array = a.prev
+	a.prev = cur
+	if prev.size() != cur.size(): return
+	if debug_on or OS.get_environment("MELEE_DEBUG") != "": arc_debug.append([prev[prev.size() - 1], cur[cur.size() - 1], ""])
+	var v_peak: float = 1.5 * (ARC_A0 + ARC_A1) / float(a.ts) * float(a.R)
+	# bodies first (nearest along the way wins)
+	var best := {}
+	var best_n = null
+	var bi := -1
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not is_instance_valid(n) or n.dead or _hit_set.has(n) or not (n.get("rig") is Rig): continue
+		if (n as Node3D).global_position.distance_to(player.global_position) > float(a.R) + 1.2: continue
+		for i in cur.size():
+			var h: Dictionary = (n.rig as Rig).sweep(prev[i], cur[i], PAD)
+			if not h.is_empty() and (best.is_empty() or float(h.t) < float(best.t)):
+				best = h; best_n = n; bi = i
+	# the world: a wall, a car, a post in the way stops it (or knocks something loose)
+	var space := player.get_world_3d().direct_space_state
+	var ex: Array = [player.get_rid()]
+	var wh := {}
+	for i in [cur.size() - 1, 1]:
+		var q := PhysicsRayQueryParameters3D.create(prev[i], cur[i], 1)
+		q.exclude = ex
+		q.collide_with_areas = false
+		var r := space.intersect_ray(q)
+		if not r.is_empty() and not (r.collider is NPC):
+			var tt: float = prev[i].distance_to(r.position) / maxf(prev[i].distance_to(cur[i]), 0.0001)
+			if wh.is_empty() or tt < float(wh.t): wh = {"t": tt, "pos": r.position, "col": r.collider, "n": r.normal}
+	if not best.is_empty() and (wh.is_empty() or float(best.t) <= float(wh.t)):
+		var motion: Vector3 = cur[bi] - prev[bi]
+		a.met = true
+		var vk := clampf(tip_v / maxf(v_peak, 0.1), 0.35, 1.1)
+		if OS.get_environment("STAG_DBG") != "": print("ARCHIT tip_v %.2f peak %.2f vk %.2f th %.2f charge %.2f" % [tip_v, v_peak, vk, float(a.th), _charge_k])
+		_arc_vk = vk
+		_land(w, best_n, str(best.part), best.point, motion)
+		_arc_vk = 1.0
+		if is_instance_valid(best_n): debug_edges.append([best.point, best.point, "@" + str(best.part)])
+		if arc_debug.size() > 0: arc_debug[arc_debug.size() - 1][2] = str(best.part)
+		# a heavy blunt one goes on through (slowed: it's given a body its push); anything else stops in it
+		var heavy: bool = w.blunt and arc_mass(w) >= 2.5
+		if heavy and _landed < int(w.wide) + 2:
+			a.vk = float(a.vk) * 0.62
+		else:
+			a.vk = 0.0
+		return
+	if not wh.is_empty():
+		a.met = true
+		var col = wh.col
+		if debug_on: print("ARC world hit: %s at %s" % [str(col), str(wh.pos)])
+		var mv: Vector3 = (cur[cur.size() - 1] - prev[prev.size() - 1])
+		if col is RigidBody3D:
+			# something loose: knocked by it (and the swing carries on, slowed)
+			(col as RigidBody3D).apply_impulse(mv.normalized() * arc_mass(w) * tip_v * 0.6, (wh.pos as Vector3) - (col as RigidBody3D).global_position)
+			a.vk = float(a.vk) * 0.55
+		else:
+			a.vk = 0.0
+			player.trauma = minf(player.trauma + 0.25, 1.0)
+		play_at(self, wh.pos, "blunt_metal" if str(w.get("mat", "metal")) == "metal" else "blunt_wood", -2.0, 0.85)
+		var t = player.interact_target
+		if t is BuildWindow: (t as BuildWindow).glass_hit(wh.pos, mv.normalized())
+
+
 func _lunge(w: Dictionary) -> void:
 	if not player.is_on_floor() or lock_t > 0.0: return
 	var aim := _aim()
@@ -630,6 +952,7 @@ static var ARCS := {
 	"sledge:mx_two_down": [0.72, 1.06],
 	"sledge:mx_two_power": [0.34, 1.44]}
 var _arc_key := ""
+var _arc_vk := 1.0               # 0.2.147: the arc's speed where it landed, as a share of its fastest (scales the blow)
 var _win_f := -9.0
 var _win_y := 0.0
 var _win_n := 0
@@ -733,7 +1056,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	if debug_on:
 		player._toast("Hit: %s%s" % [PART_NAMES.get(part, part), "" if _aimed else ""])
 		debug_edges.append([pt, pt, "@" + part])
-	var dmg := dmg_of(float(w.dmg)) * randf_range(0.9, 1.15) * (0.5 if _tired else 1.0) * _charge_k
+	var dmg := dmg_of(float(w.dmg)) * randf_range(0.9, 1.15) * (0.5 if _tired else 1.0) * _charge_k * lerpf(0.6, 1.0, clampf(_arc_vk, 0.0, 1.0))
 	var parts := {}
 	if w.blunt:
 		# a blunt thing breaks rather than cuts: spread it so limbs stay on (0.2.141: the sledge too; a wound-up blow
@@ -752,7 +1075,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	_impact(w, pt, push, n)
 	if w.blunt: n.set("hit_kind", "spiked" if w.get("spikes", false) else "blunt")
 	n.set("melee_hit", true)
-	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k * (0.5 if _tired else 1.0))
+	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k * (0.5 if _tired else 1.0) * _arc_vk)
 	# 0.2.130: the made ones' extras: electric locks them up where they stand; burning sets them alight
 	if w.has("shock") and is_instance_valid(n) and not n.get("dead"):
 		# 0.2.137: it locks up and shakes (its powered body), then goes over (NPC.electrocute)
@@ -1141,7 +1464,7 @@ func dodge() -> void:
 func try_slide() -> bool:
 	if slide_t > 0.0 or not player.is_on_floor() or not Input.is_action_pressed("sprint"): return false
 	var hv := Vector3(player.velocity.x, 0, player.velocity.z)
-	if hv.length() < 3.3 or (stamina < 10.0 and not Settings.creative()): return false     # 0.2.145: the sprint's 3.6 now
+	if hv.length() < 3.6 or (stamina < 10.0 and not Settings.creative()): return false     # (0.2.147: the sprint is 4.4)
 	_spend(10.0)
 	player.velocity = hv.normalized() * 7.0
 	player.crouching = true

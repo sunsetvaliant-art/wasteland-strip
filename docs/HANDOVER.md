@@ -1086,3 +1086,33 @@ From the user's lists and the docs:
 - 0146 launcher: got_new; when patches came down, OS.set_restart_on_exit + quit before Play (WASTELAND_NO_RESTART).
 - 0146 veg: Magnetic open-ground under plants honour density; TALL_GRASS kinds at 17 % and scale 0.5-0.95 while
   blades_on().
+- 0147 Bandai Namco mocap: tools/mocap/bnr2st.py (IN.bvh OUT.bvh TEMPLATE.bvh, the template any 100STYLE take for its
+  hierarchy) aims each 100STYLE bone at where the Bandai bone points (Bandai's rest pose isn't a pose); forearm and
+  hand twist from the palm (+Z in 100STYLE's rest), knees/elbows from the bend, head/feet carried from frame 0.
+  bvh_loop.py: FORCE=a,b for takes that are one cycle already, and drops the loop's last frame (it equals the first).
+  assets/characters/mocap/bn_loco.glb: bn_walk (d2 walk_normal_001 90-123, 1.23 m/s), bn_jog (d1 run_normal 0-23,
+  2.61), bn_run (d2 run_normal_002, 3.34, unused), bn_sprint (d1 dash_normal 0-19, 4.31), bn_back (d1 walk-back 0-30,
+  1.20). Clone the dataset with --filter=blob:none --no-checkout and sparse-checkout only the files (never
+  `git ls-tree -l` on it: it fetches every blob). Player JOG 2.6, RUN 4.4.
+- 0147 melee arc (Melee._arc_*; OLD_MELEE=1 env for the clip swings): weapons only (fists keep the punches). State
+  _arc {phase wind/sweep/recover, th (rad from ahead, + right), H (head height over your feet: Melee._arc_height, the
+  crosshair's point on a body in reach, else its height at R), R = ARC_GRIP_R 0.42 + 0.15 + LEN, ts = arc_time:
+  0.16 + 0.12 R sqrt(mass + 1), mass = p / 14}. _arc_place puts the held weapon (top_level) grip at the hands' circle,
+  head on the head circle; ArcGripR/L nodes on it take the IK (BodyMods.ik). _arc_sweep: 4 points along the weapon
+  swept prev->cur vs Rig.sweep on every NPC in reach, rays vs layer 1 (static stops it; RigidBody3D knocked); _land
+  with _arc_vk (speed there / peak). Heavy blunt (mass >= 2.5) carries on through at 0.62 speed. _arc_lunge steps in
+  to R - 0.33. Third person forced while a weapon's out. Test: tools/_arctest.gd as an autoload (ARC_CASES
+  "weapon:height:charge:Bone", ARC_DBG=1/2/3, ARC_SHOTS=1).
+- 0147 balance brain (Ragdoll stagger: stag, _stag_tick; NPC.stag, _stag_start, _stag_follow, stagger_over,
+  bumped): NPC._react on a powered zombie with dv x PART_PUSH >= 0.4 starts it (Ragdoll.stagger_begin), hit + shove
+  (dvp x 0.8, max 4 m/s, onto the brain's pendulum st_v too). The brain: trunk COM (pelvis, chest, head), its own
+  pendulum st_c / st_v pulled to the bodies' (6/s, 2/s), capture point xi = c + v / w0 (w0 = sqrt(g / h0)), cop the
+  support (feet segment) point nearest xi + 0.12, a = w0^2 (c - cop) - 0.6 v; trunk velocity driven to it, height
+  held (PD). Steps: when xi is > 0.11 off the support, the trailing foot (never the same twice) to the capture point
+  predicted at touchdown (exp(w0 T 0.6)), max 0.4-0.95 m from the other foot, T 0.15-0.28 s; legs by IK from the hip
+  joints (pivot_local: joints in the parent body's space), driven at full strength. A step held back (> 0.22 m, 0.1 s)
+  with a ray finding something between = trip. Leg hit dv >= 2.4 = legs out (0.15 s). Falls: tripped and off
+  balance, tilt > 58 deg, trunk < 0.6 of its height, 9 steps, outrun its feet 0.35 s (after the first 0.4 s), both
+  feet off. Up: settled 0.25 s. Bodies on the world: upward speed held to 1 m/s for 0.25 s, all to 7 m/s; limp
+  linear_damp 1.2. Shin capsules stretch 1.02 (were 1.15: through the ground). STAG_DBG=1 prints the steps.
+- 0147 blade grass: Settings "grass_blades" (presets: Low off), Veg.blades_on() reads it; a change regrows.

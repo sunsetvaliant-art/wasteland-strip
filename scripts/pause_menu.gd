@@ -184,6 +184,7 @@ func _build_settings() -> void:
 	_slider(g, "tree_distance", "Tree distance", 300, 1500, 50, "%d m")
 	_slider(g, "grass_distance", "Grass distance", 20, 120, 5, "%d m")
 	_slider(g, "grass_density", "Grass and scrub density", 0.25, 1.5, 0.05, "%d%%", 100.0)
+	_check(g, "grass_blades", "Blade grass (0.2.147: its own switch, whatever the grass distance)")
 	_option(g, "shadow_quality", "Shadow quality", ["Low", "Medium", "High", "Ultra"])
 	_slider(g, "shadow_distance", "Shadow distance", 100, 800, 20, "%d m")
 	_check(g, "ssao", "Ambient occlusion (SSAO)")

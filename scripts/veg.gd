@@ -219,6 +219,7 @@ func _u16(b: PackedByteArray) -> PackedInt32Array:
 var low_shadows := false             # 0.2.96: main sets it from the settings (the scrub casts none then)
 var far_shadows := true              # 0.2.100: the shadows reach past BAND_MID (settings: shadow distance)
 
+var _blades_was := true
 ## Live from the settings menu. A density change regrows the scrub and grass.
 func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 	if OS.get_environment("VEG_TREE_R") != "": tree_r = float(OS.get_environment("VEG_TREE_R"))      # (shots: the sandbox's memory)
@@ -234,7 +235,10 @@ func set_ranges(tree_r: float, grass_r: float, dens: float) -> void:
 	SCAN_R = clamp(grass_r * 0.22, 7.0, 14.0)
 	if layers.has("scan"): layers.scan.r = SCAN_R
 	_apply_hand_over()
-	if abs(dens - density) > 0.01:
+	# (0.2.147: the blade grass switched on or off regrows the grass too: the clumps and tall grass depend on it)
+	var bl := blades_on()
+	if abs(dens - density) > 0.01 or bl != _blades_was:
+		_blades_was = bl
 		density = dens
 		_gen += 1
 		_pending.clear()
@@ -1401,9 +1405,11 @@ func _apply_hand_over() -> void:
 ## on (GrassBlades: not on the Low setting) the photographed clumps aren't placed at all and the cards only show past
 ## the blades' reach, as the far fill; on Low it's the clumps and cards as before
 func blades_on() -> bool:
-	return GRASS_R > 32.0 and OS.get_environment("GRASS_BLADES_OFF") == ""
+	# (0.2.147: its own setting; it went off below 32 m of grass distance, so turning that down took the blades away
+	# and brought the old cards and clumps back, popping in and out round you)
+	return bool(Settings.v.get("grass_blades", true)) and OS.get_environment("GRASS_BLADES_OFF") == ""
 func _card_near(full: bool) -> float:
-	if blades_on(): return clampf(GRASS_R * 0.5, 14.0, 34.0) - 3.0
+	if blades_on(): return maxf(clampf(GRASS_R * 0.5, 14.0, 34.0) - 3.0, 11.0)
 	return SCAN_R if full else 0.0
 
 ## Photograph four of the fuller grass_medium_01 clumps side by side (flat ambient light, so the scene lights the

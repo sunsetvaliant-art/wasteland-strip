@@ -838,5 +838,11 @@
   "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
   "license": "CC BY 4.0",
   "url": "https://www.ianxmason.com/100style/"
+ },
+ "mocap_bandai_namco_0147": {
+  "title": "Walk, jog, sprint and walking backwards (assets/characters/mocap/bn_loco.glb): Bandai Namco Research Motion Dataset 1 and 2, 'normal' style (dataset-2 walk_normal_001, run_normal_002; dataset-1 run_normal_001, dash_normal_001, walk-back_normal_001), re-expressed on the 100STYLE skeleton by tools/mocap/bnr2st.py",
+  "author": "Bandai Namco Research Inc.",
+  "license": "CC BY-NC 4.0 (non-commercial: the game is free)",
+  "url": "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset"
  }
 }

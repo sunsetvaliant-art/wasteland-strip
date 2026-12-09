@@ -5,10 +5,10 @@ signal changed
 
 const FILE := "user://settings.cfg"
 const PRESETS := {
-	"Low":    {"render_scale": 0.67, "upscaler": 1, "shadow_quality": 0, "shadow_distance": 160.0, "ssao": false, "ssil": false, "gi": false, "volumetric_fog": false, "ssr": false, "glow": true, "tree_distance": 450.0, "grass_distance": 30.0, "grass_density": 0.5, "view_distance": 9000.0, "aa": 1},
-	"Medium": {"render_scale": 0.8, "upscaler": 1, "shadow_quality": 1, "shadow_distance": 260.0, "ssao": true, "ssil": false, "gi": false, "volumetric_fog": false, "ssr": false, "glow": true, "tree_distance": 650.0, "grass_distance": 45.0, "grass_density": 0.75, "view_distance": 16000.0, "aa": 2},
-	"High":   {"render_scale": 1.0, "upscaler": 0, "shadow_quality": 2, "shadow_distance": 400.0, "ssao": true, "ssil": true, "gi": false, "volumetric_fog": true, "ssr": true, "glow": true, "tree_distance": 850.0, "grass_distance": 60.0, "grass_density": 1.0, "view_distance": 26000.0, "aa": 2},
-	"Ultra":  {"render_scale": 1.0, "upscaler": 0, "shadow_quality": 3, "shadow_distance": 600.0, "ssao": true, "ssil": true, "gi": true, "volumetric_fog": true, "ssr": true, "glow": true, "tree_distance": 1200.0, "grass_distance": 80.0, "grass_density": 1.3, "view_distance": 32000.0, "aa": 3},
+	"Low":    {"render_scale": 0.67, "upscaler": 1, "shadow_quality": 0, "shadow_distance": 160.0, "ssao": false, "ssil": false, "gi": false, "volumetric_fog": false, "ssr": false, "glow": true, "tree_distance": 450.0, "grass_distance": 30.0, "grass_density": 0.5, "view_distance": 9000.0, "aa": 1, "grass_blades": false},
+	"Medium": {"render_scale": 0.8, "upscaler": 1, "shadow_quality": 1, "shadow_distance": 260.0, "ssao": true, "ssil": false, "gi": false, "volumetric_fog": false, "ssr": false, "glow": true, "tree_distance": 650.0, "grass_distance": 45.0, "grass_density": 0.75, "view_distance": 16000.0, "aa": 2, "grass_blades": true},
+	"High":   {"render_scale": 1.0, "upscaler": 0, "shadow_quality": 2, "shadow_distance": 400.0, "ssao": true, "ssil": true, "gi": false, "volumetric_fog": true, "ssr": true, "glow": true, "tree_distance": 850.0, "grass_distance": 60.0, "grass_density": 1.0, "view_distance": 26000.0, "aa": 2, "grass_blades": true},
+	"Ultra":  {"render_scale": 1.0, "upscaler": 0, "shadow_quality": 3, "shadow_distance": 600.0, "ssao": true, "ssil": true, "gi": true, "volumetric_fog": true, "ssr": true, "glow": true, "tree_distance": 1200.0, "grass_distance": 80.0, "grass_density": 1.3, "view_distance": 32000.0, "aa": 3, "grass_blades": true},
 }
 
 var v := {

@@ -9,7 +9,8 @@ const WALK := 1.6
 ## 0.2.145 (the user: the realistic sprint, "I don't mind if it's slower paced"): the 100STYLE mocap's paces. The
 ## everyday run was 3.2 and the sprint 5.8 (Mixamo's); the mocap's fastest steady run is 3.16 m/s
 const JOG := 2.6
-const RUN := 3.6
+## (0.2.147: 4.4, Bandai Namco's normal sprint at its own pace; 0.2.145's 3.6 was 100STYLE's "angry" run)
+const RUN := 4.4
 const CROUCH := 1.1
 const JUMP := 4.6
 var SENS := 0.0022
@@ -620,7 +621,7 @@ func _hold_gun(dt: float) -> void:
 	if not show:
 		ik.clear()
 		return
-	var sprinting := Input.is_action_pressed("sprint") and velocity.length() > 3.0 and not crouching    # (RUN 3.6, JOG 2.6)
+	var sprinting := Input.is_action_pressed("sprint") and velocity.length() > 3.2 and not crouching    # (RUN 4.4, JOG 2.6)
 	var aiming := Input.is_action_pressed("aim") and not sprinting and not get_tree().paused
 	ads = move_toward(ads, 1.0 if aiming else 0.0, dt * 6.0)
 	low_ready = move_toward(low_ready, 1.0 if sprinting else 0.0, dt * 5.0)

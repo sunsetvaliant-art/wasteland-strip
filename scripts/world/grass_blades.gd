@@ -124,8 +124,8 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null: return
 	var c := cam.global_position
-	# (off on the Low setting: its grass reaches 30 m)
-	visible = main.veg == null or main.veg.GRASS_R > 32.0
+	# (0.2.147: its own setting, Graphics > Blade grass; off on the Low preset)
+	visible = main.veg == null or main.veg.blades_on()
 	if not visible: return
 	_t -= dt
 	if _t <= 0.0:

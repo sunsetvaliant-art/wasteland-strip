@@ -238,6 +238,9 @@ func _physics_process_inner(dt: float) -> void:
 	if down_t > 0.0:
 		_down_tick(dt)
 		return
+	if stag:
+		_stag_follow(dt)
+		return
 	if rise_t > 0.0:
 		# coming back up off the floor: stiff as a board, then it's after you again
 		rise_t -= dt
@@ -1157,7 +1160,10 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		var worn: bool = part != "head" and float(wear[part]) >= need
 		# (0.2.120: one blow from a blunt thing breaks a limb rather than taking it off, unless it's a sledge-sized one)
 		var one := need * (2.5 if blunt and part != "head" else 1.0)
-		if (dmg >= one or worn) and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
+		# 0.2.147 (the user: most of the time a limb comes off): a blunt thing never takes a limb off, it breaks it
+		# (it dangles; a leg, it crawls); a sledgehammer's 130 was over the arm's 105
+		if blunt and part != "head": worn = false
+		if (dmg >= one or worn) and not (blunt and part != "head") and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
 			cuts.append(part)
 		# (0.2.141: by hand a zombie's head takes 125 in one blow to finish it: a wound-up heavy one; bullets as before)
 		if part == "head" and dmg >= ((125.0 if by_hand else 60.0) if kind == "zombie" else 40.0):
@@ -1200,7 +1206,8 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		var leg: bool = pp.ends_with("thigh") or pp.ends_with("shin")
 		if not (arm or leg) or cuts.has(pp) or rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[pp])): continue
 		var side := "L" if pp.begins_with("l_") else "R"
-		var broke: bool = float(wear.get(pp, 0.0)) >= float(SEVER_AT.get(pp, 1e9)) * 0.5
+		# (0.2.147: a leg takes twice that: one sledgehammer to the shins trips it, it doesn't make a crawler of it)
+		var broke: bool = float(wear.get(pp, 0.0)) >= float(SEVER_AT.get(pp, 1e9)) * (1.0 if leg else 0.5)
 		if broke and blunt and not broken.has(side + ("arm" if arm else "leg")):
 			Melee.play_at(self, point, "bone_break", 0.0)
 		if arm and (J / MASS >= 0.35 or broke):
@@ -1232,8 +1239,9 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 ## 0.2.119: how much of a blow's push each part passes to the whole body. An arm takes it and the body turns (the
 ## arm swings, the chest comes round) rather than going back; the head and hips carry it straight through; a leg
 ## knocks the balance out from under it (below, twice as much off the balance)
-const PART_PUSH := {"head": 1.15, "chest": 1.0, "pelvis": 1.1, "l_upperarm": 0.55, "r_upperarm": 0.55, "l_forearm": 0.45,
-	"r_forearm": 0.45, "l_thigh": 0.9, "r_thigh": 0.9, "l_shin": 0.8, "r_shin": 0.8}
+## (0.2.147: an arm a zombie's holding out in front takes a sledgehammer into its chest: 0.8 / 0.65, were 0.55 / 0.45)
+const PART_PUSH := {"head": 1.15, "chest": 1.0, "pelvis": 1.1, "l_upperarm": 0.8, "r_upperarm": 0.8, "l_forearm": 0.65,
+	"r_forearm": 0.65, "l_thigh": 0.9, "r_thigh": 0.9, "l_shin": 0.8, "r_shin": 0.8}
 func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length() > 0.01 else -global_transform.basis.z
@@ -1244,6 +1252,22 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		var pd := global_position.distance_to((player as Node3D).global_position)
 		if pd < POWER_R: _power_lod(pd)
 	var pw := powered()
+	if pw and kind == "zombie" and not crawler and rise_t <= 0.0 and down_t <= 0.0:
+		# 0.2.147: the balance brain (Ragdoll._stag_tick): a blow that moves it at all puts it off balance and it's the
+		# brain that catches it or doesn't; no balance number, no stumble clip
+		var dvp := dv * float(PART_PUSH.get(part, 1.0))
+		var flat0 := Vector3(dir.x, 0.0, dir.z)
+		flat0 = flat0.normalized() if flat0.length() > 0.01 else -global_transform.basis.z
+		if dvp >= 0.4 or stag:
+			if stag or _stag_start():
+				ragdoll.hit(part, dir.normalized() * dv * MASS * 0.35, point, dvp)
+				ragdoll.shove(flat0 * minf(dvp * 1.0, 4.5))
+				if OS.get_environment("STAG_DBG") != "": print("REACT %s dv %.2f dvp %.2f brain_v %.2f" % [part, dv, dvp, ragdoll.st_v.length()])
+				swing_t = -1.0
+				return
+		ragdoll.hit(part, dir.normalized() * dv * MASS * 0.35, point, dv)
+		stagger = maxf(stagger, 0.3)
+		return
 	if pw:
 		# 0.2.132: the part's knocked the way the blow went and goes weak (it shows the body till it's back)
 		ragdoll.hit(part, dir.normalized() * dv * MASS * 0.35, point, dv)
@@ -1300,7 +1324,7 @@ func powered() -> bool:
 	return ragdoll != null and is_instance_valid(ragdoll) and ragdoll.powered
 
 func _power_lod(pd: float) -> void:
-	if puppet or ride_car != null or down_t > 0.0 or rise_t > 0.0: return
+	if puppet or ride_car != null or down_t > 0.0 or rise_t > 0.0 or stag: return
 	if powered():
 		if pd > UNPOWER_R: _power_down()
 		return
@@ -1345,6 +1369,9 @@ var _face_up := false          # how it ended up lying
 ## Knocked flat: the body goes limp and tumbles, and after a while it picks itself up where it ended
 func knock_down(vel: Vector3, secs: float) -> void:
 	if dead or puppet or down_t > 0.0: return
+	if stag:
+		stag = false
+		if ragdoll and is_instance_valid(ragdoll): ragdoll.stag = false
 	if rise_t > 0.0:
 		rise_t = 0.0
 		rig.rotation.x = 0.0
@@ -1370,6 +1397,63 @@ func knock_down(vel: Vector3, secs: float) -> void:
 	ragdoll.go_limp(true)
 	ragdoll.push("chest" if ragdoll.bodies.has("chest") else "pelvis", vel * 14.0, global_position + Vector3(0, 1.2, 0))
 	_say("zattack_%d" % (randi() % 3))
+
+# ---------------------------------------------------------------- 0.2.147: staggering (the balance brain)
+var stag := false
+
+## off balance: the capsule's put away and the body's the brain's (Ragdoll.stagger_begin)
+func _stag_start() -> bool:
+	if dead or puppet or not powered() or down_t > 0.0 or rise_t > 0.0: return false
+	if not ragdoll.stagger_begin(): return false
+	stag = true
+	collision_layer = 0
+	collision_mask = 0
+	shape.disabled = true
+	rig.frozen = true
+	rig.mods.ik.clear()
+	if rig.action != "": rig.end_action()
+	swing_t = -1.0
+	return true
+
+## where it's got to: the NPC goes with its hips (so blades and boots find it, and the AI knows where it is)
+func _stag_follow(_dt: float) -> void:
+	if not (ragdoll and is_instance_valid(ragdoll) and ragdoll.stag and ragdoll.bodies.has("pelvis")):
+		stagger_over(false, Vector3.ZERO)
+		return
+	var pel: RigidBody3D = ragdoll.bodies["pelvis"]
+	global_position = Vector3(pel.global_position.x, ragdoll.st_gy, pel.global_position.z)
+
+## the brain's call: back on its feet (its animation again, from where it ended up) or going over
+func stagger_over(fell: bool, v: Vector3) -> void:
+	if not stag: return
+	stag = false
+	if fell:
+		# (the body's already going: knock_down's shove on top of that is a small one)
+		knock_down(v * 0.2 + Vector3.UP * 0.05, 1.1 + randf() * 1.0)
+		return
+	rig.frozen = false
+	if ragdoll and is_instance_valid(ragdoll) and ragdoll.bodies.has("pelvis"):
+		var pel: RigidBody3D = ragdoll.bodies["pelvis"]
+		var gy: float = ragdoll.st_gy
+		global_position = Vector3(pel.global_position.x, gy, pel.global_position.z)
+		var cb := rig.bone("Spine2")
+		if cb >= 0:
+			var f: Vector3 = rig.skel.global_transform.basis * rig.skel.get_bone_global_pose(cb).basis.z
+			f.y = 0.0
+			if f.length() > 0.05:
+				face_dir = f.normalized()
+				rotation.y = atan2(-face_dir.x, -face_dir.z)
+	velocity = Vector3(v.x, 0.0, v.z) * 0.4
+	collision_layer = LAYER
+	collision_mask = _mask0
+	shape.disabled = false
+	stagger = 0.35
+	rig.mods.begin_blend(0.3)
+
+## another staggering body's run into this one
+func bumped(v: Vector3, at: Vector3) -> void:
+	if dead or down_t > 0.0 or rise_t > 0.0 or crawler: return
+	_react("chest", v.normalized(), at, v.length())
 
 func _down_tick(dt: float) -> void:
 	down_t -= dt
@@ -1438,6 +1522,11 @@ func _stand_up(at: Vector3, lie: Vector3) -> void:
 func die(impulse: Vector3, point: Vector3, part: String, cuts: Array, launch := Vector3.ZERO) -> void:
 	if dead:
 		return
+	if stag and ragdoll and is_instance_valid(ragdoll):
+		# 0.2.147: killed mid-stagger: the body it is goes from there (as if it were down)
+		stag = false
+		ragdoll.stag = false
+		down_t = 1.0
 	if down_t > 0.0 and ragdoll and is_instance_valid(ragdoll):
 		# killed on the floor: the heap it already is stays where it is
 		down_t = 0.0
