@@ -1035,6 +1035,13 @@
    "date": "2026-12-09",
    "size": 540980,
    "notes": "Motion capture everywhere it fits: 100STYLE jog, backward walk, rifle stance and walk, and new zombie, shambler and lurcher gaits"
+  },
+  {
+   "file": "patch_0.2.0_0145.pck",
+   "version": "0.2.145",
+   "date": "2026-12-09",
+   "size": 626100,
+   "notes": "Realistic mocap sprint (slower: sprint 3.6, jog 2.6 m/s); 100STYLE legs under every melee swing; fixed the jog freezing after one stride"
   }
  ],
  "full": {
