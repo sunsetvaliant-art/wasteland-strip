@@ -7,7 +7,7 @@ extends Node3D
 const HEIGHT := 1.78
 ## Every file with clips worth having. All characters are imported with Godot's humanoid retarget (one bone map,
 ## rests fixed), so a clip from any of them plays on any body.
-const CLIP_SOURCES := ["mocap/st_loco", "mocap/st_more", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
+const CLIP_SOURCES := ["mocap/st_loco", "mocap/st_more", "mocap/st_sprint", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
 	"zombie_runner", "zombie_soldier", "zombie_mx", "zclip_agony", "zclip_dying", "zombie_hollow"]
 ## Clip sets: which clip does what for each kind of body
 const SETS := {
@@ -21,15 +21,17 @@ const SETS := {
 	# collarbones up at T-pose height (a shrug); these sit 10 degrees lower.
 	# 0.2.144 (the user: if they're realistic, replace the lot): the jog (your everyday 3.2 m/s) is 100STYLE's
 	# "rushed" run (2.59 m/s, played at 1.24) and walking backwards its own backward walk (0.69 m/s; quicker than
-	# 1.8 times that it's the walk / jog in reverse). The sprint stays Mixamo's: no 100STYLE take goes past 3.4 m/s
-	"unarmed": {"idle": "st_idle", "walk": "st_walk", "jog": "st_jog", "run": "loco_sprint", "crouch_idle": "st_crouch_idle", "crouch_walk": "st_crouch_walk",
-		"back": "st_back", "walk_speed": 1.21, "jog_speed": 2.59, "run_speed": 4.8, "crouch_speed": 0.72, "back_speed": 0.69},
+	# 1.8 times that it's the walk / jog in reverse).
+	# 0.2.145 (the user: the realistic sprint, slower is fine): the sprint is 100STYLE's "angry" run, its fastest
+	# steady take (3.16 m/s, played at 1.14: you sprint at 3.6, jog at 2.6)
+	"unarmed": {"idle": "st_idle", "walk": "st_walk", "jog": "st_jog", "run": "st_sprint", "crouch_idle": "st_crouch_idle", "crouch_walk": "st_crouch_walk",
+		"back": "st_back", "walk_speed": 1.21, "jog_speed": 2.59, "run_speed": 3.16, "crouch_speed": 0.72, "back_speed": 0.69},
 	# 0.2.93: the new legs with the rifle carried (Rig._rifle_mixes); the crouches, the shot and the reloads are the
 	# soldier clips still. 0.2.144: the legs and body are 100STYLE's: the "SWAT" stand and walk (a squad's wary
 	# gait), the rushed run, the crouches; the arms carrying the rifle are still the soldier clips' (RIFLE_MIX)
 	"rifle": {"idle": "rifle_idle_mix", "walk": "rifle_walk_mix", "jog": "rifle_jog_mix", "run": "rifle_run_mix", "crouch_idle": "rifle_crouch_idle_mix",
 		"crouch_walk": "rifle_crouch_mix", "shoot": "aclip_army__simple_shoot", "reload": "aclip_army__reload_idle", "reload_walk": "aclip_army__reload_walk",
-		"back": "rifle_back_mix", "walk_speed": 1.22, "jog_speed": 2.59, "run_speed": 4.8, "crouch_speed": 0.72, "back_speed": 0.69},
+		"back": "rifle_back_mix", "walk_speed": 1.22, "jog_speed": 2.59, "run_speed": 3.16, "crouch_speed": 0.72, "back_speed": 0.69},
 	# Zombies move on the Hollow Walker's clips. Each set is a different kind of zombie, and its speeds match its
 	# clips' strides (measured off the clips) so the feet don't skate: wander/chase_speed are how fast it goes.
 	# walker: walks with purpose, breaks into a run when it's close
@@ -166,7 +168,7 @@ static func _pool() -> Dictionary:
 const ARM_BONES := ["Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
 ## (0.2.96: the legs are Mixamo's now, like the unarmed set's)
 const RIFLE_MIX := {"rifle_idle_mix": ["st_swat_idle", "aclip_army__idle_simple"], "rifle_walk_mix": ["st_swat_walk", "aclip_army__simple_walk"],
-	"rifle_jog_mix": ["st_jog", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["loco_sprint", "aclip_soldier__Rifle_run"],
+	"rifle_jog_mix": ["st_jog", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["st_sprint", "aclip_soldier__Rifle_run"],
 	"rifle_back_mix": ["st_back", "aclip_army__simple_walk"], "rifle_crouch_mix": ["st_crouch_walk", "aclip_army__walk_crouch"],
 	"rifle_crouch_idle_mix": ["st_crouch_idle", "aclip_army__crouch_idle"]}
 
@@ -213,7 +215,8 @@ static func _strip_root_motion(a: Animation) -> void:
 				a.track_set_key_value(t, k, Vector3(0, v.y, 0))
 	var n := a.resource_name.to_lower()
 	for w in ["run", "walk", "idle", "crouch", "stagger", "charge", "head_hold", "crawl"]:
-		if (n.contains(w) or n.begins_with("loco_")) and not n.contains("death") and not n.contains("to_") and not n.contains("reload"):
+		# (0.2.145: and every mocap loop: st_jog and st_back weren't caught by the words and played once, then froze)
+		if (n.contains(w) or n.begins_with("loco_") or n.begins_with("st_")) and not n.contains("death") and not n.contains("to_") and not n.contains("reload"):
 			a.loop_mode = Animation.LOOP_LINEAR
 
 func load_model(key: String) -> void:
@@ -273,6 +276,8 @@ func _process(dt: float) -> void:
 	if action != "":
 		_action_t -= dt
 		if _action_t <= 0.15:
+			# 0.2.145: the walking legs stay on while the swing fades out (else its own crouched legs show through)
+			if legs_under and not action.contains("kick"): _under_hold = 0.35
 			action = ""
 	if anim and not frozen:
 		# 0.2.99: people further off are posed less often (every 2nd frame past 35 m, every 4th past 80 m), with the
@@ -449,8 +454,7 @@ func _switch(n: String, blend: float, speed: float) -> void:
 		anim.play("pool/" + n, blend, speed)
 	# 0.2.141: out of a swing into the walk the legs were already doing: carry on from where they'd got to
 	if legs_under and n == _under_clip and _under_w > 0.3:
-		anim.seek(_under_t, true)
-		_under_w = 0.0
+		anim.seek(_under_t, true)     # (0.2.145: and the legs stay on, in step, while the swing fades: _under_hold)
 
 ## speed in m/s: 0 idle, ~1.6 walk, ~5.8 run (old callers; uses the unarmed set)
 func set_motion(speed: float) -> void:
@@ -488,10 +492,16 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 		play(st.back, 0.3, clamp(speed / float(st.back_speed), 0.5, 1.8))
 	elif speed < float(st.walk_speed) * 1.9:
 		play(st.walk, 0.3, dir * clamp(speed / float(st.walk_speed), 0.4, 1.7))
-	elif st.has("jog") and speed < float(st.jog_speed) * 1.4:
+	elif st.has("jog") and speed < _jog_top(st):
 		play(st.jog, 0.3, dir * clamp(speed / float(st.jog_speed), 0.6, 1.5))
 	else:
 		play(st.run, 0.3, dir * clamp(speed / float(st.run_speed), 0.6, 1.5))
+
+## 0.2.145: the jog plays up to 1.4 x its pace, or halfway to the sprint's when that's close (the mocap sprint is)
+static func _jog_top(st: Dictionary) -> float:
+	var top := float(st.jog_speed) * 1.4
+	if st.has("run_speed"): top = minf(top, (float(st.jog_speed) + float(st.run_speed)) * 0.5)
+	return top
 
 ## 0.2.141 (the user: "when you attack and move, the legs are fixed as per the attack animation"): with legs_under
 ## on (the player), a one-shot played while you're moving keeps the legs walking: the walk (jog, run, crouched walk)
@@ -502,7 +512,7 @@ var _under_clip := ""
 var _under_speed := 0.0
 var _under_t := 0.0
 var _under_w := 0.0
-static var _under_tracks := {}       # clip -> {bone: rotation track}
+static var _under_tracks := {}       # clip -> [{bone: rotation track}, {bone: position track}]
 const LEG_BONES := ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes", "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"]
 
 func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) -> void:
@@ -510,8 +520,12 @@ func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) 
 	var dir := -1.0 if back else 1.0
 	var c := ""
 	var sp := 0.0
-	if airborne or speed < 0.25:
+	if airborne:
 		c = ""
+	elif speed < 0.25:
+		# 0.2.145 (the user: the 100STYLE legs under every swing): standing still, the legs stand as the idle does
+		c = st.get("crouch_idle", st.idle) if crouch else st.idle
+		sp = 1.0
 	elif crouch:
 		c = st.get("crouch_walk", st.walk)
 		sp = dir * clampf(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6)
@@ -521,7 +535,7 @@ func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) 
 	elif speed < float(st.walk_speed) * 1.9:
 		c = st.walk
 		sp = dir * clampf(speed / float(st.walk_speed), 0.4, 1.7)
-	elif st.has("jog") and speed < float(st.jog_speed) * 1.4:
+	elif st.has("jog") and speed < _jog_top(st):
 		c = st.jog
 		sp = dir * clampf(speed / float(st.jog_speed), 0.6, 1.5)
 	else:
@@ -535,21 +549,29 @@ func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) 
 	if c == "": _under_target = 0.0
 	else: _under_target = 1.0
 var _under_target := 0.0
+var _under_hold := 0.0
 
 func _legs_tick(dt: float) -> void:
-	var on := legs_under and action != "" and not action.contains("kick")
+	_under_hold = maxf(_under_hold - dt, 0.0)
+	var on := legs_under and ((action != "" and not action.contains("kick")) or _under_hold > 0.0)
 	_under_w = move_toward(_under_w, _under_target if on else 0.0, dt * 6.0)
 	if not on: _under_target = 0.0
 	if _under_w <= 0.0 or _under_clip == "" or not has_clip(_under_clip): return
 	var a := anim.get_animation("pool/" + _under_clip)
 	_under_t = fposmod(_under_t + dt * _under_speed, maxf(a.length, 0.01))
-	var tr: Dictionary = _under_tracks.get(_under_clip, {})
-	if tr.is_empty():
-		var tt: Array = ClipMirror.tracks(a, skel)
-		tr = tt[0]
-		_under_tracks[_under_clip] = tr
+	var tt: Array = _under_tracks.get(_under_clip, [])
+	if tt.is_empty():
+		tt = ClipMirror.tracks(a, skel)
+		_under_tracks[_under_clip] = tt
+	var tr: Dictionary = tt[0]
 	var hips := bone("Hips")
 	if hips < 0 or not tr.has(hips): return
+	# 0.2.145: and the hips' height is the walk's, so the walking legs reach the ground (a swing that dips the hips
+	# would sink the feet)
+	if tt[1].has(hips):
+		var hp: Vector3 = a.position_track_interpolate(tt[1][hips], _under_t) * skel.motion_scale     # (normalised tracks)
+		var cp := skel.get_bone_pose_position(hips)
+		skel.set_bone_pose_position(hips, Vector3(cp.x, lerpf(cp.y, hp.y, _under_w), cp.z))
 	var q_lh: Quaternion = a.rotation_track_interpolate(tr[hips], _under_t)
 	var q_ah: Quaternion = skel.get_bone_pose_rotation(hips)
 	for nm in LEG_BONES:

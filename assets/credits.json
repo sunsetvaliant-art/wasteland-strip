@@ -826,5 +826,11 @@
   "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
   "license": "CC BY 4.0",
   "url": "https://www.ianxmason.com/100style/"
+ },
+ "mocap_100style_0145": {
+  "title": "The sprint (assets/characters/mocap/st_sprint.glb): the 100STYLE dataset's Angry forward run, loop cut by tools/mocap/bvh_loop.py",
+  "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
+  "license": "CC BY 4.0",
+  "url": "https://www.ianxmason.com/100style/"
  }
 }

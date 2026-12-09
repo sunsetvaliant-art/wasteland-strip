@@ -13,7 +13,7 @@ const XSENS := {"Hips": "Hips", "Spine": "Chest", "Chest": "Chest2", "UpperChest
 	"LeftUpperLeg": "LeftHip", "LeftLowerLeg": "LeftKnee", "LeftFoot": "LeftAnkle", "LeftToes": "LeftToe",
 	"RightUpperLeg": "RightHip", "RightLowerLeg": "RightKnee", "RightFoot": "RightAnkle", "RightToes": "RightToe"}
 func _init():
-	for e in [["cmu", CMU, "res://assets/characters/mocap/cmu_loco.glb"], ["st", XSENS, "res://assets/characters/mocap/st_loco.glb"], ["st", XSENS, "res://assets/characters/mocap/st_more.glb"]]:
+	for e in [["cmu", CMU, "res://assets/characters/mocap/cmu_loco.glb"], ["st", XSENS, "res://assets/characters/mocap/st_loco.glb"], ["st", XSENS, "res://assets/characters/mocap/st_more.glb"], ["st", XSENS, "res://assets/characters/mocap/st_sprint.glb"]]:
 		var bm := BoneMap.new()
 		bm.profile = SkeletonProfileHumanoid.new()
 		for p in e[1]: bm.set_skeleton_bone_name(p, e[1][p])

@@ -6,7 +6,10 @@ signal camera_changed(cam: Camera3D)
 signal vehicle_changed(v)
 
 const WALK := 1.6
-const RUN := 5.8
+## 0.2.145 (the user: the realistic sprint, "I don't mind if it's slower paced"): the 100STYLE mocap's paces. The
+## everyday run was 3.2 and the sprint 5.8 (Mixamo's); the mocap's fastest steady run is 3.16 m/s
+const JOG := 2.6
+const RUN := 3.6
 const CROUCH := 1.1
 const JUMP := 4.6
 var SENS := 0.0022
@@ -378,7 +381,7 @@ func _physics_process(dt: float) -> void:
 	head.position.y = lerp(head.position.y, target_h, 10 * dt)
 	var inp := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if InventoryUI.typing: inp = Vector2.ZERO          # typing in the inventory search box (0.2.58)
-	var speed := CROUCH if crouching else (RUN if (Input.is_action_pressed("sprint") and melee.can_sprint()) else WALK * 2.0)
+	var speed := CROUCH if crouching else (RUN if (Input.is_action_pressed("sprint") and melee.can_sprint()) else JOG)
 	if ads > 0.5: speed = min(speed, WALK * 1.3)
 	speed *= melee.speed_mul()
 	# 0.2.86: water (floods, rivers, the sea): wading slows you, past chest deep you swim
@@ -617,7 +620,7 @@ func _hold_gun(dt: float) -> void:
 	if not show:
 		ik.clear()
 		return
-	var sprinting := Input.is_action_pressed("sprint") and velocity.length() > 3.0 and not crouching
+	var sprinting := Input.is_action_pressed("sprint") and velocity.length() > 3.0 and not crouching    # (RUN 3.6, JOG 2.6)
 	var aiming := Input.is_action_pressed("aim") and not sprinting and not get_tree().paused
 	ads = move_toward(ads, 1.0 if aiming else 0.0, dt * 6.0)
 	low_ready = move_toward(low_ready, 1.0 if sprinting else 0.0, dt * 5.0)

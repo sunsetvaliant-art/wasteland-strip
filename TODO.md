@@ -67,7 +67,13 @@ houses... you might expect there to be lawns"
   they're after you, lurchers a limp. 100STYLE is only walking about, so the attacks, swings, kicks, reloads, deaths,
   screams, climbing, the head-down charge and the crawl keep their clips, and so does the sprint: no 100STYLE take
   goes faster than 3.4 m/s) Replace the lot with 100STYLE (user: "if they're realistic, replace the lot")
-- [ ] A real mocap sprint (5.8 m/s) to replace Mixamo's; 100STYLE tops out at a fast jog
+- [x] (0145: the sprint is 100STYLE's "angry" run, its fastest steady take (3.16 m/s). As the user OK'd, the pace
+  comes down to it: you sprint at 3.6 m/s (was 5.8) and run at 2.6 (was 3.2); the slide needs 3.3 m/s and goes
+  7 m/s. Also fixed: 0144's jog and backward walk played once then froze, they weren't set to loop) Realistic sprint
+  (user: "I don't mind if it's slower paced")
+- [x] (0145: under every melee swing the legs are the 100STYLE ones: the stand when you're still, the walk / jog /
+  sprint / crouch when moving, hips at the walk's height so the feet reach the ground, held on while the swing fades
+  out so the swing's own crouched legs don't flash through; kicks keep their own legs) 100STYLE legs under melee attacks
 - [ ] Mocap strafes: 100STYLE has side walks / runs (SW / SR) for each style; strafing still swings the hips round
 - [ ] Hand-off of the weapon between hands mid-swing is a snap (third person); a blend would be nicer
 

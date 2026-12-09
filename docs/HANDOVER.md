@@ -1068,3 +1068,10 @@ From the user's lists and the docs:
   st_jog, st_back, st_crouch_* legs + soldier arms); zombie_a st_zombie_*, zombie_b st_drunk_idle / st_drag_walk /
   st_drunk_walk, zombie_c st_limp_*. Sprint, attacks, deaths, reloads, screams, charge, crawl stay the old clips.
   tools/_clipsheet.tscn (CLIPS, MODEL, FRONT env; xvfb opengl3) renders 4 phases of each clip: /tmp/sh/sheet_<model>.png.
+- 0145 sprint: assets/characters/mocap/st_sprint.glb (Angry_FR loop: MIN_SPD=2.9 bvh_loop.py Angry_FR.bvh out.bvh 0.5 0.9
+  0.8 0.01 -> 3.16 m/s; bvh2glb.py ... st_sprint=out.bvh; setup_mocap.gd lists it). Player.JOG 2.6 / RUN 3.6 (were
+  WALK*2 3.2 / 5.8); melee sprint stamina drain over 3.1 m/s; slide needs 3.3, goes 7. SETS run "st_sprint",
+  run_speed 3.16; Rig._jog_top: jog up to min(1.4 x jog, halfway to the run). Every st_* clip loops
+  (_strip_root_motion; 0144's st_jog / st_back didn't). Legs under swings (Rig._pick_under / _legs_tick): the idle
+  when standing, the hips' height from the walk clip (x Skeleton3D.motion_scale: the tracks are normalised), and
+  _under_hold keeps the legs on 0.35 s after the swing ends. Test: tools/_legsunder.tscn (SPD, CLIP env; headless).

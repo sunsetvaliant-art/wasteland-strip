@@ -261,7 +261,7 @@ func tick(dt: float) -> void:
 				player.take_damage(2.0, player.global_position)
 				player._toast("You're starving" if hunger <= 0.0 else "You need water")
 	# stamina
-	var sprinting: bool = Input.is_action_pressed("sprint") and player.velocity.length() > 4.5 and player.is_on_floor()
+	var sprinting: bool = Input.is_action_pressed("sprint") and player.velocity.length() > 3.1 and player.is_on_floor()     # 0.2.145: sprint 3.6, jog 2.6
 	if sprinting and not creative:
 		stamina = maxf(stamina - dt * 7.0, 0.0)
 		rest_t = 0.0
@@ -1141,9 +1141,9 @@ func dodge() -> void:
 func try_slide() -> bool:
 	if slide_t > 0.0 or not player.is_on_floor() or not Input.is_action_pressed("sprint"): return false
 	var hv := Vector3(player.velocity.x, 0, player.velocity.z)
-	if hv.length() < 4.8 or (stamina < 10.0 and not Settings.creative()): return false
+	if hv.length() < 3.3 or (stamina < 10.0 and not Settings.creative()): return false     # 0.2.145: the sprint's 3.6 now
 	_spend(10.0)
-	player.velocity = hv.normalized() * 9.0
+	player.velocity = hv.normalized() * 7.0
 	player.crouching = true
 	slide_t = 0.75
 	lock_t = 0.75
