@@ -60,7 +60,15 @@ houses... you might expect there to be lawns"
   (user: "try what we haven't... not cartoony, move like real life survivors")
 - [ ] More of 100STYLE for people: tired / hurt / sneaking walks for scavs and survivors (Depressed, InTheDark,
   Heavyset, LimpLeft are downloaded-able, same pipeline: tools/mocap/)
-- [ ] 100STYLE runs are slow jogs (1.5-2 m/s): a real-pace mocap jog / sprint to replace Mixamo's
+- [x] (0144: everything 100STYLE has is in. Player and scavs: the jog you run at by default is its "rushed" run, a
+  backward walk when you back off slowly; with a rifle the stand and walk are its SWAT style (a squad's wary gait),
+  the run and crouches 100STYLE's too, the arms holding the rifle still the soldier clips'. Zombies: walkers use its
+  zombie stand / walk / lurch, shamblers a drunk stand and a leg-dragging walk that turns into a drunk stagger when
+  they're after you, lurchers a limp. 100STYLE is only walking about, so the attacks, swings, kicks, reloads, deaths,
+  screams, climbing, the head-down charge and the crawl keep their clips, and so does the sprint: no 100STYLE take
+  goes faster than 3.4 m/s) Replace the lot with 100STYLE (user: "if they're realistic, replace the lot")
+- [ ] A real mocap sprint (5.8 m/s) to replace Mixamo's; 100STYLE tops out at a fast jog
+- [ ] Mocap strafes: 100STYLE has side walks / runs (SW / SR) for each style; strafing still swings the hips round
 - [ ] Hand-off of the weapon between hands mid-swing is a snap (third person); a blend would be nicer
 
 ## Asked 2026-12-08: HD trees

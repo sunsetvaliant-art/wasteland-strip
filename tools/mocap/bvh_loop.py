@@ -52,6 +52,14 @@ for a in range(int(0.3 / ft), F - hi - int(0.3 / ft), step):
         if best is None or e < best[0]: best = (e, a, b)
 e, a, b = best
 clip = data[a:b + 1].copy()
+# 0.2.144: the seam made exact: what's left of the end's difference from the start (every rotation, the hips' height)
+# ramped out over the loop, so the last pose is the first
+rc = [i for i in range(C) if i not in (ix[0], ix[2])]
+dd = clip[-1, rc] - clip[0, rc]
+for j, c in enumerate(rc):
+    if c != ix[1]: dd[j] = (dd[j] + 180.0) % 360.0 - 180.0
+ramp = np.linspace(0.0, 1.0, len(clip))[:, None]
+clip[:, rc] -= ramp * dd[None, :]
 # in place: the hips' x / z and their turning taken out (it walks straight ahead, along +z in the BVH)
 sp = float(np.hypot(*(pos[b, [0, 2]] - pos[a, [0, 2]])) / 100.0 / ((b - a) * ft))
 clip[:, ix[0]] = 0.0

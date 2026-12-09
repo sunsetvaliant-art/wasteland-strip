@@ -246,7 +246,7 @@ func _preview(rebuild: bool) -> void:
 		pv_rig = Rig.new()
 		pv_holder.add_child(pv_rig)
 		pv_rig.load_model(str(ch.body))
-		pv_rig.play("loco_idle")
+		pv_rig.play("st_idle")
 	var eq: Dictionary = main.player.inv.equip if main and main.player and main.player.inv else {}
 	var lk := Outfit.look_from_equip(eq, {"body": ch.body, "height": ch.height, "width": ch.width, "tone": ch.tone, "wear": 0.15})
 	var plain := {"top": "shirt_work", "bottom": "pants_jeans", "feet": "boots_work"}

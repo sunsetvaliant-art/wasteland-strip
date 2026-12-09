@@ -7,7 +7,7 @@ extends Node3D
 const HEIGHT := 1.78
 ## Every file with clips worth having. All characters are imported with Godot's humanoid retarget (one bone map,
 ## rests fixed), so a clip from any of them plays on any body.
-const CLIP_SOURCES := ["mocap/st_loco", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
+const CLIP_SOURCES := ["mocap/st_loco", "mocap/st_more", "mocap/cmu_loco", "ual_loco", "ual_zombie", "player", "warbringer", "scav_hooded", "warboy", "aclip_army", "aclip_soldier", "zombie_hazmat",
 	"zombie_runner", "zombie_soldier", "zombie_mx", "zclip_agony", "zclip_dying", "zombie_hollow"]
 ## Clip sets: which clip does what for each kind of body
 const SETS := {
@@ -18,26 +18,34 @@ const SETS := {
 	# 0.2.143 (the user: the shoulders sat high and awkward; real survivors, nothing cartoony): the standing, walking and
 	# crouching are motion capture from the 100STYLE dataset (XSens, CC BY 4.0: tools/mocap/, assets/characters/mocap):
 	# a relaxed stand, a wary "being followed" walk, a crouched walk and stand. Mixamo's breathing idle held the
-	# collarbones up at T-pose height (a shrug); these sit 10 degrees lower. The jog and the sprint stay Mixamo's
-	"unarmed": {"idle": "st_idle", "walk": "st_walk", "jog": "loco_run", "run": "loco_sprint", "crouch_idle": "st_crouch_idle", "crouch_walk": "st_crouch_walk",
-		"walk_speed": 1.21, "jog_speed": 3.6, "run_speed": 4.8, "crouch_speed": 0.72},
+	# collarbones up at T-pose height (a shrug); these sit 10 degrees lower.
+	# 0.2.144 (the user: if they're realistic, replace the lot): the jog (your everyday 3.2 m/s) is 100STYLE's
+	# "rushed" run (2.59 m/s, played at 1.24) and walking backwards its own backward walk (0.69 m/s; quicker than
+	# 1.8 times that it's the walk / jog in reverse). The sprint stays Mixamo's: no 100STYLE take goes past 3.4 m/s
+	"unarmed": {"idle": "st_idle", "walk": "st_walk", "jog": "st_jog", "run": "loco_sprint", "crouch_idle": "st_crouch_idle", "crouch_walk": "st_crouch_walk",
+		"back": "st_back", "walk_speed": 1.21, "jog_speed": 2.59, "run_speed": 4.8, "crouch_speed": 0.72, "back_speed": 0.69},
 	# 0.2.93: the new legs with the rifle carried (Rig._rifle_mixes); the crouches, the shot and the reloads are the
-	# soldier clips still
-	"rifle": {"idle": "rifle_idle_mix", "walk": "rifle_walk_mix", "jog": "rifle_jog_mix", "run": "rifle_run_mix", "crouch_idle": "aclip_army__crouch_idle",
-		"crouch_walk": "aclip_army__walk_crouch", "shoot": "aclip_army__simple_shoot", "reload": "aclip_army__reload_idle", "reload_walk": "aclip_army__reload_walk",
-		"walk_speed": 1.4, "jog_speed": 3.6, "run_speed": 4.8, "crouch_speed": 1.1},
+	# soldier clips still. 0.2.144: the legs and body are 100STYLE's: the "SWAT" stand and walk (a squad's wary
+	# gait), the rushed run, the crouches; the arms carrying the rifle are still the soldier clips' (RIFLE_MIX)
+	"rifle": {"idle": "rifle_idle_mix", "walk": "rifle_walk_mix", "jog": "rifle_jog_mix", "run": "rifle_run_mix", "crouch_idle": "rifle_crouch_idle_mix",
+		"crouch_walk": "rifle_crouch_mix", "shoot": "aclip_army__simple_shoot", "reload": "aclip_army__reload_idle", "reload_walk": "aclip_army__reload_walk",
+		"back": "rifle_back_mix", "walk_speed": 1.22, "jog_speed": 2.59, "run_speed": 4.8, "crouch_speed": 0.72, "back_speed": 0.69},
 	# Zombies move on the Hollow Walker's clips. Each set is a different kind of zombie, and its speeds match its
 	# clips' strides (measured off the clips) so the feet don't skate: wander/chase_speed are how fast it goes.
 	# walker: walks with purpose, breaks into a run when it's close
 	# 0.2.92: the walkers and shamblers shamble (UAL's zombie walk: dragging feet, lolling, arms hanging), not walk
-	"zombie_a": {"idle": "hollow__Head_Hold_in_Pain", "walk": "Zombie_Walk_Fwd", "run": "hollow__Running", "attack": "Zombie_Scratch",
-		"spot": "hollow__Zombie_Scream", "walk_speed": 0.72, "run_speed": 4.2, "wander_speed": 0.55, "chase_speed": 1.0, "close_speed": 1.6},
+	# 0.2.144: the standing, walking and lurching are 100STYLE motion capture (a performer acting each style): the
+	# walker its "zombie" stand, walk (0.77 m/s) and run (1.36: the last few metres' lurch); the shambler the drunk
+	# stand and a leg-dragging walk, the drunk stagger when it's after you; the lurcher a limp. The attacks, the
+	# screams, the head-down charge and the crawl are the old clips: 100STYLE has only walking about
+	"zombie_a": {"idle": "st_zombie_idle", "walk": "st_zombie_walk", "jog": "st_zombie_run", "run": "hollow__Running", "attack": "Zombie_Scratch",
+		"spot": "hollow__Zombie_Scream", "walk_speed": 0.77, "jog_speed": 1.36, "run_speed": 4.2, "wander_speed": 0.55, "chase_speed": 1.0, "close_speed": 1.6},
 	# shambler: an unsteady drag when it's wandering, a lurching walk when it's after you
-	"zombie_b": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Zombie_Walk_Fwd", "attack": "Zombie_Scratch",
-		"spot": "hollow__Zombie_Scream", "walk_speed": 0.62, "run_speed": 0.62, "wander_speed": 0.38, "chase_speed": 0.85},
-	# lurcher: a dragging zombie walk (0.2.74: was the elderly shaky walk), then a head-down charge
-	"zombie_c": {"idle": "zombie_runner__FEMALE_ZOMBIE_IDLE", "walk": "zombie_mx__walk", "run": "hollow__Male_Head_Down_Charge",
-		"attack": "zombie_soldier__zombie_02_Attack", "spot": "hollow__Zombie_Scream", "walk_speed": 0.34, "run_speed": 4.8, "wander_speed": 0.3,
+	"zombie_b": {"idle": "st_drunk_idle", "walk": "st_drag_walk", "run": "st_drunk_walk", "attack": "Zombie_Scratch",
+		"spot": "hollow__Zombie_Scream", "walk_speed": 0.55, "run_speed": 0.9, "wander_speed": 0.38, "chase_speed": 0.85},
+	# lurcher: a limp (0.2.74: was the elderly shaky walk; 0.2.144: was Mixamo's zombie walk), then a head-down charge
+	"zombie_c": {"idle": "st_limp_idle", "walk": "st_limp_walk", "run": "hollow__Male_Head_Down_Charge",
+		"attack": "zombie_soldier__zombie_02_Attack", "spot": "hollow__Zombie_Scream", "walk_speed": 0.75, "run_speed": 4.8, "wander_speed": 0.3,
 		"chase_speed": 2.5},
 	# 0.2.131 (the melee spec): a zombie with a leg broken or gone drags itself along on its arms for good. Mixamo's
 	# zombie crawl, captured at 0.23 m/s (tools/_stride.gd); standing still it's the same clip barely moving
@@ -157,8 +165,10 @@ static func _pool() -> Dictionary:
 ## and through the body, the soldier clips' arms carrying the rifle (they had a stiff marching walk and a stilted run)
 const ARM_BONES := ["Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
 ## (0.2.96: the legs are Mixamo's now, like the unarmed set's)
-const RIFLE_MIX := {"rifle_idle_mix": ["loco_idle", "aclip_army__idle_simple"], "rifle_walk_mix": ["loco_walk", "aclip_army__simple_walk"],
-	"rifle_jog_mix": ["loco_run", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["loco_sprint", "aclip_soldier__Rifle_run"]}
+const RIFLE_MIX := {"rifle_idle_mix": ["st_swat_idle", "aclip_army__idle_simple"], "rifle_walk_mix": ["st_swat_walk", "aclip_army__simple_walk"],
+	"rifle_jog_mix": ["st_jog", "aclip_soldier__Rifle_run"], "rifle_run_mix": ["loco_sprint", "aclip_soldier__Rifle_run"],
+	"rifle_back_mix": ["st_back", "aclip_army__simple_walk"], "rifle_crouch_mix": ["st_crouch_walk", "aclip_army__walk_crouch"],
+	"rifle_crouch_idle_mix": ["st_crouch_idle", "aclip_army__crouch_idle"]}
 
 static func _rifle_mixes() -> void:
 	for nm in RIFLE_MIX:
@@ -474,6 +484,8 @@ func locomote(set_name: String, speed: float, crouch: bool, move_angle: float) -
 		else: play(st.get("crouch_walk", st.walk), 0.3, dir * clamp(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6))
 	elif speed < 0.2 and not (st.walk == st.idle and speed > 0.05):
 		play(st.idle, 0.3, float(st.get("idle_speed", 1.0)))
+	elif back and st.has("back") and has_clip(st.back) and speed < float(st.back_speed) * 1.8:
+		play(st.back, 0.3, clamp(speed / float(st.back_speed), 0.5, 1.8))
 	elif speed < float(st.walk_speed) * 1.9:
 		play(st.walk, 0.3, dir * clamp(speed / float(st.walk_speed), 0.4, 1.7))
 	elif st.has("jog") and speed < float(st.jog_speed) * 1.4:
@@ -503,6 +515,9 @@ func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) 
 	elif crouch:
 		c = st.get("crouch_walk", st.walk)
 		sp = dir * clampf(speed / float(st.get("crouch_speed", 1.1)), 0.5, 1.6)
+	elif back and st.has("back") and speed < float(st.back_speed) * 1.8:
+		c = st.back
+		sp = clampf(speed / float(st.back_speed), 0.5, 1.8)
 	elif speed < float(st.walk_speed) * 1.9:
 		c = st.walk
 		sp = dir * clampf(speed / float(st.walk_speed), 0.4, 1.7)

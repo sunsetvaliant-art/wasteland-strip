@@ -820,5 +820,11 @@
   "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
   "license": "CC BY 4.0",
   "url": "https://www.ianxmason.com/100style/"
+ },
+ "mocap_100style_0144": {
+  "title": "More 100STYLE motion capture (assets/characters/mocap/st_more.glb): Rushed run, Neutral backward walk, SWAT idle / walk / run, Zombie idle / walk / run, Drunk idle / walk, DragLeftLeg walk, LimpLeft idle / walk; loops cut by tools/mocap/st_more.sh",
+  "author": "Ian Mason, Sebastian Starke, Taku Komura (100STYLE)",
+  "license": "CC BY 4.0",
+  "url": "https://www.ianxmason.com/100style/"
  }
 }

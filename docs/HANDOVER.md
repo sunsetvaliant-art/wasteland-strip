@@ -1061,3 +1061,10 @@ From the user's lists and the docs:
   assets/characters/mocap/st_loco.glb; tools/mocap/setup_mocap.gd writes st_bonemap.tres (XSens names) and the
   retarget import. Rig.CLIP_SOURCES has "mocap/st_loco"; SETS.unarmed uses st_idle / st_walk / st_crouch_*.
   tools/_shoulderview.gd renders clips on a body and prints the collarbone angles (CLIPS env).
+- 0144 mocap everywhere it fits: assets/characters/mocap/st_more.glb (tools/mocap/st_more.sh: takes, loop windows,
+  the GLB; bvh_loop.py now ramps the seam out so the last pose is the first). Rig.CLIP_SOURCES has "mocap/st_more";
+  setup_mocap.gd lists it. SETS: unarmed jog st_jog (Rushed_FR, 2.59 m/s), "back" / "back_speed" (st_back, used by
+  locomote / _pick_under going backwards slower than 1.8 x back_speed); rifle via RIFLE_MIX (st_swat_idle / walk,
+  st_jog, st_back, st_crouch_* legs + soldier arms); zombie_a st_zombie_*, zombie_b st_drunk_idle / st_drag_walk /
+  st_drunk_walk, zombie_c st_limp_*. Sprint, attacks, deaths, reloads, screams, charge, crawl stay the old clips.
+  tools/_clipsheet.tscn (CLIPS, MODEL, FRONT env; xvfb opengl3) renders 4 phases of each clip: /tmp/sh/sheet_<model>.png.
