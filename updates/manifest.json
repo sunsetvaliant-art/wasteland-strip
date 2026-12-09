@@ -1049,6 +1049,13 @@
    "date": "2026-12-09",
    "size": 664120,
    "notes": "Zombie hits fixed: no more frozen poses or ice slides, they stagger back and catch themselves; one sledgehammer staggers, a wound-up one floors them. Less tall grass over the blade grass. The launcher restarts after an update so it actually runs"
+  },
+  {
+   "file": "patch_0.2.0_0147.pck",
+   "version": "0.2.147",
+   "date": "2026-12-10",
+   "size": 875912,
+   "notes": "Melee rebuilt: a level swept arc that lands where the crosshair is; zombies now stagger with a balance brain (they step to catch themselves, trip, flail, fall); normal realistic walk/jog/sprint from Bandai Namco mocap; blunt weapons break limbs instead of cutting; blade grass has its own setting"
   }
  ],
  "full": {
