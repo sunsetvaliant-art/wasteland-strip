@@ -1056,6 +1056,13 @@
    "date": "2026-12-10",
    "size": 875912,
    "notes": "Melee rebuilt: a level swept arc that lands where the crosshair is; zombies now stagger with a balance brain (they step to catch themselves, trip, flail, fall); normal realistic walk/jog/sprint from Bandai Namco mocap; blunt weapons break limbs instead of cutting; blade grass has its own setting"
+  },
+  {
+   "file": "patch_0.2.0_0148.pck",
+   "version": "0.2.148",
+   "date": "2026-12-10",
+   "size": 562944,
+   "notes": "Dev options in the pause menu: a white test room with zombies that can't die or hurt you (limbs still come off), and a tuning panel (F7) for every ragdoll, balance and weapon number, saved as you go, with Copy all. Zombie attacks are arms only: they stay upright and square on to you. Clicks always swing (a click is kept till the swing can go). First person is back for melee, with first-person arms gripping the weapon."
   }
  ],
  "full": {
