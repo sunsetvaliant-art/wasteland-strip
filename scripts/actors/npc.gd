@@ -1496,8 +1496,16 @@ func _down_tick(dt: float) -> void:
 		lie.y = 0.0
 		lie = lie.normalized() if lie.length() > 0.05 else Vector3(0, 0, -1)
 		# on its back or its front? the chest bone's forward axis (it follows the ragdoll) pointing up or down
-		var cb := rig.bone("Spine2")
-		_face_up = cb >= 0 and (rig.skel.global_transform.basis * rig.skel.get_bone_global_pose(cb).basis.z).y > 0.0
+		# 0.2.150 (the bug report's zombie standing on its head): asked of the chest's body, not the skeleton. The
+		# skeleton read back here is the frozen animation's (the bodies are put on it after), so this was wrong about
+		# two times in three, and one lying on its back got up with the face-down clip: its body was hauled over through
+		# a shoulder stand, and was still upside down after it had got up and come at you
+		var cbody = ragdoll.bodies.get("chest")
+		if cbody != null and is_instance_valid(cbody) and ragdoll.offsets.has("chest"):
+			_face_up = ((cbody as Node3D).global_transform * (ragdoll.offsets["chest"] as Transform3D)).basis.z.y > 0.0
+		else:
+			var cb := rig.bone("Spine2")
+			_face_up = cb >= 0 and (rig.skel.global_transform.basis * rig.skel.get_bone_global_pose(cb).basis.z).y > 0.0
 		_stand_up(pel.global_position - lie * 0.9, lie)
 
 func _stand_up(at: Vector3, lie: Vector3) -> void:

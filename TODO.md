@@ -134,6 +134,11 @@ houses... you might expect there to be lawns"
   in the game" puts them in the game when they feel right ("Load the game's" throws the room's away). Out in the
   world the panel sets the game's. Each section folds up) Per-body-part strength / resistance sliders, and tuning
   you can import into the game from the dev room once you're happy
+- [x] (0150: when one went down, whether it was lying on its back or its front was read off the frozen animation
+  instead of its body, so it guessed wrong about two times in three and got up with the wrong clip: its body was
+  hauled over through a shoulder stand and could still be upside down after it had got up and come at you. It's read
+  off the body now, and a body still turned over after it's back on its feet is put back the right way up)
+  Zombie standing on its head while it swings (bug report 18:41)
 - [ ] Balance brain tuning from play: how far a bat / sledgehammer sends them, how often they go down (the dev room's
   panel can do it now: Copy all and paste me what feels right)
 - [ ] Strafing mocap (Bandai Namco has walk-left / walk-right)

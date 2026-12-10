@@ -358,6 +358,19 @@ func drive_blend(sk: Skeleton3D, skip: Dictionary) -> void:
 		var g: Transform3D = at.interpolate_with(bt, w) if w < 0.99 else bt
 		sk.set_bone_global_pose(b, inv * g)
 
+var _over_t := 0.0
+static var snaps := 0                # (how often that's happened: the test counts)
+## every body where the animation has it, still (0.2.150)
+func snap_to_targets() -> void:
+	snaps += 1
+	for p in bodies:
+		var rb: RigidBody3D = bodies[p]
+		if not is_instance_valid(rb) or cut.has(p) or not targets.has(p): continue
+		var T: Transform3D = targets[p]
+		rb.global_transform = Transform3D(T.basis.orthonormalized(), T.origin)
+		rb.linear_velocity = tvel.get(p, Vector3.ZERO)
+		rb.angular_velocity = Vector3.ZERO
+
 func _power_tick(dt: float) -> void:
 	if owner_actor == null or not is_instance_valid(owner_actor):
 		queue_free()
@@ -375,6 +388,17 @@ func _power_tick(dt: float) -> void:
 		src = _stag_t
 		if not stag:           # (it's just decided: on its feet again, or going over)
 			src = targets
+	# 0.2.150: on its feet (not falling, getting up or staggering) with its hips' body turned over from where the
+	# animation has them for a quarter of a second: put back where they belong. A body the weak muscles can't haul
+	# over stays upside down under a zombie that's walking and swinging (the bug report's)
+	if src == targets and not stag and shock_t <= 0.0 and bodies.has("pelvis") and targets.has("pelvis") \
+			and float(owner_actor.get("rise_t")) <= 0.0 and float(owner_actor.get("down_t")) <= 0.0:
+		var pb: RigidBody3D = bodies["pelvis"]
+		var off := (targets["pelvis"] as Transform3D).basis.orthonormalized().y.angle_to(pb.global_transform.basis.orthonormalized().y) if is_instance_valid(pb) else 0.0
+		_over_t = (_over_t + dt) if off > deg_to_rad(100.0) else 0.0
+		if _over_t > 0.25:
+			_over_t = 0.0
+			snap_to_targets()
 	var core := 1.0
 	for p in bodies:
 		var rb: RigidBody3D = bodies[p]

@@ -1137,6 +1137,12 @@ From the user's lists and the docs:
   <dmg|push|sever|mus>; Tune.part(part, what, fallback) maps the ragdoll's part names (PART_GRP). NPC.take_hit scales
   each part's damage (on a copy of the dict), PART_PUSH / SEVER_AT are only the fallbacks now, Ragdoll's follow k is
   times the part's mus. DevPanel sections fold (_unfolded, static). Test: tools/_tunetest.gd (headless; DEV_SHOTS=1).
+- 0150 NPC._down_tick: _face_up from the chest's body (body transform * Ragdoll.offsets = the bone in the world); the
+  skeleton read back outside BodyMods' pass is the frozen animation's pose, not the bodies'. Ragdoll._power_tick:
+  on its feet (src = targets, no stag / shock, owner not down or rising) with the pelvis body's up > 100 deg off the
+  target's for 0.25 s -> snap_to_targets() (Ragdoll.snaps counts). Tests: tools/_fliphunt.gd (autoload: plays the
+  white room like you, logs upside-down spells and wrong face guesses), tools/_fliptest.gd (--script: every zombie
+  body and set, the swing over each under-clip).
 - 0148 zombie attacks arms-only: Rig.body_under (with legs_under) poses hips (rotation and position), Spine, Spine1,
   Spine2, Neck, Head from the under-clip (the stand or walk _pick_under picks); Rig.under_only limits the under-blend
   to those actions (zombies: Zombie_Scratch, zombie_soldier__zombie_02_Attack, hollow__Zombie_Scream,
