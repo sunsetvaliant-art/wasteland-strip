@@ -128,6 +128,12 @@ houses... you might expect there to be lawns"
 - [x] (0148: first person is back for melee: your arms and the weapon in front of the camera, swung round the same
   level arc (still where the crosshair is), with your body hidden. V still goes to third person) First person back
   for melee, first-person arms over a true first-person body
+- [x] (0149: the tuning panel has every body part on its own now (head, chest, hips, upper arms, forearms, thighs,
+  shins): the damage it takes, how much a blow there knocks the balance, what it comes off at, and how hard its
+  muscle holds it. In the white room the panel sets the room's own numbers and only the room uses them; "Use these
+  in the game" puts them in the game when they feel right ("Load the game's" throws the room's away). Out in the
+  world the panel sets the game's. Each section folds up) Per-body-part strength / resistance sliders, and tuning
+  you can import into the game from the dev room once you're happy
 - [ ] Balance brain tuning from play: how far a bat / sledgehammer sends them, how often they go down (the dev room's
   panel can do it now: Copy all and paste me what feels right)
 - [ ] Strafing mocap (Bandai Namco has walk-left / walk-right)

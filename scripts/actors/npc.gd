@@ -1164,10 +1164,13 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 	var total := 0.0
 	var cuts: Array = []
 	var killing := false
+	# 0.2.149: each body part takes its own share (the dev room's "Damage it takes")
+	parts = parts.duplicate()
+	for part in parts.keys(): parts[part] = float(parts[part]) * Tune.part(part, "dmg")
 	for part in parts:
 		var dmg: float = parts[part]
 		total += dmg
-		var need: float = float(SEVER_AT.get(part, 1e9)) * Tune.f("z_sever")
+		var need: float = Tune.part(part, "sever", float(SEVER_AT.get(part, 1e9))) * Tune.f("z_sever")
 		if kind == "zombie" and part == "head": need = Tune.f("z_head") if by_hand else 70.0
 		# 0.2.119: limbs wear through: every blow to the same part counts toward taking it off (a blade all of it, a
 		# blunt thing a third: it breaks before it comes away), so three or four machete hits on one arm have it off
@@ -1228,7 +1231,7 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		if not (arm or leg) or cuts.has(pp) or rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[pp])): continue
 		var side := "L" if pp.begins_with("l_") else "R"
 		# (0.2.147: a leg takes twice that: one sledgehammer to the shins trips it, it doesn't make a crawler of it)
-		var broke: bool = float(wear.get(pp, 0.0)) >= float(SEVER_AT.get(pp, 1e9)) * Tune.f("z_sever") * (1.0 if leg else 0.5)
+		var broke: bool = float(wear.get(pp, 0.0)) >= Tune.part(pp, "sever", float(SEVER_AT.get(pp, 1e9))) * Tune.f("z_sever") * (1.0 if leg else 0.5)
 		if broke and blunt and not broken.has(side + ("arm" if arm else "leg")):
 			Melee.play_at(self, point, "bone_break", 0.0)
 		if arm and (J / MASS >= 0.35 or broke):
@@ -1276,7 +1279,7 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	if pw and kind == "zombie" and not crawler and rise_t <= 0.0 and down_t <= 0.0:
 		# 0.2.147: the balance brain (Ragdoll._stag_tick): a blow that moves it at all puts it off balance and it's the
 		# brain that catches it or doesn't; no balance number, no stumble clip
-		var dvp := dv * float(PART_PUSH.get(part, 1.0)) * Tune.f("z_push")
+		var dvp := dv * Tune.part(part, "push", float(PART_PUSH.get(part, 1.0))) * Tune.f("z_push")
 		var flat0 := Vector3(dir.x, 0.0, dir.z)
 		flat0 = flat0.normalized() if flat0.length() > 0.01 else -global_transform.basis.z
 		if dvp >= Tune.f("st_trigger") or stag:
@@ -1294,7 +1297,7 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		ragdoll.hit(part, dir.normalized() * dv * MASS * 0.35, point, dv)
 	else:
 		rig.mods.react(part, dir, point, dv * (1.4 if part.ends_with("arm") else 1.0))      # (the arm itself swings hard)
-	dv *= float(PART_PUSH.get(part, 1.0)) * Tune.f("z_push")
+	dv *= Tune.part(part, "push", float(PART_PUSH.get(part, 1.0))) * Tune.f("z_push")
 	# (the body gives where it was hit, above: BodyMods: the head snaps back, a shoulder spins the chest round, a leg
 	# kicks out)
 	# 0.2.133: a powered one is knocked off its feet by its legs giving (Ragdoll strength) or its balance going, not
@@ -1635,7 +1638,7 @@ func corpse_hit(part: String, dmg: float, dir: Vector3) -> void:
 		take_hit({part: dmg}, dir, global_position, 2.0, null)
 		return
 	corpse_dmg[part] = float(corpse_dmg.get(part, 0.0)) + dmg
-	if SEVER_AT.has(part) and corpse_dmg[part] >= float(SEVER_AT[part]) * 0.8:
+	if SEVER_AT.has(part) and corpse_dmg[part] >= Tune.part(part, "sever", float(SEVER_AT[part])) * Tune.f("z_sever") * 0.8:
 		_cut_corpse(part, dir * 5.0 + Vector3.UP * 2.0)
 	if part == "chest" and corpse_dmg[part] > 160.0:
 		for p in ["head", "l_upperarm", "r_upperarm"]:

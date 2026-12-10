@@ -400,6 +400,7 @@ func _power_tick(dt: float) -> void:
 		# (0.2.147: stronger: 0.85 / 0.65 of the gap's velocity a step, were 0.75 / 0.5)
 		var k := clampf(s * (0.85 if p == "pelvis" or shock_t > 0.0 else 0.65), 0.0, 1.0)
 		if stag and (p.ends_with("thigh") or p.ends_with("shin")): k = clampf(s, 0.0, 1.0)      # (the stepping legs: right there)
+		k = clampf(k * Tune.part(p, "mus"), 0.0, 1.0)     # (0.2.149: the dev room's "Muscle" for that part)
 		# staggering, the trunk isn't dragged anywhere: the balance brain pushes it (_stag_tick), it's only turned
 		if not (stag and (p == "pelvis" or p == "chest")):
 			rb.linear_velocity = rb.linear_velocity.lerp((tvel.get(p, Vector3.ZERO) + gap / FOLLOW_T).limit_length(20.0), k)

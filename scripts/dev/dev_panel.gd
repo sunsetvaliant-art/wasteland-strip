@@ -4,6 +4,8 @@ extends CanvasLayer
 ## hands and its own numbers, and in the dev room its zombies (how many, which kind, can they die, stand still or
 ## come at you, can they hurt you), slow motion, respawn and clear the gore. Changes apply at once and are saved as
 ## you go; "Copy all" puts what you've changed on the clipboard to paste into a chat.
+## 0.2.149: in the white room it sets the room's numbers (only the room uses them) and "Use these in the game" puts
+## them in the game; out in the world it sets the game's. Each section folds up (click its name).
 
 var main
 var root: Control
@@ -19,6 +21,11 @@ var w_cur := ""
 var _building := false
 var _save_t := -1.0
 var open := false
+var sub: Label
+var room_row: HBoxContainer
+var pending: Label
+var _pend_t := 0.0
+static var _unfolded := {"The white room": true, "The weapon": true}
 
 func setup(m) -> void:
 	main = m
@@ -36,8 +43,17 @@ func _process(dt: float) -> void:
 	if _save_t >= 0.0:
 		_save_t -= dt
 		if _save_t < 0.0: Tune.save()
+	if open and pending and DevRoom.on:
+		_pend_t -= dt
+		if _pend_t <= 0.0:
+			_pend_t = 0.4
+			var d := Tune.room_differs()
+			pending.text = "These aren't in the game yet" if d else "Same as the game's"
+			pending.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3) if d else Color(1, 1, 1, 0.5))
 	if open and room_box:
 		room_box.visible = DevRoom.on
+		room_row.visible = DevRoom.on
+		pending.visible = DevRoom.on
 		room_btn.text = "Leave the white room" if DevRoom.on else "Go to the white room"
 
 func open_panel() -> void:
@@ -77,8 +93,7 @@ func _build() -> void:
 	t.add_theme_font_size_override("font_size", 22)
 	t.add_theme_color_override("font_color", PauseMenu.ACCENT)
 	v.add_child(t)
-	var sub := Label.new()
-	sub.text = "Saved as you go, and they apply out in the world too until you reset them. F9 shows the swing's path."
+	sub = Label.new()
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 13)
 	sub.modulate = Color(1, 1, 1, 0.7)
@@ -96,8 +111,23 @@ func _build() -> void:
 		Tune.reset()
 		Tune.save()
 		_refresh()
-		status.text = "Everything back as shipped")
+		status.text = "The room's numbers back as shipped (Use these in the game to put that in too)" if DevRoom.on else "Everything back as shipped")
+	# 0.2.149 (the user: "that I can import into the game from the dev room once I'm happy")
+	room_row = HBoxContainer.new()
+	v.add_child(room_row)
+	_button(room_row, "Use these in the game", func():
+		Tune.room_to_game()
+		_refresh()
+		status.text = "In the game now: out in the world it plays with these")
+	_button(room_row, "Load the game's", func():
+		Tune.game_to_room()
+		_refresh()
+		status.text = "The room's back to what the game has")
+	pending = Label.new()           # (its own line: beside the buttons it pushed the panel off the screen)
+	pending.add_theme_font_size_override("font_size", 13)
+	v.add_child(pending)
 	status = Label.new()
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.add_theme_font_size_override("font_size", 13)
 	status.add_theme_color_override("font_color", PauseMenu.ACCENT)
 	v.add_child(status)
@@ -117,7 +147,7 @@ func _build_room() -> void:
 	room_box = VBoxContainer.new()
 	room_box.add_theme_constant_override("separation", 4)
 	box.add_child(room_box)
-	_header(room_box, "The white room", func():
+	var rb := _header(room_box, "The white room", func():
 		var r := DevRoom.inst
 		if r == null: return
 		r.z_count = 1; r.z_type = "random"; r.can_die = false; r.hold = false
@@ -126,7 +156,7 @@ func _build_room() -> void:
 		r.respawn()
 		_refresh())
 	var hr := HBoxContainer.new()
-	room_box.add_child(hr)
+	rb.add_child(hr)
 	var l := Label.new(); l.text = "Zombies"; hr.add_child(l)
 	var cnt := SpinBox.new()
 	cnt.name = "count"
@@ -145,22 +175,22 @@ func _build_room() -> void:
 		DevRoom.inst.respawn())
 	hr.add_child(ty)
 	var r2 := HBoxContainer.new()
-	room_box.add_child(r2)
+	rb.add_child(r2)
 	_button(r2, "Respawn them", func(): if DevRoom.inst: DevRoom.inst.respawn())
 	_button(r2, "Clear the gore", func(): if DevRoom.inst: DevRoom.inst.clear_gore())
-	_toggle(room_box, "die", "They can die", func(on): if DevRoom.inst: DevRoom.inst.can_die = on; DevRoom.inst.apply_flags())
-	_toggle(room_box, "hold", "They stand still (they don't come at you)", func(on): if DevRoom.inst: DevRoom.inst.hold = on; DevRoom.inst.apply_flags())
-	_toggle(room_box, "hurt", "They can hurt me", func(on):
+	_toggle(rb, "die", "They can die", func(on): if DevRoom.inst: DevRoom.inst.can_die = on; DevRoom.inst.apply_flags())
+	_toggle(rb, "hold", "They stand still (they don't come at you)", func(on): if DevRoom.inst: DevRoom.inst.hold = on; DevRoom.inst.apply_flags())
+	_toggle(rb, "hurt", "They can hurt me", func(on):
 		DevRoom.hurt_me = on
 		if DevRoom.inst: DevRoom.inst.apply_flags())
-	var ts := _slider_row(room_box, "Slow motion (game speed)", 0.05, 1.0, 0.05)
+	var ts := _slider_row(rb, "Slow motion (game speed)", 0.05, 1.0, 0.05)
 	ts[0].name = "slowmo"
 	ts[0].value_changed.connect(func(x):
 		ts[1].text = "%.2f" % x
 		if not _building and DevRoom.on: Engine.time_scale = x)
 
 func _build_weapons() -> void:
-	_header(box, "The weapon", func():
+	var wb := _header(box, "The weapon", func():
 		if w_cur != "": Tune.reset_weapon(w_cur)
 		_save_soon()
 		_refresh())
@@ -169,7 +199,7 @@ func _build_weapons() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
-	box.add_child(hint)
+	wb.add_child(hint)
 	w_pick = OptionButton.new()
 	w_ids = Melee.WEAPONS.keys()
 	for id in w_ids: w_pick.add_item(str(Melee.WEAPONS[id].name))
@@ -178,10 +208,10 @@ func _build_weapons() -> void:
 		w_cur = w_ids[i]
 		if DevRoom.on and main.player: main.player.melee.dev_weapon = w_cur
 		_refresh())
-	box.add_child(w_pick)
+	wb.add_child(w_pick)
 	for k in Tune.WEAPON_KEYS:
 		var key: String = k[0]
-		var sr := _slider_row(box, k[1], float(k[2]), float(k[3]), float(k[4]))
+		var sr := _slider_row(wb, k[1], float(k[2]), float(k[3]), float(k[4]))
 		w_sliders[key] = sr
 		sr[0].value_changed.connect(func(x):
 			sr[1].text = _fmt(x)
@@ -191,14 +221,14 @@ func _build_weapons() -> void:
 			_save_soon())
 
 func _build_group(g: String) -> void:
-	_header(box, g, func():
+	var gb := _header(box, g, func():
 		Tune.reset(g)
 		_save_soon()
 		_refresh())
 	for d in Tune.DEFS:
 		if d[0] != g: continue
 		var key: String = d[1]
-		var sr := _slider_row(box, d[2], float(d[4]), float(d[5]), float(d[6]))
+		var sr := _slider_row(gb, d[2], float(d[4]), float(d[5]), float(d[6]))
 		sliders[key] = sr
 		sr[0].value_changed.connect(func(x):
 			sr[1].text = _fmt(x)
@@ -207,22 +237,33 @@ func _build_group(g: String) -> void:
 			_save_soon())
 
 # ------------------------------------------------------------------------------------------------ bits
-func _header(parent: Control, text: String, reset: Callable) -> void:
+func _header(parent: Control, text: String, reset: Callable) -> VBoxContainer:
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 8
 	parent.add_child(sp)
 	var h := HBoxContainer.new()
 	parent.add_child(h)
-	var l := Label.new()
-	l.text = text
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 4)
+	body.visible = bool(_unfolded.get(text, false))
+	var l := Button.new()
+	l.flat = true
+	l.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.text = ("v  " if body.visible else ">  ") + text
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_size_override("font_size", 17)
 	l.add_theme_color_override("font_color", PauseMenu.ACCENT)
+	l.pressed.connect(func():
+		body.visible = not body.visible
+		_unfolded[text] = body.visible
+		l.text = ("v  " if body.visible else ">  ") + text)
 	h.add_child(l)
 	var b := Button.new()
 	b.text = "Reset"
 	b.pressed.connect(reset)
 	h.add_child(b)
+	parent.add_child(body)
+	return body
 
 func _slider_row(parent: Control, text: String, lo: float, hi: float, step: float) -> Array:
 	var l := Label.new()
@@ -287,6 +328,12 @@ func _refresh() -> void:
 		var ch := not is_equal_approx(x, Tune.weapon_v_default(w_cur, k))
 		sr[1].add_theme_color_override("font_color", PauseMenu.ACCENT if ch else Color(1, 1, 1))
 	var r := DevRoom.inst
+	room_row.visible = r != null
+	pending.visible = r != null
+	if r:
+		sub.text = "You're setting the white room's numbers: only the room uses them. When they feel right, Use these in the game. F9 shows the swing's path."
+	else:
+		sub.text = "You're setting the game's numbers: they're used out in the world straight away. F9 shows the swing's path."
 	room_box.visible = r != null
 	room_btn.text = "Leave the white room" if r else "Go to the white room"
 	if r:

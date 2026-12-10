@@ -1131,6 +1131,12 @@ From the user's lists and the docs:
   Melee._pick returns dev_weapon; no tiredness. _exit_tree resets the statics (a world reset with it up). DevPanel
   (scripts/dev/dev_panel.gd, CanvasLayer 19, made by PauseMenu.setup as main's child): F7; built on first open.
   Test: tools/_devroomtest.gd as an autoload (DEV_SHOTS=1, DEV_FP=1).
+- 0149 Tune has two sets, "game" and "room" (_sets; _v / _w point at the one in use: the room's while DevRoom.on).
+  room_to_game() / game_to_room(); the file is {"game": {v, weapons}, "room": {...}} (0148's one-set file is read as
+  the game's; the room starts as a copy). Body parts: DEFS "Body part: ..." bp_<head|chest|hips|uarm|farm|thigh|shin>_
+  <dmg|push|sever|mus>; Tune.part(part, what, fallback) maps the ragdoll's part names (PART_GRP). NPC.take_hit scales
+  each part's damage (on a copy of the dict), PART_PUSH / SEVER_AT are only the fallbacks now, Ragdoll's follow k is
+  times the part's mus. DevPanel sections fold (_unfolded, static). Test: tools/_tunetest.gd (headless; DEV_SHOTS=1).
 - 0148 zombie attacks arms-only: Rig.body_under (with legs_under) poses hips (rotation and position), Spine, Spine1,
   Spine2, Neck, Head from the under-clip (the stand or walk _pick_under picks); Rig.under_only limits the under-blend
   to those actions (zombies: Zombie_Scratch, zombie_soldier__zombie_02_Attack, hollow__Zombie_Scream,
