@@ -1101,7 +1101,7 @@ From the user's lists and the docs:
   head on the head circle; ArcGripR/L nodes on it take the IK (BodyMods.ik). _arc_sweep: 4 points along the weapon
   swept prev->cur vs Rig.sweep on every NPC in reach, rays vs layer 1 (static stops it; RigidBody3D knocked); _land
   with _arc_vk (speed there / peak). Heavy blunt (mass >= 2.5) carries on through at 0.62 speed. _arc_lunge steps in
-  to R - 0.33. Third person forced while a weapon's out. Test: tools/_arctest.gd as an autoload (ARC_CASES
+  to R - 0.33. (0148: first person allowed again, see below.) Test: tools/_arctest.gd as an autoload (ARC_CASES
   "weapon:height:charge:Bone", ARC_DBG=1/2/3, ARC_SHOTS=1).
 - 0147 balance brain (Ragdoll stagger: stag, _stag_tick; NPC.stag, _stag_start, _stag_follow, stagger_over,
   bumped): NPC._react on a powered zombie with dv x PART_PUSH >= 0.4 starts it (Ragdoll.stagger_begin), hit + shove
@@ -1116,3 +1116,27 @@ From the user's lists and the docs:
   feet off. Up: settled 0.25 s. Bodies on the world: upward speed held to 1 m/s for 0.25 s, all to 7 m/s; limp
   linear_damp 1.2. Shin capsules stretch 1.02 (were 1.15: through the ground). STAG_DBG=1 prints the steps.
 - 0147 blade grass: Settings "grass_blades" (presets: Low off), Veg.blades_on() reads it; a change regrows.
+- 0148 Tune (scripts/dev/tune.gd, class_name, statics, no autoload): DEFS [group, key, label, default, min, max,
+  step]; code reads Tune.f("key") (defaults = the old constants, so nothing changes unless set). Weapons: Tune.apply_
+  weapon in Melee.wdef() puts per-weapon dmg / p / force in; w_dmg, w_push in _land, w_speed in arc_time, w_charge on
+  the wind-up, w_carry on heavy blunt carry-through. Balance brain st_* in Ragdoll._stag_tick / _ik_leg / _sweep_leg,
+  NPC._react (st_trigger, st_shove, st_shove_max); muscles rg_* (REGEN, PART_MAX_DV, drain, floor, limp damp); zombie
+  hits z_* in NPC.take_hit (sever x, blunt sever, head blow 125, blunt cap 0.4, blunt wear 0.35). Saved to
+  user://dev_tune.json (only what's changed; the file's removed when nothing is). Tune.dump() = the Copy all text.
+- 0148 DevRoom (scripts/dev/dev_room.gd): static on / inst / hurt_me / safe(). A Node3D child of main at identity,
+  room built 250 m over the player (statics on layer 1, no shadows from the room; a shadowed spot over the middle).
+  Zombies are its children (so their ragdolls, gibs and splats are too): dev_immortal (take_hit drops the head cut
+  and the kill, hp >= 1; die() returns), dev_harmless (the swing lands on nothing), dev_hold (move_speed 0). While
+  on: main._npc_director, ZombieDirector, AnimalDirector, camps skip; Player.take_damage returns (DevRoom.safe());
+  Melee._pick returns dev_weapon; no tiredness. _exit_tree resets the statics (a world reset with it up). DevPanel
+  (scripts/dev/dev_panel.gd, CanvasLayer 19, made by PauseMenu.setup as main's child): F7; built on first open.
+  Test: tools/_devroomtest.gd as an autoload (DEV_SHOTS=1, DEV_FP=1).
+- 0148 zombie attacks arms-only: Rig.body_under (with legs_under) poses hips (rotation and position), Spine, Spine1,
+  Spine2, Neck, Head from the under-clip (the stand or walk _pick_under picks); Rig.under_only limits the under-blend
+  to those actions (zombies: Zombie_Scratch, zombie_soldier__zombie_02_Attack, hollow__Zombie_Scream,
+  Punch_Forward_with_Both_Fists), so stumbles, falls and get-ups keep their whole-body clips.
+- 0148 melee clicks: _arc_click_t keeps a click 0.6 s; a click in the sweep / recover queues the next swing and the
+  recover ends early (k >= 0.35) when one's queued. First person: no forced third person; Melee._vm (a second Rig
+  of the player's model under cam_fp, meshes on VM_LAYER 1 << 10, no shadows, Hips scaled to 0.001 and the shoulders
+  1000 so only the arms show) holds the weapon (_vm_place: the arc in camera space), IK on its hands; cam_fp's
+  cull_mask drops layer 4 (your body) and adds VM_LAYER while it's shown; cam_tp never draws VM_LAYER.

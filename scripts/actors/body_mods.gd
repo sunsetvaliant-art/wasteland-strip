@@ -464,9 +464,10 @@ func _shoulders(sk: Skeleton3D) -> void:
 
 ## Two-bone IK in skeleton space: shoulder (Arm) - elbow (ForeArm) - wrist (Hand). Elbow bends towards the pole.
 func _arm_ik(sk: Skeleton3D, side: String, s: Dictionary) -> void:
-	var t: Node3D = s.target
-	if t == null or not is_instance_valid(t) or float(s.w) <= 0.0:
-		return
+	var t0 = s.get("target")
+	if t0 == null or not is_instance_valid(t0) or float(s.w) <= 0.0:
+		return              # (0.2.148: untyped till it's checked: a grip on a weapon just put away had been freed)
+	var t: Node3D = t0
 	var pre := "Left" if side == "L" else "Right"
 	var a := _bone(pre + "Arm")
 	var e := _bone(pre + "ForeArm")
@@ -516,6 +517,30 @@ func _arm_ik(sk: Skeleton3D, side: String, s: Dictionary) -> void:
 		var blend: float = clamp(float(s.w), 0.0, 1.0)
 		var b := hg.basis.orthonormalized().slerp(want, blend)
 		sk.set_bone_global_pose(h, Transform3D(b.scaled(hg.basis.get_scale()), hg.origin))
+		if s.has("curl"): _curl(sk, pre, h, float(s.curl) * blend)
+
+## 0.2.148: the fingers closed round a grip (a weapon's handle): each finger bent about its own knuckle line toward
+## the palm, the middle joint most; the thumb across a little. The first-person arms held the handle between two flat
+## hands
+const CURL_SEGS := [["Proximal", "Intermediate", 1.15], ["Intermediate", "Distal", 1.45], ["Distal", "", 0.85]]
+func _curl(sk: Skeleton3D, pre: String, h: int, k: float) -> void:
+	if k <= 0.01: return
+	var hg := sk.get_bone_global_pose(h)
+	var pal: Vector3 = (hg.basis.orthonormalized() * (_hand_axes(sk, h, pre)[1] as Vector3)).normalized()
+	for fn in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+		var thumb: bool = fn == "Thumb"
+		var segs: Array = [["Proximal", "Distal", 0.5], ["Distal", "", 0.6]] if thumb else CURL_SEGS
+		var b0 := sk.find_bone(pre + fn + str(segs[0][0]))
+		var b1 := sk.find_bone(pre + fn + str(segs[0][1]))
+		if b0 < 0 or b1 < 0: continue
+		var d0: Vector3 = sk.get_bone_global_pose(b1).origin - sk.get_bone_global_pose(b0).origin
+		var ax := d0.cross(pal)
+		if ax.length() < 1e-5: continue
+		ax = ax.normalized()
+		for sg in segs:
+			var b := sk.find_bone(pre + fn + str(sg[0]))
+			if b < 0: break
+			_rotate_global(sk, b, Basis(ax, float(sg[2]) * k))
 
 ## The hand bone's own finger direction and palm normal (in its local space), from the rest pose:
 ## fingers = toward the middle knuckle, palm = straight down in the T-pose.

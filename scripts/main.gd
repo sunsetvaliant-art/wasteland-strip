@@ -456,7 +456,7 @@ func _npc_director(dt: float) -> void:
 	if _npc_t > 0.0:
 		return
 	_npc_t = 1.0
-	if forge.active or OS.get_environment("NPC_OFF") != "":
+	if forge.active or OS.get_environment("NPC_OFF") != "" or DevRoom.on:
 		return
 	var me: Vector3 = player.vehicle.global_position if player.vehicle else player.global_position
 	_npc_cap(me)

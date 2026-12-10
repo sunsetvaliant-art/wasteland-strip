@@ -65,6 +65,7 @@ const WEAPONS := {
 const TOOL_MENUS := {"hammer": "build", "wrench": "car", "spanner": "car", "ratchet": "car", "pipe_wrench": "car", "tyre_iron": "car"}
 ## the tool in your hand (set from the inventory); "" = whatever's best to hit with
 var hand_tool := ""
+var dev_weapon := ""             # 0.2.148: what the dev room's panel put in your hands (while you're in it)
 # The body's part in it: Mixamo clips (assets/characters/mx_clips.res). [clip, when in the clip the blow lands (s),
 # how much of the wind-up before that is played (s of clip)]; the clip's speed is set so the blow lands when the
 # weapon's own timing says it does (38% through its swing time), then it follows through and blends back out.
@@ -225,7 +226,7 @@ func wdef() -> Dictionary:
 	var f := Engine.get_process_frames()
 	if f != _wd_frame or not _wd_cache.has(weapon):
 		_wd_frame = f
-		_wd_cache = {weapon: WeaponMods.eff(weapon, WeaponMods.mods_of(held_stack()))}
+		_wd_cache = {weapon: Tune.apply_weapon(weapon, WeaponMods.eff(weapon, WeaponMods.mods_of(held_stack())))}
 	return _wd_cache[weapon]
 
 static func is_weapon(id: String) -> bool:
@@ -235,6 +236,7 @@ static func is_weapon(id: String) -> bool:
 ## (0.2.120: it used to be the best thing in your pockets; H is fists now)
 var slot_weapon := ""            # "primary" / "secondary": the slot whose melee weapon is up; "" = fists
 func _pick() -> String:
+	if DevRoom.on and dev_weapon != "": return dev_weapon     # 0.2.148: the dev room's pick
 	if hand_tool != "":
 		if player.inv.count(hand_tool) > 0 and WEAPONS.has(hand_tool): return hand_tool
 		hand_tool = ""
@@ -282,16 +284,14 @@ func tick(dt: float) -> void:
 	var free: bool = not player.armed() and player.carried == null and player.vehicle == null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BaseBuild.busy
 	_since_swing += dt
 	_ignite_tick(dt)
+	_vm_tick(dt)
 	_nudge *= exp(-dt * 6.0)          # (the last sixth of a second or so of mouse movement)
 	_ready_tick(free, dt)
 	# 0.2.131: pressed in the last 0.15 s of a swing, the next one's queued (earlier than that it's ignored: you can't
 	# hurry a swing); out of stamina it still swings, slowly and weakly
 	# 0.2.147: a weapon in hand swings the arc (ARC below); fists keep their punches
 	if weapon != "fists" and OS.get_environment("OLD_MELEE") == "":
-		if player.first_person and not player.vehicle:
-			# (the user: move on from first person for melee: the arc is made to be seen from behind)
-			player.first_person = false
-			player._apply_camera()
+		# (0.2.148: first person is back for it: first-person arms, _vm_tick)
 		_arc_tick(dt, free)
 	elif free and swing >= 0.0 and Input.is_action_just_pressed("fire") and not readying:
 		var wq: Dictionary = wdef()
@@ -581,7 +581,7 @@ func start_swing(w: Dictionary) -> void:
 		face_yaw = atan2(-d.x, -d.z)
 	player.body_yaw = lerp_angle(player.body_yaw, face_yaw, 0.75)
 	# 0.2.131: out of puff: slow and weak
-	_tired = not Settings.creative() and stamina < float(w.stam)
+	_tired = not Settings.creative() and not DevRoom.on and stamina < float(w.stam)
 	_tk = 0.65 if _tired else 1.0
 	_spend(float(w.stam))
 	_body_clip = _play_swing(w)
@@ -606,6 +606,7 @@ const ARC_GRIP_R := 0.42         # the hands out from your middle
 var _arc := {}
 var _arc_side := 1.0             # +1: from the right across to the left; -1 back
 var _arc_queued := false
+var _arc_click_t := 0.0          # 0.2.148: a click's kept this long for a swing to start on
 var _arc_grips: Array = []       # [right grip, left grip] (Node3Ds on the weapon)
 var arc_debug: Array = []        # the head's path this swing [from, to, what] (F9's swing view draws it)
 
@@ -618,7 +619,7 @@ static func arc_mass(w: Dictionary) -> float:
 static func arc_time(w: Dictionary, L: float, charge := 1.0) -> float:
 	var R := ARC_GRIP_R + 0.15 + L
 	var t := 0.16 + 0.12 * R * sqrt(arc_mass(w) + 1.0)
-	return t / (1.0 + (charge - 1.0) * 0.3)
+	return t / (1.0 + (charge - 1.0) * 0.3) / maxf(Tune.f("w_speed"), 0.1)
 
 func _arc_len() -> float:
 	return float(LEN.get(weapon, 0.6))
@@ -662,7 +663,7 @@ func _arc_begin(w: Dictionary) -> void:
 	_target = null
 	swing_deg = -1
 	arc_debug.clear()
-	_tired = not Settings.creative() and stamina < float(w.stam)
+	_tired = not Settings.creative() and not DevRoom.on and stamina < float(w.stam)
 	_tk = 0.65 if _tired else 1.0
 	_arc_hands(true)
 
@@ -679,9 +680,10 @@ func _arc_hands(on: bool) -> void:
 		(_arc_grips[1] as Node3D).position = Vector3(0, 0, 0.0)
 		var b := player.global_transform.basis
 		var ik: Dictionary = player.rig.mods.ik
-		ik["R"] = {"target": _arc_grips[0], "pole": -b.y + b.x * 0.8, "w": 0.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(-1.0, 0.0, 0.0)}
-		if two: ik["L"] = {"target": _arc_grips[1], "pole": -b.y - b.x * 0.8, "w": 0.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(1.0, 0.0, 0.0)}
+		ik["R"] = {"target": _arc_grips[0], "pole": -b.y + b.x * 0.8, "w": 0.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(-1.0, 0.0, 0.0), "curl": 1.0}
+		if two: ik["L"] = {"target": _arc_grips[1], "pole": -b.y - b.x * 0.8, "w": 0.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(1.0, 0.0, 0.0), "curl": 1.0}
 		else: player.rig.mods.ik.erase("L")
+		if _vm_shown(): ik.clear()          # (first person: the view's arms hold it, _vm_tick)
 	else:
 		player.rig.mods.ik.erase("R")
 		player.rig.mods.ik.erase("L")
@@ -702,6 +704,9 @@ func _arc_points(th: float) -> Array:
 ## leading
 func _arc_place(th: float, lead: float) -> void:
 	if held == null: return
+	if _vm_shown():
+		_vm_place(th)
+		return
 	var pts := _arc_points(th)
 	var g: Vector3 = pts[0]
 	var h: Vector3 = pts[1]
@@ -716,23 +721,33 @@ func _arc_place(th: float, lead: float) -> void:
 
 ## the weapon's points to sweep: from a third of the way along out to the end
 func _arc_edge() -> PackedVector3Array:
+	# (0.2.148: from the arc itself, grip to head, not the model in your hand: no model shown, first person, it still
+	# hits; it was the model's, and with none the swing swept nothing)
 	var out := PackedVector3Array()
-	if held == null: return out
-	var xf := held.global_transform
+	var pts := _arc_points(float(_arc.th))
+	var g: Vector3 = pts[0]
+	var h: Vector3 = pts[1]
 	var L: float = _arc.L
+	var ax := (h - g).normalized()
 	for f in [0.35, 0.6, 0.85, 1.05]:
-		out.append(xf * Vector3(0, 0, -L * f))
+		out.append(g + ax * L * f)
 	return out
 
 func _arc_tick(dt: float, free: bool) -> void:
 	var w: Dictionary = wdef()
 	var pressed: bool = free and Input.is_action_just_pressed("fire") and not InteractMenu.blocking()
+	# 0.2.148 (the user: it doesn't reliably swing each time you click): a click while a swing's going is kept (it was
+	# dropped unless the swing was already on its way back) and the next one goes the moment this one's through;
+	# and it swings whether or not there's a model in your hand
+	if pressed: _arc_click_t = 0.6
+	_arc_click_t = maxf(_arc_click_t - dt, 0.0)
 	if _arc.is_empty():
-		if pressed and cool <= 0.0 and held != null:
+		if (pressed or _arc_click_t > 0.0) and cool <= 0.0:
+			_arc_click_t = 0.0
 			_arc_begin(w)
 		else:
 			return
-	elif pressed and _arc.phase == "recover":
+	elif pressed and str(_arc.phase) != "wind":
 		_arc_queued = true
 	var a: Dictionary = _arc
 	if hitstop > 0.0:
@@ -754,7 +769,7 @@ func _arc_tick(dt: float, free: bool) -> void:
 			var winds: bool = w.get("charge", false) and free and Input.is_action_pressed("fire")
 			if k >= 1.0 and winds and float(a.hold) < 1.6:
 				a.hold = float(a.hold) + dt
-				a.charge = 1.0 + clampf((float(a.hold) - 0.15) / 0.9, 0.0, 1.0) * 0.8
+				a.charge = 1.0 + clampf((float(a.hold) - 0.15) / 0.9, 0.0, 1.0) * 0.8 * Tune.f("w_charge")
 				player.trauma = maxf(player.trauma, clampf((float(a.hold) - 0.2) / 0.9, 0.0, 1.0) * 0.22)
 			elif k >= 1.0:
 				a.phase = "sweep"
@@ -787,10 +802,12 @@ func _arc_tick(dt: float, free: bool) -> void:
 			_arc_place(float(a.th), -side)
 			for k in ik:
 				if ik[k].target in _arc_grips: ik[k].w = 1.0 - smoothstep(0.55, 1.0, k2)
-			if k2 >= 1.0:
+			if k2 >= 1.0 or (_arc_queued and k2 >= 0.35):
 				_arc_end()
-				if _arc_queued and free:
+				if _arc_queued:
 					_arc_queued = false
+					_arc_click_t = 0.0
+					cool = 0.0
 					_arc_begin(wdef())
 				_arc_queued = false
 				return
@@ -824,6 +841,91 @@ func _arc_lunge(R: float) -> void:
 	var v := clampf((bd - want) / 0.2, 0.0, 4.5)
 	player.velocity = Vector3(f2.x * v, player.velocity.y, f2.z * v)
 	lock_t = maxf(lock_t, 0.18)
+
+# ---------------------------------------------------------------- 0.2.148: first person
+## (the user: first person back for melee, "first person animations over a true first person for the sake of
+## playability"): in first person with a weapon out your body isn't drawn for your eyes (its shadow still is) and a
+## pair of arms is, on the camera: your own model again, everything but the arms folded away to nothing (the hips
+## shrunk to a point and the shoulders grown back, so only the arms are left, out from under the view), its hands
+## held to the weapon by the same IK. The weapon sweeps across the view on the arc's angle, its head crossing the
+## middle of the screen just under the crosshair: what you see go through is what the world arc hits (that's still
+## swept round you at the crosshair's height, as in shoulder view).
+var _vm: Rig = null
+const VM_LAYER := 1 << 10                 # the arms: only the first-person camera draws them
+
+func _vm_shown() -> bool:
+	return player.first_person and player.vehicle == null and not player.dead and weapon != "fists" and held != null \
+		and OS.get_environment("OLD_MELEE") == ""
+
+func _vm_tick(_dt: float) -> void:
+	var want := _vm_shown()
+	var cam: Camera3D = player.cam_fp
+	if cam:
+		cam.cull_mask = (cam.cull_mask & ~4) | VM_LAYER if want else (cam.cull_mask | 4) & ~VM_LAYER
+	if player.cam_tp: player.cam_tp.cull_mask &= ~VM_LAYER
+	if not want:
+		if _vm and _vm.visible: _vm.visible = false
+		return
+	if _vm == null or not is_instance_valid(_vm) or _vm.model_key != player.rig.model_key:
+		if _vm and is_instance_valid(_vm): _vm.queue_free()
+		_vm = Rig.new()
+		_vm.name = "ViewArms"
+		cam.add_child(_vm)
+		_vm.load_model(player.rig.model_key)
+		for mi in _vm.model.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).layers = VM_LAYER
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _vm.has_clip("st_idle"): _vm.play("st_idle", 0.0)
+	_vm.visible = true
+	# the hips (and with them the body, the legs, the head) to a point; the shoulders, and so the arms, back to size
+	var sk := _vm.skel
+	var hb := _vm.bone("Hips")
+	if hb >= 0:
+		sk.set_bone_pose_scale(hb, Vector3.ONE * 0.001)
+		for bn in ["LeftShoulder", "RightShoulder"]:
+			var b := _vm.bone(bn)
+			if b >= 0: sk.set_bone_pose_scale(b, Vector3.ONE * 1000.0)
+		# the point the arms come from: a hand under the eyes, a little back
+		var now: Vector3 = sk.global_transform * sk.get_bone_global_pose(hb).origin
+		var want_at: Vector3 = cam.global_transform * Vector3(0, -0.2, 0.06)
+		_vm.global_position += want_at - now
+	# the hands on the weapon (at rest too)
+	if held.get_parent() != cam and _arc.is_empty():
+		held.get_parent().remove_child(held)
+		cam.add_child(held)
+		held.top_level = false
+	if _arc.is_empty(): _vm_place(-0.35)
+	if _arc_grips.is_empty() or not is_instance_valid(_arc_grips[0]) or _arc_grips[0].get_parent() != held:
+		var gr := Node3D.new(); gr.name = "ArcGripR"; held.add_child(gr)
+		var gl := Node3D.new(); gl.name = "ArcGripL"; held.add_child(gl)
+		_arc_grips = [gr, gl]
+	var two: bool = SWING_CLASS.get(weapon, "one") == "two"
+	(_arc_grips[0] as Node3D).position = Vector3(0, 0, -0.17) if two else Vector3(0, 0, -0.02)
+	(_arc_grips[1] as Node3D).position = Vector3.ZERO
+	var b2 := cam.global_transform.basis
+	var ik: Dictionary = _vm.mods.ik
+	ik["R"] = {"target": _arc_grips[0], "pole": -b2.y + b2.x * 0.6 + b2.z * 0.3, "w": 1.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(-1.0, 0.0, 0.0), "curl": 1.0}
+	if two: ik["L"] = {"target": _arc_grips[1], "pole": -b2.y - b2.x * 0.6 + b2.z * 0.3, "w": 1.0, "fingers": Vector3(0.0, -1.0, -0.25), "palm": Vector3(1.0, 0.0, 0.0), "curl": 1.0}
+	else: ik.erase("L")
+
+## the weapon in view for an angle round: grip out from a point under the eyes, its head reaching up to cross the
+## middle of the screen just under the crosshair
+func _vm_place(th: float) -> void:
+	var cam: Camera3D = player.cam_fp
+	if held.get_parent() != cam:
+		held.get_parent().remove_child(held)
+		cam.add_child(held)
+	held.top_level = false
+	var L := _arc_len()
+	var d := Vector3(sin(th), 0.0, -cos(th))
+	var g := Vector3(0.0, -0.24, 0.02) + d * 0.34
+	var ax := (d * L + Vector3.UP * 0.2).normalized()
+	var z := -ax
+	var lead := -float(_arc.get("side", 1.0)) if not _arc.is_empty() else 1.0
+	var tang := Vector3.UP.cross(d) * lead
+	var x := (tang - z * tang.dot(z)).normalized()
+	if x.length() < 0.5: x = Vector3.UP.cross(z).normalized()
+	held.transform = Transform3D(Basis(x, z.cross(x), z), g)
 
 func _arc_end() -> void:
 	_arc = {}
@@ -877,7 +979,7 @@ func _arc_sweep(w: Dictionary, tip_v: float) -> void:
 		if is_instance_valid(best_n): debug_edges.append([best.point, best.point, "@" + str(best.part)])
 		if arc_debug.size() > 0: arc_debug[arc_debug.size() - 1][2] = str(best.part)
 		# a heavy blunt one goes on through (slowed: it's given a body its push); anything else stops in it
-		var heavy: bool = w.blunt and arc_mass(w) >= 2.5
+		var heavy: bool = w.blunt and arc_mass(w) >= 2.5 and Tune.on("w_carry")
 		if heavy and _landed < int(w.wide) + 2:
 			a.vk = float(a.vk) * 0.62
 		else:
@@ -1056,7 +1158,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	if debug_on:
 		player._toast("Hit: %s%s" % [PART_NAMES.get(part, part), "" if _aimed else ""])
 		debug_edges.append([pt, pt, "@" + part])
-	var dmg := dmg_of(float(w.dmg)) * randf_range(0.9, 1.15) * (0.5 if _tired else 1.0) * _charge_k * lerpf(0.6, 1.0, clampf(_arc_vk, 0.0, 1.0))
+	var dmg := dmg_of(float(w.dmg)) * Tune.f("w_dmg") * randf_range(0.9, 1.15) * (0.5 if _tired else 1.0) * _charge_k * lerpf(0.6, 1.0, clampf(_arc_vk, 0.0, 1.0))
 	var parts := {}
 	if w.blunt:
 		# a blunt thing breaks rather than cuts: spread it so limbs stay on (0.2.141: the sledge too; a wound-up blow
@@ -1075,7 +1177,7 @@ func _land(w: Dictionary, n, part: String, pt: Vector3, motion: Vector3) -> void
 	_impact(w, pt, push, n)
 	if w.blunt: n.set("hit_kind", "spiked" if w.get("spikes", false) else "blunt")
 	n.set("melee_hit", true)
-	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * _charge_k * (0.5 if _tired else 1.0) * _arc_vk)
+	n.take_hit(parts, push, pt, float(w.force) * (0.5 if _tired else 1.0), player, float(w.get("p", float(w.force) * 3.0)) * MELEE_K * Tune.f("w_push") * _charge_k * (0.5 if _tired else 1.0) * _arc_vk)
 	# 0.2.130: the made ones' extras: electric locks them up where they stand; burning sets them alight
 	if w.has("shock") and is_instance_valid(n) and not n.get("dead"):
 		# 0.2.137: it locks up and shakes (its powered body), then goes over (NPC.electrocute)
@@ -1613,6 +1715,7 @@ func _show_weapon() -> void:
 			att.add_child(held)
 		held.transform = grip_xf_l(player.rig) if _mir_hand else grip_xf(player.rig)
 		return
+	if _vm_shown(): return          # (0.2.148: first person with a weapon: the view's arms have it, _vm_tick)
 	if held.get_parent() != player.head:
 		held.get_parent().remove_child(held)
 		player.head.add_child(held)

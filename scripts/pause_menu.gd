@@ -21,6 +21,8 @@ var _lay_status: Label
 var _lay_mine: CheckBox
 var _confirm: ConfirmationDialog
 var _confirm_fn: Callable
+var dev_panel: DevPanel          # 0.2.148: the dev tuning panel (F7) and the white room
+var dev_room_btn: Button
 
 const ACCENT := Color(0.94, 0.65, 0.23)
 
@@ -105,6 +107,18 @@ func setup(m) -> void:
 		main.net.listen_for_games(mp_panel.visible)
 		_refresh_mp())
 	_btn(home, "Benchmark (about 2 minutes)", func(): close(); main.benchmark.start())
+	# 0.2.148 (the user: "a Dev test white room (accessible from dev options in pause menu)")
+	var dl := Label.new()
+	dl.text = "Dev options"
+	dl.add_theme_color_override("font_color", ACCENT)
+	home.add_child(dl)
+	dev_room_btn = _btn(home, "", func():
+		close()
+		if DevRoom.on: DevRoom.leave()
+		else:
+			DevRoom.enter(main)
+			if DevRoom.on: dev_panel.open_panel())
+	_btn(home, "Tuning: ragdolls, balance, weapons  (F7)", func(): close(); dev_panel.open_panel())
 	_btn(home, "Credits", func(): credits_panel.visible = not credits_panel.visible; layout_panel.visible = false)
 	_btn(home, "Quit to desktop", func(): get_tree().quit())
 	_build_credits()
@@ -112,6 +126,10 @@ func setup(m) -> void:
 	_build_settings()
 	_build_mp()
 	root.visible = false
+	dev_panel = DevPanel.new()
+	dev_panel.name = "DevPanel"
+	dev_panel.setup(m)
+	m.add_child(dev_panel)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("menu"):
@@ -141,6 +159,8 @@ func _refresh_mode() -> void:
 
 func show_menu() -> void:
 	_refresh_mode()
+	if dev_panel and dev_panel.open: dev_panel.close_panel()
+	if dev_room_btn: dev_room_btn.text = "Leave the white test room" if DevRoom.on else "White test room (invincible zombies)"
 	open = true
 	root.visible = true
 	settings_panel.visible = false

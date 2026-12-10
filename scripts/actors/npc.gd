@@ -60,6 +60,12 @@ var aim_err := 1.0
 var _aim_off := Vector3.ZERO
 var _flash_t := 0.0
 var hp_max := 0.0
+## 0.2.148: the dev room's zombies (DevRoom): one that never dies (its limbs still come off; its head stays on), one
+## whose swings land on nothing, one that stands where it is
+var dev_immortal := false
+var dev_harmless := false
+var dev_hold := false
+var dev := false              # in the dev room (it's 250 m over the map: the buildings under it aren't its)
 var flanker := false
 var _flank_side := 1.0
 var see_t := 0.0
@@ -131,6 +137,13 @@ func _ready() -> void:
 	var _pt := Prof.t()
 	rig.load_model(model_key)
 	Prof.add("npc model", _pt)
+	if kind == "zombie":
+		# 0.2.148 (the user: "when a zombie walks up to you, they duck and bow and go off centre as per their
+		# animations... keeps their spine straight and they just use their arms"): a swing or a scream is only its
+		# arms and head; the legs, hips and spine stay its stand's or walk's, under it and facing you
+		rig.legs_under = true
+		rig.body_under = true
+		rig.under_only = ["Zombie_Scratch", "zombie_soldier__zombie_02_Attack", "hollow__Zombie_Scream", "Punch_Forward_with_Both_Fists"]
 	# 0.2.75: dressed: everyday clothes, filthy and bloody on a zombie; their own height and build
 	if look_seed == 0: look_seed = randi() | 1
 	_pt = Prof.t()
@@ -291,6 +304,7 @@ func _physics_process_inner(dt: float) -> void:
 	if not far:
 		_perceive(dt)
 	_think(dt)
+	if dev_hold: move_speed = 0.0
 	_move(dt)
 	_animate(dt)
 
@@ -525,7 +539,7 @@ func _think_zombie(dt: float) -> void:
 			var tp := _target_pos()
 			# you went into a building it was chasing you to: it knows where you went and follows you in, through
 			# the doors and up the stairs (Buildings.route), for a good while before it gives up
-			var inside := Buildings.inst != null and Buildings.inst.lot_at(tp, 0.5) >= 0
+			var inside := Buildings.inst != null and not dev and Buildings.inst.lot_at(tp, 0.5) >= 0
 			if vis > 0.0:
 				last_seen = tp
 				lost_t = 0.0
@@ -562,7 +576,8 @@ func _think_zombie(dt: float) -> void:
 		swing_t += dt
 		if swing_t > swing_len * 0.45:
 			swing_t = -1.0
-			if player and not player.dead and _flat_dist(_target_pos()) < 2.0 and player.vehicle == null and _can_reach(_target_pos()):
+			if dev_harmless: pass
+			elif player and not player.dead and _flat_dist(_target_pos()) < 2.0 and player.vehicle == null and _can_reach(_target_pos()):
 				player.take_damage(randf_range(14.0, 22.0) * hit_dmg * (0.45 if crawler else 1.0), global_position)
 				# sometimes it gets hold of you (a crawler only now and then: an ankle)
 				if player.get("melee") and randf() < (0.08 if crawler else (0.5 if breed == "brute" else 0.22)): player.melee.grabbed(self)
@@ -774,7 +789,7 @@ func _clear_to(q: Vector3) -> bool:
 func _move(dt: float) -> void:
 	# through a building's doors and up its stairs, when you're inside one (or it is)
 	var g := goal
-	if Buildings.inst and state in ["chase", "investigate", "combat"]:
+	if Buildings.inst and not dev and state in ["chase", "investigate", "combat"]:
 		_route_t -= dt
 		if _route_t <= 0.0:
 			_route_t = 0.6
@@ -824,7 +839,7 @@ func _move(dt: float) -> void:
 	else:
 		_stuck_t = maxf(_stuck_t - dt * 2.0, 0.0)
 	# a doorstep or the bottom of a flight of stairs left up off the ground on a slope: clamber up onto it
-	var indoors := state == "chase" and Buildings.inst != null and Buildings.inst.lot_at(global_position, 0.3) >= 0
+	var indoors := state == "chase" and not dev and Buildings.inst != null and Buildings.inst.lot_at(global_position, 0.3) >= 0
 	if _stuck_t > 0.4 and (not _route.is_empty() or indoors):
 		var q: Vector3 = _route[0] if not _route.is_empty() else g
 		var dy := q.y - global_position.y
@@ -1152,26 +1167,28 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 	for part in parts:
 		var dmg: float = parts[part]
 		total += dmg
-		var need: float = SEVER_AT.get(part, 1e9)
-		if kind == "zombie" and part == "head": need = 125.0 if by_hand else 70.0
+		var need: float = float(SEVER_AT.get(part, 1e9)) * Tune.f("z_sever")
+		if kind == "zombie" and part == "head": need = Tune.f("z_head") if by_hand else 70.0
 		# 0.2.119: limbs wear through: every blow to the same part counts toward taking it off (a blade all of it, a
 		# blunt thing a third: it breaks before it comes away), so three or four machete hits on one arm have it off
-		wear[part] = float(wear.get(part, 0.0)) + dmg * ((0.5 if spiked else 0.35) if blunt else 1.0)
+		var wb := Tune.f("z_wear_blunt")
+		wear[part] = float(wear.get(part, 0.0)) + dmg * ((wb * 1.43 if spiked else wb) if blunt else 1.0)
 		var worn: bool = part != "head" and float(wear[part]) >= need
 		# (0.2.120: one blow from a blunt thing breaks a limb rather than taking it off, unless it's a sledge-sized one)
 		var one := need * (2.5 if blunt and part != "head" else 1.0)
 		# 0.2.147 (the user: most of the time a limb comes off): a blunt thing never takes a limb off, it breaks it
 		# (it dangles; a leg, it crawls); a sledgehammer's 130 was over the arm's 105
-		if blunt and part != "head": worn = false
-		if (dmg >= one or worn) and not (blunt and part != "head") and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
+		var bs := Tune.on("z_blunt_sever")     # (0.2.148: the dev room can let them)
+		if blunt and part != "head" and not bs: worn = false
+		if (dmg >= one or worn) and not (blunt and part != "head" and not bs) and not rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[part])):
 			cuts.append(part)
 		# (0.2.141: by hand a zombie's head takes 125 in one blow to finish it: a wound-up heavy one; bullets as before)
-		if part == "head" and dmg >= ((125.0 if by_hand else 60.0) if kind == "zombie" else 40.0):
+		if part == "head" and dmg >= ((Tune.f("z_head") if by_hand else 60.0) if kind == "zombie" else 40.0):
 			killing = true
 	# 0.2.133 (the user: a sledgehammer to the middle should stagger it, not kill it): a blunt blow to a zombie's body
 	# or limbs takes at most 40 % of what it had; the head's still the way to finish one
 	if kind == "zombie" and blunt and not parts.has("head"):
-		total = minf(total, hp_max * 0.4)
+		total = minf(total, hp_max * Tune.f("z_blunt_cap"))
 	hp -= total
 	hit_at = Time.get_ticks_msec() / 1000.0
 	var main_part: String = parts.keys()[0]
@@ -1180,6 +1197,10 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		# broken legs; a cut one killed it outright since 0.2.120)
 		if c == "head" or (kind != "zombie" and (c.ends_with("thigh") or c.ends_with("shin"))):
 			killing = true
+	if dev_immortal:
+		cuts.erase("head")
+		killing = false
+		hp = maxf(hp, 1.0)
 	var biggest := main_part
 	for pp in parts:
 		if float(parts[pp]) > float(parts[biggest]): biggest = pp
@@ -1207,7 +1228,7 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 		if not (arm or leg) or cuts.has(pp) or rig.mods.crushed.has(rig.bone(Rig.HIT_BONES[pp])): continue
 		var side := "L" if pp.begins_with("l_") else "R"
 		# (0.2.147: a leg takes twice that: one sledgehammer to the shins trips it, it doesn't make a crawler of it)
-		var broke: bool = float(wear.get(pp, 0.0)) >= float(SEVER_AT.get(pp, 1e9)) * (1.0 if leg else 0.5)
+		var broke: bool = float(wear.get(pp, 0.0)) >= float(SEVER_AT.get(pp, 1e9)) * Tune.f("z_sever") * (1.0 if leg else 0.5)
 		if broke and blunt and not broken.has(side + ("arm" if arm else "leg")):
 			Melee.play_at(self, point, "bone_break", 0.0)
 		if arm and (J / MASS >= 0.35 or broke):
@@ -1255,13 +1276,13 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 	if pw and kind == "zombie" and not crawler and rise_t <= 0.0 and down_t <= 0.0:
 		# 0.2.147: the balance brain (Ragdoll._stag_tick): a blow that moves it at all puts it off balance and it's the
 		# brain that catches it or doesn't; no balance number, no stumble clip
-		var dvp := dv * float(PART_PUSH.get(part, 1.0))
+		var dvp := dv * float(PART_PUSH.get(part, 1.0)) * Tune.f("z_push")
 		var flat0 := Vector3(dir.x, 0.0, dir.z)
 		flat0 = flat0.normalized() if flat0.length() > 0.01 else -global_transform.basis.z
-		if dvp >= 0.4 or stag:
+		if dvp >= Tune.f("st_trigger") or stag:
 			if stag or _stag_start():
 				ragdoll.hit(part, dir.normalized() * dv * MASS * 0.35, point, dvp)
-				ragdoll.shove(flat0 * minf(dvp * 1.0, 4.5))
+				ragdoll.shove(flat0 * minf(dvp * Tune.f("st_shove"), Tune.f("st_shove_max")))
 				if OS.get_environment("STAG_DBG") != "": print("REACT %s dv %.2f dvp %.2f brain_v %.2f" % [part, dv, dvp, ragdoll.st_v.length()])
 				swing_t = -1.0
 				return
@@ -1273,7 +1294,7 @@ func _react(part: String, dir: Vector3, point: Vector3, dv: float) -> void:
 		ragdoll.hit(part, dir.normalized() * dv * MASS * 0.35, point, dv)
 	else:
 		rig.mods.react(part, dir, point, dv * (1.4 if part.ends_with("arm") else 1.0))      # (the arm itself swings hard)
-	dv *= float(PART_PUSH.get(part, 1.0))
+	dv *= float(PART_PUSH.get(part, 1.0)) * Tune.f("z_push")
 	# (the body gives where it was hit, above: BodyMods: the head snaps back, a shoulder spins the chest round, a leg
 	# kicks out)
 	# 0.2.133: a powered one is knocked off its feet by its legs giving (Ragdoll strength) or its balance going, not
@@ -1521,6 +1542,9 @@ func _stand_up(at: Vector3, lie: Vector3) -> void:
 
 func die(impulse: Vector3, point: Vector3, part: String, cuts: Array, launch := Vector3.ZERO) -> void:
 	if dead:
+		return
+	if dev_immortal:
+		hp = maxf(hp, hp_max * 0.5)
 		return
 	if stag and ragdoll and is_instance_valid(ragdoll):
 		# 0.2.147: killed mid-stagger: the body it is goes from there (as if it were down)

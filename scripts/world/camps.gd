@@ -186,7 +186,7 @@ func _build(s: Dictionary) -> void:
 	_loot(root, LOOT[rng.randi() % LOOT.size()], fc + Vector3(1.2, 0, -0.8))
 	root.add_child(kit.node())
 	# the people (on a LAN client they're the host's, sent over)
-	if not s.cleared and (main.net == null or main.net.runs_world()) and OS.get_environment("NPC_OFF") == "":
+	if not s.cleared and (main.net == null or main.net.runs_world()) and OS.get_environment("NPC_OFF") == "" and not DevRoom.on:
 		var spots := [[top, 0.6, xf.basis * Vector3(0, 0, 1)], [W.call(gx, fz + 2.0), 3.0, xf.basis * Vector3(0, 0, 1)],
 			[nest - nf * 0.2, 1.0, xf.basis * Vector3(0, 0, 1)], [fc + Vector3(1.5, 0, 1.0), 6.0, Vector3.ZERO], [fc + Vector3(-1.4, 0, 0.6), 6.0, Vector3.ZERO]]
 		var n := rng.randi_range(4, 5)

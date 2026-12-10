@@ -38,7 +38,7 @@ func _process_timed(dt: float) -> void:
 	if _t > 0.0 or main == null or main.player == null or main.veg == null:
 		return
 	_t = 3.0
-	if OS.get_environment("NPC_OFF") != "" or OS.get_environment("ANIMALS_OFF") != "" or (main.forge and main.forge.active):
+	if OS.get_environment("NPC_OFF") != "" or OS.get_environment("ANIMALS_OFF") != "" or (main.forge and main.forge.active) or DevRoom.on:
 		return
 	if main.net and main.net.online():
 		return                     # not shared over LAN yet: keep the world the same for everyone

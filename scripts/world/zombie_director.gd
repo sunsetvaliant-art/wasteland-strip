@@ -34,7 +34,7 @@ func _process_timed(dt: float) -> void:
 	if _t > 0.0 or main == null or main.player == null:
 		return
 	_t = 2.0
-	if OS.get_environment("NPC_OFF") != "" or (main.forge and main.forge.active):
+	if OS.get_environment("NPC_OFF") != "" or (main.forge and main.forge.active) or DevRoom.on:
 		return
 	if main.net and not main.net.runs_world():
 		return                     # on a LAN client the host's zombies come over the network

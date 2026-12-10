@@ -283,7 +283,7 @@ func _process(dt: float) -> void:
 		_action_t -= dt
 		if _action_t <= 0.15:
 			# 0.2.145: the walking legs stay on while the swing fades out (else its own crouched legs show through)
-			if legs_under and not action.contains("kick"): _under_hold = 0.35
+			if legs_under and _under_ok(action): _under_hold = 0.35
 			action = ""
 	if anim and not frozen:
 		# 0.2.99: people further off are posed less often (every 2nd frame past 35 m, every 4th past 80 m), with the
@@ -519,6 +519,16 @@ var _under_speed := 0.0
 var _under_t := 0.0
 var _under_w := 0.0
 static var _under_tracks := {}       # clip -> [{bone: rotation track}, {bone: position track}]
+## 0.2.148: with body_under, the trunk too (a zombie's attack is only its arms: the user, "they duck and bow and go off
+## centre as per their animations"; its spine, hips and head stay its walk's or stand's)
+const BODY_BONES := ["Spine", "Spine1", "Spine2", "Neck", "Head"]
+var body_under := false
+## and only under these one-shots when it's set (a zombie's swings and scream: its stumbles, falls and getting up are
+## whole-body clips and keep their own legs and trunk)
+var under_only: Array = []
+func _under_ok(a: String) -> bool:
+	if a.contains("kick"): return false
+	return under_only.is_empty() or a in under_only
 const LEG_BONES := ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes", "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"]
 
 func _pick_under(st: Dictionary, speed: float, crouch: bool, move_angle: float) -> void:
@@ -559,7 +569,7 @@ var _under_hold := 0.0
 
 func _legs_tick(dt: float) -> void:
 	_under_hold = maxf(_under_hold - dt, 0.0)
-	var on := legs_under and ((action != "" and not action.contains("kick")) or _under_hold > 0.0)
+	var on := legs_under and ((action != "" and _under_ok(action)) or _under_hold > 0.0)
 	_under_w = move_toward(_under_w, _under_target if on else 0.0, dt * 6.0)
 	if not on: _under_target = 0.0
 	if _under_w <= 0.0 or _under_clip == "" or not has_clip(_under_clip): return
@@ -580,6 +590,18 @@ func _legs_tick(dt: float) -> void:
 		skel.set_bone_pose_position(hips, Vector3(cp.x, lerpf(cp.y, hp.y, _under_w), cp.z))
 	var q_lh: Quaternion = a.rotation_track_interpolate(tr[hips], _under_t)
 	var q_ah: Quaternion = skel.get_bone_pose_rotation(hips)
+	if body_under:
+		# the whole trunk's the walk's: the hips turned and placed as the walk has them, the spine, neck and head on them
+		skel.set_bone_pose_rotation(hips, q_ah.slerp(q_lh.normalized(), _under_w))
+		if tt[1].has(hips):
+			var hp2: Vector3 = a.position_track_interpolate(tt[1][hips], _under_t) * skel.motion_scale
+			skel.set_bone_pose_position(hips, skel.get_bone_pose_position(hips).lerp(hp2, _under_w))
+		for nm in BODY_BONES:
+			var bb := bone(nm)
+			if bb < 0 or not tr.has(bb): continue
+			var qb: Quaternion = a.rotation_track_interpolate(tr[bb], _under_t)
+			skel.set_bone_pose_rotation(bb, skel.get_bone_pose_rotation(bb).slerp(qb.normalized(), _under_w))
+		q_ah = q_lh
 	for nm in LEG_BONES:
 		var b := bone(nm)
 		if b < 0 or not tr.has(b): continue

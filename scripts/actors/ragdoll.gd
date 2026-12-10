@@ -248,7 +248,7 @@ func go_limp(on: bool) -> void:
 	stun = 0.35 if on else 0.0
 	# (0.2.147: down, it doesn't skate on across the ground)
 	for b in bodies.values():
-		if is_instance_valid(b): (b as RigidBody3D).linear_damp = 1.2 if on else 0.15
+		if is_instance_valid(b): (b as RigidBody3D).linear_damp = Tune.f("rg_limp_damp") if on else 0.15
 	for p in strength: strength[p] = 0.0
 	_set_world(true)
 	wake()
@@ -281,20 +281,21 @@ func hit(part: String, impulse: Vector3, at: Vector3, dv: float) -> void:
 	var leg := part.ends_with("thigh") or part.ends_with("shin")
 	# (0.2.147, the user: the muscles stronger: a blow stuns them, it doesn't empty them. Half what it took before,
 	# and the legs and the core keep a quarter whatever happens: the balance brain is what decides a fall now)
-	var drain := clampf(0.3 + dv * 0.5, 0.2, 1.0) * (1.3 if leg else 1.0) * 0.5
+	var drain := clampf(0.3 + dv * 0.5, 0.2, 1.0) * (1.3 if leg else 1.0) * 0.5 * Tune.f("rg_drain")
 	if stag and leg: _sweep_leg(part, impulse, dv)
 	# 0.2.133: how much of the blow each other part feels (a blow to the middle throws the head and arms and buckles
 	# the knees; one to the head rocks the chest; a leg takes the other leg and the hips with it)
 	var spread: Dictionary = SPREAD.get(part, SPREAD.chest)
 	_drain(part, drain)
 	for q in spread: _drain(q, drain * float(spread[q]))
-	var imp := impulse.limit_length(rb.mass * PART_MAX_DV)
+	var mdv := Tune.f("rg_max_dv")     # (0.2.148: PART_MAX_DV, set in the dev room)
+	var imp := (impulse * Tune.f("rg_hit_k")).limit_length(rb.mass * mdv)
 	rb.apply_impulse(imp, at - rb.global_position)
 	# the parts that went with it get a share of the shove (so the arms fly with a body blow)
 	for q in spread:
 		if float(spread[q]) >= 0.5 and bodies.has(q) and is_instance_valid(bodies[q]):
 			var qb: RigidBody3D = bodies[q]
-			qb.apply_central_impulse((impulse * float(spread[q]) * 0.3).limit_length(qb.mass * PART_MAX_DV * 0.7))
+			qb.apply_central_impulse((impulse * float(spread[q]) * 0.3 * Tune.f("rg_hit_k")).limit_length(qb.mass * mdv * 0.7))
 	_set_world(true)
 
 const SPREAD := {
@@ -315,7 +316,7 @@ func _legs_min() -> float:
 	return m
 
 func _drain(p: String, d: float) -> void:
-	var floor_s := 0.25 if (p == "pelvis" or p == "chest" or p.ends_with("thigh") or p.ends_with("shin")) else 0.0
+	var floor_s := Tune.f("rg_floor") if (p == "pelvis" or p == "chest" or p.ends_with("thigh") or p.ends_with("shin")) else 0.0
 	if strength.has(p): strength[p] = maxf(float(strength[p]) - d, minf(floor_s, float(strength[p])))
 
 ## Out on its feet: the legs (or the core) have nothing left
@@ -378,7 +379,7 @@ func _power_tick(dt: float) -> void:
 	for p in bodies:
 		var rb: RigidBody3D = bodies[p]
 		if not is_instance_valid(rb) or cut.has(p): continue
-		var s: float = 0.0 if limp else minf(float(strength.get(p, 1.0)) + dt * REGEN, 1.0)
+		var s: float = 0.0 if limp else minf(float(strength.get(p, 1.0)) + dt * Tune.f("rg_regen"), 1.0)
 		strength[p] = s
 		if limp: s = float(_fall_s.get(p, 0.0))
 		elif shock_t > 0.0: s = 1.0
@@ -392,7 +393,7 @@ func _power_tick(dt: float) -> void:
 		var gap := T.origin - rb.global_position
 		# teleported (or a long way off after a get-up): there, not dragged there
 		if gap.length() > 1.5 and not _world:
-			rb.global_transform = T
+			rb.global_transform = Transform3D(T.basis.orthonormalized(), T.origin)     # (0.2.148: a sheared pose set on a body: Jolt complained)
 			rb.linear_velocity = Vector3.ZERO
 			rb.angular_velocity = Vector3.ZERO
 			continue
@@ -703,7 +704,7 @@ func _sweep_leg(part: String, impulse: Vector3, dv: float) -> void:
 		f.pos = (f.pos as Vector3) + flat.normalized() * clampf(dv * 0.14, 0.06, 0.45)
 		f.swept = clampf(dv * 0.12, 0.12, 0.4)
 	# a heavy one (a sledgehammer, a wound-up bat) takes the legs out: half a stumbling step and it's going over
-	if dv >= 2.4:
+	if dv >= Tune.f("st_sweep_dv"):
 		st_trip = true
 		st_legs_out = 0.15
 
@@ -733,6 +734,7 @@ func _ik_leg(leg: String, F: Vector3, fwd: Vector3) -> void:
 	_stag_t[th] = _aim(bodies[th], H, (K - H).normalized(), float(lengths[th]))
 	_stag_t[sh] = _aim(bodies[sh], K, (Fd - K).normalized(), float(lengths[sh]))
 	var ls := clampf((float(strength.get(th, 1.0)) + float(strength.get(sh, 1.0))) * 0.5 + 0.35, 0.55, 1.0)
+	ls = clampf(ls * Tune.f("st_legs"), 0.1, 1.5)
 	_stag_s[th] = ls
 	_stag_s[sh] = ls
 
@@ -803,10 +805,10 @@ func _stag_tick(dt: float) -> void:
 	# the core holds it up and the pendulum carries it
 	var support := (1.0 if stance.size() > 0 else 0.3) * clampf(legs_s * 1.3, 0.35, 1.0)
 	# (the damping's the hips and ankles fighting it, the brakes a real body has that a point on a stick doesn't)
-	var a_xz := ((c2 - cop) * (w0 * w0) - fv * 0.6) if stance.size() > 0 else Vector3.ZERO
+	var a_xz := ((c2 - cop) * (w0 * w0) - fv * Tune.f("st_damp")) if stance.size() > 0 else Vector3.ZERO
 	st_v += a_xz * dt
 	st_c += st_v * dt
-	var a_y := clampf((ST_G + 55.0 * (st_h0 - h) - 9.0 * v.y) * support, 0.0, 24.0)
+	var a_y := clampf((ST_G + Tune.f("st_hold") * (st_h0 - h) - 9.0 * v.y) * support, 0.0, 24.0)
 	# the trunk driven along the pendulum (across the ground) and held up (the height)
 	var want_v := st_v + (st_c - cm) / 0.12
 	for p in ["pelvis", "chest"]:
@@ -816,8 +818,9 @@ func _stag_tick(dt: float) -> void:
 		rbt.linear_velocity = Vector3(hv.x, lv.y + a_y * dt, hv.z)
 	# a step: when where it has to be is out of reach of where it stands
 	var e := xi - sup_c
-	var max_step := lerpf(0.4, 0.95, clampf(legs_s, 0.0, 1.0))
-	if swinging == "" and st_last > 0.05 and (e.length() > 0.11 or stance.size() < 2):
+	var smax := Tune.f("st_step_max")
+	var max_step := lerpf(smax * 0.42, smax, clampf(legs_s, 0.0, 1.0))
+	if swinging == "" and st_last > 0.05 and (e.length() > Tune.f("st_catch") or stance.size() < 2):
 		var pick := ""
 		for leg in st_feet:
 			if float(st_feet[leg].swept) > 0.0: pick = leg
@@ -834,10 +837,11 @@ func _stag_tick(dt: float) -> void:
 		var op: Vector3 = st_feet[other].pos
 		op.y = 0.0
 		var side: float = LEGS[pick][2]
-		var T := clampf(0.28 - e.length() * 0.12, 0.15, 0.28) / clampf(legs_s, 0.5, 1.0)
+		var T0 := Tune.f("st_step_t")
+		var T := clampf(T0 - e.length() * 0.12, T0 * 0.54, T0) / clampf(legs_s, 0.5, 1.0)
 		# where the capture point will be when the foot comes down: it runs away from the foot it's over at e^(w t)
 		# (aiming at where it is now, every step fell short and the stagger ran away with it)
-		var xi_t := cop + (xi - cop) * exp(w0 * T * 0.6)
+		var xi_t := cop + (xi - cop) * exp(w0 * T * Tune.f("st_predict"))
 		var e_t := xi_t - sup_c
 		var tgt := xi_t + (e_t.normalized() if e_t.length() > 0.01 else fwd) * 0.05 + left * side * 0.08
 		var rel := tgt - op
@@ -871,7 +875,7 @@ func _stag_tick(dt: float) -> void:
 		var u := k * k * (3.0 - 2.0 * k)
 		var fr: Vector3 = f3.from
 		var tt: Vector3 = f3.to
-		var want := fr.lerp(tt, u) + Vector3.UP * 0.13 * sin(PI * k) * clampf(fr.distance_to(tt) * 2.0, 0.3, 1.0)
+		var want := fr.lerp(tt, u) + Vector3.UP * Tune.f("st_lift") * sin(PI * k) * clampf(fr.distance_to(tt) * 2.0, 0.3, 1.0)
 		f3.want = want
 		var act := _ankle(leg)
 		# (across the ground: a foot that can't get as low as it was put, the shin's capsule on the ground, is no trip)
@@ -913,8 +917,9 @@ func _stag_tick(dt: float) -> void:
 	var up := (Vector3.UP - a_xz * 0.012).normalized()
 	_stag_t["pelvis"] = _aim(bodies["pelvis"], _top("pelvis"), up, float(lengths["pelvis"]))
 	_stag_t["chest"] = _aim(bodies["chest"], _top("chest"), up, float(lengths["chest"]))
-	_stag_s["pelvis"] = 0.45 + 0.4 * core_s
-	_stag_s["chest"] = 0.35 + 0.4 * core_s
+	var ck := Tune.f("st_core")
+	_stag_s["pelvis"] = (0.45 + 0.4 * core_s) * ck
+	_stag_s["chest"] = (0.35 + 0.4 * core_s) * ck
 	if _ok("head"):
 		_stag_t["head"] = _aim(bodies["head"], _jtop("head"), (cb.y + fwd * 0.1).normalized(), float(lengths["head"]))
 		_stag_s["head"] = 0.35
@@ -925,16 +930,16 @@ func _stag_tick(dt: float) -> void:
 		var fa: String = sd[1]
 		if not _ok(ua): continue
 		var sg: float = sd[2]
-		var ph := st_age * 8.5 + sg * 1.3
+		var ph := st_age * Tune.f("st_flail") + sg * 1.3
 		var out := left * sg
 		var rd := (out * 0.75 + Vector3.UP * (0.25 + 0.2 * cos(ph)) + away * 0.45 + fwd * 0.35 * sin(ph)).normalized()
 		var fd := (rd + Vector3.UP * 0.35 + fwd * 0.3).normalized()
 		var top := _jtop(ua)
 		_stag_t[ua] = _aim(bodies[ua], top, rd, float(lengths[ua]))
-		_stag_s[ua] = 0.45 * clampf(float(strength.get(ua, 1.0)) + 0.3, 0.2, 1.0)
+		_stag_s[ua] = Tune.f("st_arms") * clampf(float(strength.get(ua, 1.0)) + 0.3, 0.2, 1.0)
 		if _ok(fa):
 			_stag_t[fa] = _aim(bodies[fa], top + rd * float(blen.get(ua, 0.28)), fd, float(lengths[fa]))
-			_stag_s[fa] = 0.35 * clampf(float(strength.get(fa, 1.0)) + 0.3, 0.2, 1.0)
+			_stag_s[fa] = Tune.f("st_arms") * 0.78 * clampf(float(strength.get(fa, 1.0)) + 0.3, 0.2, 1.0)
 	# knocking into the others
 	_st_bump_t -= dt
 	if _st_bump_t <= 0.0 and fv.length() > 0.8:
@@ -957,20 +962,20 @@ func _stag_tick(dt: float) -> void:
 	if st_trip and e.length() > 0.3:
 		_stag_end(true, fv, "tripped")
 		return
-	if tilt > deg_to_rad(58.0):
+	if tilt > deg_to_rad(Tune.f("st_fold")):
 		_stag_end(true, fv, "folded over")
 		return
-	if h < st_h0 * 0.6:
+	if h < st_h0 * Tune.f("st_low"):
 		_stag_end(true, fv, "legs went")
 		return
-	if st_steps >= 9:
+	if st_steps >= int(Tune.f("st_max_steps")):
 		_stag_end(true, fv, "nine steps and still going")
 		return
 	# outrunning its feet: the capture point's further than a step for a third of a second (it's had a go), or it's
 	# going far too fast to be caught at all
 	st_behind = (st_behind + dt) if e.length() > max_step * 1.5 else 0.0
 	# (not in its first moments: it always gets a step or two in before it's decided)
-	if st_age > 0.4 and (st_behind > 0.35 or fv.length() > 4.6):
+	if st_age > 0.4 and (st_behind > Tune.f("st_behind_t") or fv.length() > Tune.f("st_past_v")):
 		_stag_end(true, fv, "past catching")
 		return
 	if stance.is_empty() and swinging == "":
@@ -979,7 +984,7 @@ func _stag_tick(dt: float) -> void:
 	st_trip = st_trip and e.length() > 0.12
 	if swinging == "" and e.length() < 0.13 and fv.length() < 0.32: st_ok += dt
 	else: st_ok = 0.0
-	if st_ok > 0.25:
+	if st_ok > Tune.f("st_settle"):
 		_stag_end(false, fv, "up")
 		return
 	if st_age > 5.0: _stag_end(true, fv, "too long")

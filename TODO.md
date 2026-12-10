@@ -111,7 +111,25 @@ houses... you might expect there to be lawns"
   switched onto the world no longer get launched out of the ground) Limbs coming off / ragdolling outright
 - [x] (0147: Graphics > Blade grass is its own switch, on unless you pick Low; it went off below 32 m of grass
   distance and the old grass popped in and out round you) Blade grass gone, the old grass popping
-- [ ] Balance brain tuning from play: how far a bat / sledgehammer sends them, how often they go down
+- [x] (0148: Esc > Dev options > White test room: a white room with a 1 m grid, 250 m up over where you were (the
+  world stays loaded under it, so back out is instant). One zombie to start (up to six, any kind or one kind), it
+  can't die (limbs still come off, the head stays on) and its swings do nothing to you; nothing else spawns in there.
+  The tuning panel (F7 anywhere, or Esc > Dev options > Tuning) has every number of the balance brain, the powered
+  bodies' muscles, how zombies take hits (push, limbs off, blunt limbs on or off, the head blow) and the weapons (all
+  of them: damage, push, swing speed, wind-up; and each weapon's own damage, push and force), plus in the room: how
+  many zombies, which kind, they can die, they stand still, they can hurt you, slow motion, respawn, clear the gore.
+  Saved as you go and used out in the world too; Copy all puts what you changed on the clipboard to paste to me;
+  Reset puts a section or the lot back) Dev test white room with all the ragdoll and weapon values
+- [x] (0148: a zombie's swing and scream are only its arms and head now: its legs, hips and spine stay its stand's or
+  walk's, so it stays upright and square on to you; the chest leans about half as far as the clip had it) Zombies
+  duck, bow and go off centre when they attack
+- [x] (0148: a click is kept for 0.6 s and starts the swing as soon as it can; a click while a swing is recovering
+  starts the next one straight away) Left click doesn't reliably swing every time
+- [x] (0148: first person is back for melee: your arms and the weapon in front of the camera, swung round the same
+  level arc (still where the crosshair is), with your body hidden. V still goes to third person) First person back
+  for melee, first-person arms over a true first-person body
+- [ ] Balance brain tuning from play: how far a bat / sledgehammer sends them, how often they go down (the dev room's
+  panel can do it now: Copy all and paste me what feels right)
 - [ ] Strafing mocap (Bandai Namco has walk-left / walk-right)
 - [ ] The dark green grass "flashes in and out as I turn the camera" (bug 20261209_210545): not reproduced here (the
   sandbox can't run Forward+ with the whole world); check with Occlusion culling off in Graphics

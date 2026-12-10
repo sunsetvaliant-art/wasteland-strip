@@ -932,7 +932,7 @@ func take_hit(parts: Dictionary, dir: Vector3, point: Vector3, force: float, att
 	take_damage(total, point - dir, dir * force, point)
 
 func take_damage(amount: float, from: Vector3, impulse := Vector3.ZERO, point := Vector3.ZERO) -> void:
-	if dead or Settings.get_v("god_mode"):
+	if dead or Settings.get_v("god_mode") or DevRoom.safe():
 		return
 	if vehicle:
 		amount *= 0.5
