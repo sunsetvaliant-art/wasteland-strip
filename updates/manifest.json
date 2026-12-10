@@ -1070,6 +1070,13 @@
    "date": "2026-12-10",
    "size": 186828,
    "notes": "Tuning panel: every body part on its own now (head, chest, hips, upper arms, forearms, thighs, shins): damage it takes, how much a blow there knocks the balance, what it comes off at, and its muscle. In the white room the panel sets the room's own numbers; 'Use these in the game' puts them in the game when they feel right. Sections fold up."
+  },
+  {
+   "file": "patch_0.2.0_0150.pck",
+   "version": "0.2.150",
+   "date": "2026-12-10",
+   "size": 166700,
+   "notes": "Fixed zombies standing on their heads: one that went down on its back got up with the face-down clip (it was guessing which way it lay from the wrong thing), so its body was hauled over through a shoulder stand and could still be upside down when it came at you. It's read off the body now, and a body still turned over once it's back on its feet is put back the right way up."
   }
  ],
  "full": {
